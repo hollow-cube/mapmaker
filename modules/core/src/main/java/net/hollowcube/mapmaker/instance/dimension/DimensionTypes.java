@@ -2,6 +2,7 @@ package net.hollowcube.mapmaker.instance.dimension;
 
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.ServerProcess;
+import net.minestom.server.color.Color;
 import net.minestom.server.registry.RegistryKey;
 import net.minestom.server.world.DimensionType;
 import net.minestom.server.world.attribute.EnvironmentAttribute;
@@ -23,27 +24,22 @@ public final class DimensionTypes {
     static {
         var registry = MinecraftServer.getDimensionTypeRegistry();
         var overworld = Objects.requireNonNull(registry.get(key("overworld")), "overworld");
-        FULL_BRIGHT = registry.register("mapmaker:bright_dim",
-            copyDimension(overworld)
-                .ambientLight(1.0f)
-                .build());
-        MAPMAKER_MAP = registry.register("mapmaker:map",
-            copyDimension(overworld)
-                .ambientLight(1.0f)
-                .build());
+        FULL_BRIGHT = registry.register("mapmaker:bright_dim", fullBright(overworld));
+        MAPMAKER_MAP = registry.register("mapmaker:map", fullBright(overworld));
     }
 
     @TestOnly
     public static void register(@NotNull ServerProcess process) {
         var overworld = Objects.requireNonNull(process.dimensionType().get(key("overworld")), "overworld");
-        process.dimensionType().register("mapmaker:bright_dim",
-            copyDimension(overworld)
-                .ambientLight(1.0f)
-                .build());
-        process.dimensionType().register("mapmaker:map",
-            copyDimension(overworld)
-                .ambientLight(1.0f)
-                .build());
+        process.dimensionType().register("mapmaker:bright_dim", fullBright(overworld));
+        process.dimensionType().register("mapmaker:map", fullBright(overworld));
+    }
+
+    private static DimensionType fullBright(DimensionType overworld) {
+        return copyDimension(overworld)
+            .ambientLight(1.0f)
+            .setAttribute(EnvironmentAttribute.AMBIENT_LIGHT_COLOR, Color.WHITE)
+            .build();
     }
 
     private static DimensionType.Builder copyDimension(DimensionType type) {

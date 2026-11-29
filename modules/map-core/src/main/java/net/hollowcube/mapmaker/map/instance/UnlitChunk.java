@@ -1,8 +1,8 @@
 package net.hollowcube.mapmaker.map.instance;
 
+import net.hollowcube.terraform.apply.ChangeTracker;
 import net.hollowcube.terraform.legacy.instance.TerraformBiomeChunk;
 import net.minestom.server.instance.DynamicChunk;
-import net.hollowcube.terraform.apply.ChangeTracker;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockHandler;
@@ -106,7 +106,7 @@ public class UnlitChunk extends DynamicChunk implements ChunkExt {
         int sectionCount = instance.getCachedDimensionType().height() / 16;
 
         BitSet full = new BitSet();
-        full.set(0, sectionCount);
+        full.set(1, sectionCount + 1);
 
         List<byte[]> sky;
         List<byte[]> block;
