@@ -1,7 +1,6 @@
-package net.hollowcube.mapmaker.runtime.hub.feature.event.christmas;
+package net.hollowcube.mapmaker.event.christmas;
 
 import net.hollowcube.mapmaker.map.item.handler.ItemHandler;
-import net.hollowcube.mapmaker.runtime.hub.gui.event.AdventCalendarPanel;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Nullable;

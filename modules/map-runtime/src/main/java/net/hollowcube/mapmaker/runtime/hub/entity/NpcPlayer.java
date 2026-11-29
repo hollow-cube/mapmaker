@@ -141,6 +141,12 @@ public class NpcPlayer extends BaseNpcEntity {
     }
 
     @Override
+    protected void remove(boolean permanent) {
+        this.nameTag.remove();
+        super.remove(permanent);
+    }
+
+    @Override
     public CompletableFuture<Void> setInstance(
         @NotNull Instance instance,
         @NotNull Pos spawnPosition

@@ -4,20 +4,22 @@ import net.hollowcube.mapmaker.map.entity.interaction.InteractionEntity;
 import net.hollowcube.mapmaker.map.entity.marker.MarkerEntity;
 import net.hollowcube.mapmaker.map.entity.marker.builtin.ParticleEmitterMarkerHandler;
 import net.hollowcube.mapmaker.map.entity.object.builtin.TeleportObjectHandler;
+import net.hollowcube.mapmaker.player.Permission;
+import net.minestom.server.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.*;
 import java.util.function.Function;
+
+import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
 
 public class ObjectEntityHandlerRegistry {
     private final Map<String, Function<ObjectEntity, ObjectEntityHandler>> factories = new HashMap<>();
     private final Map<String, ObjectEntityEditor> editors = new HashMap<>();
     private final Map<Class<?>, ObjectEntityEditor> defaultEditors = new HashMap<>();
     private final Set<String> markerTypes = new TreeSet<>(); // sorted
+    private final Set<String> staffMarkerTypes = new HashSet<>();
 
     public ObjectEntityHandlerRegistry() {
         registerForMarkers(ParticleEmitterMarkerHandler.ID, ParticleEmitterMarkerHandler::new);
@@ -27,6 +29,11 @@ public class ObjectEntityHandlerRegistry {
     public void registerForMarkers(String id, Function<MarkerEntity, ObjectEntityHandler> factory) {
         markerTypes.add(id);
         factories.put(id, entity -> entity instanceof MarkerEntity marker ? factory.apply(marker) : null);
+    }
+
+    public void registerForStaffMarkers(String id, Function<MarkerEntity, ObjectEntityHandler> factory) {
+        registerForMarkers(id, factory);
+        staffMarkerTypes.add(id);
     }
 
     public void registerForInteractions(String id, Function<InteractionEntity, ObjectEntityHandler> factory) {
@@ -48,6 +55,10 @@ public class ObjectEntityHandlerRegistry {
 
     public Set<String> markerTypes() {
         return markerTypes;
+    }
+
+    public boolean canUse(@NotNull String type, @NotNull Player player) {
+        return !staffMarkerTypes.contains(type) || localPlayer(player).has(Permission.GENERIC_STAFF);
     }
 
     public @Nullable ObjectEntityHandler create(@Nullable String type, @NotNull ObjectEntity entity) {

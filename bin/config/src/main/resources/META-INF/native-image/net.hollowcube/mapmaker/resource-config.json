@@ -15,6 +15,9 @@
       },
       {
         "pattern": "\\Qhub/\\E.*"
+      },
+      {
+        "pattern": "\\Qevents/\\E.*"
       }
     ]
   }

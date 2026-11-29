@@ -68,7 +68,7 @@ final class IsolateSmoke {
 
     private static void config() {
         var config = ConfigLoaderV3.loadDefault(new String[0]);
-        for (var type : List.of(GlobalConfig.class, HttpConfig.class, Ipc_ServiceConfig.class, Map_ServiceConfig.class,
+        for (var type : List.of(EventsConfig.class, GlobalConfig.class, HttpConfig.class, Ipc_ServiceConfig.class, Map_ServiceConfig.class,
             MetricsConfig.class, MinestomConfig.class, Player_ServiceConfig.class, Session_ServiceConfig.class,
             SpiceDBConfig.class, TracingConfig.class, VelocityConfig.class)) {
             check(config.get(type) != null, "missing config " + type.getSimpleName());

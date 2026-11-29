@@ -273,6 +273,15 @@ public abstract class ObjectEntity<M extends EntityMeta> extends MapEntity<M> im
     }
 
     public void setData(@NotNull CompoundBinaryTag data, @Nullable Player initiator, boolean update) {
+        if (initiator != null && data.get("type") instanceof StringBinaryTag requested) {
+            var type = ExtraTags.parseKey(requested.value(), UNKNOWN_TYPE).asString();
+            var world = MapWorld.forInstance(this.getInstance());
+            if (!type.equals(getType()) && world != null && !world.objectEntityHandlers().canUse(type, initiator)) {
+                initiator.sendMessage("You can't use the marker type " + type + ".");
+                return;
+            }
+        }
+
         var minChanged = data.get("min") != null;
         var maxChanged = data.get("max") != null;
 

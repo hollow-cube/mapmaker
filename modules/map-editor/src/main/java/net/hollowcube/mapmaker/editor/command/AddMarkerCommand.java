@@ -38,7 +38,10 @@ public class AddMarkerCommand extends CommandDsl {
         var world = EditorMapWorld.forPlayer(player);
         if (world == null) return;
 
-        var types = new TreeSet<>(world.objectEntityHandlers().markerTypes());
+        var types = new TreeSet<String>();
+        for (var type : world.objectEntityHandlers().markerTypes()) {
+            if (world.objectEntityHandlers().canUse(type, player)) types.add(type);
+        }
         types.addAll(TriggerTemplate.PRESETS.keySet());
 
         var message = text();
@@ -59,6 +62,11 @@ public class AddMarkerCommand extends CommandDsl {
 
         var world = EditorMapWorld.forPlayer(player);
         if (world == null) return;
+
+        if (!world.objectEntityHandlers().canUse(Key.key(type).asString(), player)) {
+            player.sendMessage(text("Unknown marker type: " + type));
+            return;
+        }
 
         var entity = new MarkerEntity();
         var preset = TriggerTemplate.PRESETS.get(type);

@@ -12,6 +12,7 @@ import net.hollowcube.mapmaker.map.biome.BiomeContainer;
 import net.hollowcube.mapmaker.map.entity.object.ObjectEntityHandlerRegistry;
 import net.hollowcube.mapmaker.map.event.MapPlayerJoinEvent;
 import net.hollowcube.mapmaker.map.event.MapPlayerLeaveEvent;
+import net.hollowcube.mapmaker.map.event.MapPlayerStateChangeEvent;
 import net.hollowcube.mapmaker.map.instance.MapInstance;
 import net.hollowcube.mapmaker.map.item.handler.ItemRegistry;
 import net.hollowcube.mapmaker.map.monitoring.MapCoreJFR;
@@ -360,6 +361,7 @@ public non-sealed abstract class AbstractMapWorld<S extends PlayerState<S, W>, W
                     playerStates.put(player, nextState);
                     playersByState[stateIndex(nextState)].add(player);
                     nextState.configurePlayer((W) this, player, lastState);
+                    callEvent(new MapPlayerStateChangeEvent(this, player));
                 }
             } finally {
                 stateChangeEvent.commit();

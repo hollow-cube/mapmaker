@@ -2,6 +2,7 @@ package net.hollowcube.mapmaker.runtime.freeform;
 
 import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.ipc.map.MapData;
+import net.hollowcube.mapmaker.event.christmas.ChristmasEvent;
 import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MapServer;
 import net.hollowcube.mapmaker.map.MapSettings;
@@ -31,6 +32,7 @@ public class FreeformMapWorld extends AbstractMapWorld<FreeformState, FreeformMa
         MapWorlds.checkInitialized();
 
         eventNode().addListener(PlayerTickEvent.class, this::handlePlayerTick);
+        ChristmasEvent.registerMarkers(objectEntityHandlers());
 
         this.runtime = runtime.apply(this);
     }

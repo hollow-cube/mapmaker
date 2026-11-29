@@ -334,6 +334,10 @@ public abstract class AbstractMapServer implements MapServer {
         return world == null ? null : world.map().id().toString();
     }
 
+    public @NotNull ConfigLoaderV3 config() {
+        return config;
+    }
+
     @Override
     public @NotNull ApiClient api() {
         return api;

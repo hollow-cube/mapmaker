@@ -46,6 +46,10 @@
   "session_service": {
     "url": ""
   },
+  "events": {
+    "key": "",
+    "now": ""
+  },
   "spicedb": {
     "url": "",
     "token": ""

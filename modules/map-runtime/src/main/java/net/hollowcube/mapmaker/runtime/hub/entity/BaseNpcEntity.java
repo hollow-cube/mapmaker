@@ -36,6 +36,12 @@ public class BaseNpcEntity extends Entity {
         super(entityType, uuid);
     }
 
+    @Override
+    protected void remove(boolean permanent) {
+        if (this.interactionEntity != null) this.interactionEntity.remove();
+        super.remove(permanent);
+    }
+
     public void setHandler(@NotNull NpcHandler handler) {
         this.setTag(NpcHandler.TAG, handler);
     }

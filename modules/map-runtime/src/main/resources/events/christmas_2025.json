@@ -1,0 +1,180 @@
+{
+  "days": [
+    {
+      "day": 1,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Next to the Advent NPC left of spawn."
+    },
+    {
+      "day": 2,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Rudolph the Red-Nosed Reindeer"
+    },
+    {
+      "day": 3,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Sweet tooth!"
+    },
+    {
+      "day": 4,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Target practice!"
+    },
+    {
+      "day": 5,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Sure is cramped in here... as small as a new york apartment!"
+    },
+    {
+      "day": 6,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Weewoo, weewoo, weewoo!"
+    },
+    {
+      "day": 7,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Hold your nose."
+    },
+    {
+      "day": 8,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Sweet dreams."
+    },
+    {
+      "day": 9,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "$SUS"
+    },
+    {
+      "day": 10,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Cyberware, strictly off the books.\nCheck the stalls to find the spot."
+    },
+    {
+      "day": 11,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "<red>DO NOT PRESS.</red>"
+    },
+    {
+      "day": 12,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "The reception's great up here!"
+    },
+    {
+      "day": 13,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Seeking enlightenment?"
+    },
+    {
+      "day": 14,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Company branding."
+    },
+    {
+      "day": 15,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Rest in pieces."
+    },
+    {
+      "day": 16,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Within the castle walls, a clear line\nof sight to the throne marks the Crown's fall."
+    },
+    {
+      "day": 17,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Up the corporate ladder"
+    },
+    {
+      "day": 18,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Don't leave me hanging!"
+    },
+    {
+      "day": 19,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Where the neon reaches for the clouds."
+    },
+    {
+      "day": 20,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "To the moon!"
+    },
+    {
+      "day": 21,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Where the ice melts."
+    },
+    {
+      "day": 22,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "Technoblade never dies!"
+    },
+    {
+      "day": 23,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "pack.png"
+    },
+    {
+      "day": 24,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "<italic>Sniff sniff...</italic> That smells good!"
+    },
+    {
+      "day": 25,
+      "mapId": "b210fa07-d64c-4100-a2db-1426c35b7533",
+      "mapName": "Hub",
+      "hint": "From: Santa Claus"
+    }
+  ],
+  "rewards": [
+    {
+      "count": 1,
+      "cosmetic": "hat/elf_hat"
+    },
+    {
+      "count": 5,
+      "cosmetic": "accessory/candy_cane"
+    },
+    {
+      "count": 10,
+      "cosmetic": "hat/snowman_head"
+    },
+    {
+      "count": 15,
+      "cosmetic": "victory_effect/jolly"
+    },
+    {
+      "count": 20,
+      "cosmetic": "particle/snowfall"
+    },
+    {
+      "count": 25,
+      "cosmetic": "hat/santa_hat"
+    }
+  ]
+}

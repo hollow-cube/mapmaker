@@ -6,6 +6,7 @@ import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.mapmaker.command.CommandCategories;
 import net.hollowcube.mapmaker.command.TopTimesCommand;
 import net.hollowcube.mapmaker.command.playerinfo.PlayerInfoCommand;
+import net.hollowcube.mapmaker.event.christmas.ChristmasEvent;
 import net.hollowcube.mapmaker.map.command.*;
 import net.hollowcube.mapmaker.map.runtime.AbstractMapServer;
 import net.hollowcube.mapmaker.runtime.parkour.command.ShowHeightCommand;
@@ -30,6 +31,7 @@ public final class MapCommands {
         );
 
         commandManager.register(new HubCommand(server.bridge()));
+        ChristmasEvent.init(server, commandManager);
         commandManager.register(new PlayerInfoCommand(server.api(), server.sessionManager()));
 
         commandManager.register(new TopTimesCommand(server.api(), server.sessionManager()));

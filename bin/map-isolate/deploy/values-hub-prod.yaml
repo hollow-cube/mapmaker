@@ -37,6 +37,7 @@ env:
   MAPMAKER_TRACING_OTLP_ENDPOINT: "http://tempo.monitoring.svc.cluster.local:4318/v1/traces"
 
   MAPMAKER_VELOCITY_SECRET: "AsmMzWkjyrNvu5DprZWupQXy79mKFHK7d5Aj662YmVq4zEQns3RWb7NFpxvcTzgV"
+  MAPMAKER_EVENTS_KEY: "${EVENTS_KEY}"
 
   MAPMAKER_IPC_SERVICE_URL: "http://api-server-java:9124"
   MAPMAKER_MAP_SERVICE_URL: "http://api-server:9124"

@@ -14,6 +14,8 @@ import net.hollowcube.mapmaker.PlayerSettings;
 import net.hollowcube.mapmaker.api.ApiClient;
 import net.hollowcube.mapmaker.command.CommandCategories;
 import net.hollowcube.mapmaker.command.playerinfo.PlayerInfoCommand;
+import net.hollowcube.mapmaker.event.christmas.ChristmasEvent;
+import net.hollowcube.mapmaker.event.christmas.ChristmasHub;
 import net.hollowcube.mapmaker.map.MapPlayer;
 import net.hollowcube.mapmaker.map.MapSettings;
 import net.hollowcube.mapmaker.map.runtime.AbstractMapServer;
@@ -29,14 +31,10 @@ import net.hollowcube.mapmaker.runtime.hub.command.util.HubSpawnCommand;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubTrainCommand;
 import net.hollowcube.mapmaker.runtime.hub.feature.HubFeature;
 import net.hollowcube.mapmaker.runtime.hub.feature.InteractionFeature;
-import net.hollowcube.mapmaker.runtime.hub.feature.event.christmas.AdventCalendarItem;
-import net.hollowcube.mapmaker.runtime.hub.feature.event.christmas.ChristmasFeature;
-import net.hollowcube.mapmaker.runtime.hub.feature.event.christmas.PresentObjectHandler;
 import net.hollowcube.mapmaker.runtime.hub.feature.event.newyears.NewYearsFeature;
 import net.hollowcube.mapmaker.runtime.hub.feature.leaderboard.MainLeaderboardFeature;
 import net.hollowcube.mapmaker.runtime.hub.feature.misc.*;
 import net.hollowcube.mapmaker.runtime.hub.item.*;
-import net.hollowcube.mapmaker.runtime.hub.util.HubTime;
 import net.hollowcube.mapmaker.runtime.hub.util.HubTransferData;
 import net.hollowcube.mapmaker.util.AbstractHttpService;
 import net.kyori.adventure.text.Component;
@@ -138,6 +136,7 @@ public final class HubRuntime implements FreeformRuntime {
         commandManager.register(new HubFlyCommand());
         commandManager.register(new HubSpawnCommand());
         commandManager.register(new HubTrainCommand(scheduler));
+        ChristmasEvent.init(server, commandManager);
     }
 
     public static void drainToAnotherHub(ApiClient api) {
@@ -196,13 +195,7 @@ public final class HubRuntime implements FreeformRuntime {
             new OpenCosmeticsMenuItem(server.accountService(), server.api().players)
         );
         world.itemRegistry().register(OpenStoreItem.INSTANCE);
-        world.itemRegistry().register(new AdventCalendarItem());
         world.itemRegistry().register(OpenNotificationsItem.INSTANCE);
-
-        world.objectEntityHandlers().registerForInteractions(
-            PresentObjectHandler.ID,
-            PresentObjectHandler::new
-        );
 
         world.eventNode()
             .addChild(EventUtil.READ_ONLY_NODE)
@@ -214,7 +207,6 @@ public final class HubRuntime implements FreeformRuntime {
     public void load(FreeformMapWorld world) {
         List<HubFeature> features = List.of(
             new InteractionFeature(),
-            new ChristmasFeature(),
             new NewYearsFeature(),
             new MainLeaderboardFeature(),
             new CyberpunkStatDisplayFeature(),
@@ -236,6 +228,7 @@ public final class HubRuntime implements FreeformRuntime {
                 );
             }
         }
+        ChristmasHub.load(world);
     }
 
     @Override
@@ -264,8 +257,7 @@ public final class HubRuntime implements FreeformRuntime {
         world.itemRegistry().setItemStack(player, PlayMapsItem.ID, 0);
         world.itemRegistry().setItemStack(player, CreateMapsItem.ID, 1);
         world.itemRegistry().setItemStack(player, OpenNotificationsItem.ID, 4);
-        if (HubTime.Christmas.isActive())
-            world.itemRegistry().setItemStack(player, AdventCalendarItem.ID, 5);
+        ChristmasHub.configurePlayer(world, player);
         world.itemRegistry().setItemStack(player, OpenStoreItem.ID, 7);
         world.itemRegistry().setItemStack(player, OpenCosmeticsMenuItem.ID, 8);
 

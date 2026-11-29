@@ -17,6 +17,7 @@ import net.hollowcube.mapmaker.api.maps.MapRating;
 import net.hollowcube.mapmaker.cosmetic.Cosmetic;
 import net.hollowcube.mapmaker.cosmetic.CosmeticType;
 import net.hollowcube.mapmaker.cosmetic.impl.victory.AbstractVictoryEffectImpl;
+import net.hollowcube.mapmaker.event.christmas.ChristmasEvent;
 import net.hollowcube.mapmaker.gui.map.RateMapView;
 import net.hollowcube.mapmaker.map.*;
 import net.hollowcube.mapmaker.map.LeaderboardFormatting;
@@ -145,6 +146,7 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
             HappyGhastMarkerHandler::new
         );
         objectEntityHandlers.registerForMarkers(TriggerMarkerHandler.ID, TriggerMarkerHandler::new);
+        ChristmasEvent.registerMarkers(objectEntityHandlers);
     }
 
     private final MolangProgram<VariableQueries.Context> leaderboardScoreExpr;

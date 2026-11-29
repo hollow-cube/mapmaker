@@ -40,3 +40,6 @@ build-pr/
 workspace
 
 .mcp.json
+
+modules/map-runtime/src/main/resources/events/*.json
+!modules/map-runtime/src/main/resources/events/christmas_2025.json
