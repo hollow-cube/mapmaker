@@ -105,7 +105,7 @@ final class PolarToAnvil {
             var biome = info.build();
             if (key == null || biome == null) continue;
 
-            int localId = biomes.getId(RegistryKey.unsafeOf(key));
+            int localId = biomes.getId(RegistryKey.of(key));
             if (localId == -1) continue; // Created but never loaded, so no chunk can reference it
             remap.put(localId, registry.getId(registry.register(key, biome)));
 

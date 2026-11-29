@@ -40,7 +40,7 @@ public class SlabPlacementRule extends WaterloggedPlacementRule {
     public boolean isSelfReplaceable(@NotNull Replacement replacement) {
         var block = replacement.block();
         var newMaterial = replacement.material();
-        if (block.id() != this.block.id() || !newMaterial.isBlock() || block.id() != newMaterial.block().id())
+        if (block.id() != this.block.id() || !(newMaterial.block() instanceof Block newBlock) || block.id() != newBlock.id())
             return false;
 
         var type = block.getProperty(PROP_TYPE);

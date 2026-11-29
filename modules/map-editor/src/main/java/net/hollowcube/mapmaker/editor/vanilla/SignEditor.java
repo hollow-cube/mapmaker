@@ -117,7 +117,7 @@ public class SignEditor {
         if (BlockTags.STANDING_SIGNS.contains(block.key())) {
             return new Vec(0.5);
         } else if (BlockTags.WALL_SIGNS.contains(block.key()) || BlockTags.ALL_HANGING_SIGNS.contains(block.key())) {
-            var shape = block.registry().collisionShape();
+            var shape = block.collisionShape();
             return shape.relativeStart().add(shape.relativeEnd()).div(2); // TODO THIS IS NOT PERFECT
         } else {
             throw new IllegalStateException("unreachable");

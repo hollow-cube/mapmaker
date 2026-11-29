@@ -8,10 +8,10 @@ import net.hollowcube.mapmaker.map.setting.TimeOfDay;
 import net.hollowcube.mapmaker.map.setting.WeatherType;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.util.TriState;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.codec.Transcoder;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.item.Material;
+import net.minestom.server.property.ServerProperties;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,7 +30,7 @@ public final class MapSettings {
     public static final MapSetting<Boolean> RESET_IN_WATER = MapSetting.Bool("reset_in_water", false);
     public static final MapSetting<Boolean> RESET_IN_LAVA = MapSetting.Bool("reset_in_lava", false);
     public static final MapSetting<Boolean> NO_RELOG = MapSetting.Bool("no_relog", false);
-    public static final MapSetting<Integer> TICK_RATE = MapSetting.Int("tick_rate", ServerFlag.SERVER_TICKS_PER_SECOND, 1, ServerFlag.SERVER_TICKS_PER_SECOND);
+    public static final MapSetting<Integer> TICK_RATE = MapSetting.Int("tick_rate", ServerProperties.SERVER_TICKS_PER_SECOND.get(), 1, ServerProperties.SERVER_TICKS_PER_SECOND.get());
     public static final MapSetting<Boolean> NO_TURN = MapSetting.Bool("no_turn", false);
     public static final MapSetting<Integer> DOUBLE_JUMP = MapSetting.Int("double_jump", 0, 0, 100);
 

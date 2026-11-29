@@ -86,7 +86,7 @@ public abstract class AbstractLine extends Entity implements DefaultClientRender
         player.sendPacket(new BundlePacket());
 
         var meta = this.getEntityMeta();
-        var vec = Vec.fromPoint(to.sub(from));
+        var vec = to.sub(from).asVec();
         var length = vec.length();
 
         var scale = new Vec(length + THICKNESS, THICKNESS, THICKNESS);

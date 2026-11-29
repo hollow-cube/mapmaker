@@ -48,7 +48,7 @@ public class ScaffoldingInteractionRule implements BlockInteractionRule {
 
                 block = interaction.getBlock(blockPosition, Block.Getter.Condition.TYPE);
                 if (block.id() == SCAFFOLDING_BLOCK) continue;
-                if (!block.isAir()) break;
+                if (!block.air()) break;
 
                 // We found a non-scaffolding block. Place one there.
                 interaction.instance().placeBlock(new BlockHandler.PlayerPlacement(
@@ -77,7 +77,7 @@ public class ScaffoldingInteractionRule implements BlockInteractionRule {
                 blockPosition = blockPosition.add(0, 1, 0);
                 block = interaction.getBlock(blockPosition, Block.Getter.Condition.TYPE);
                 if (block.id() == SCAFFOLDING_BLOCK) continue;
-                if (!block.isAir()) break;
+                if (!block.air()) break;
 
                 // We found a non-scaffolding block. Place one there as a player placement because this is the real place position.
                 interaction.instance().placeBlock(new BlockHandler.PlayerPlacement(

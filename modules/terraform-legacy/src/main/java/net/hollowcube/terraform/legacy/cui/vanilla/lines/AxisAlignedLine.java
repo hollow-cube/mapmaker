@@ -18,7 +18,7 @@ public class AxisAlignedLine extends AbstractLine {
     }
 
     private static @NotNull Point toAxisPoint(Point from, Point to) {
-        return from.add(getVec(Vec.fromPoint(to.sub(from))));
+        return from.add(getVec(to.sub(from).asVec()));
     }
 
     private static @NotNull Vec getVec(Vec vec) {

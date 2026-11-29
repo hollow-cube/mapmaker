@@ -22,7 +22,7 @@ public class FirePlacementRule extends BaseBlockPlacementRule {
 
         // If there is a block below, always place the default state
         var belowBlock = instance.getBlock(blockPosition.add(0, -1, 0));
-        if (placement.blockFace() == BlockFace.TOP || belowBlock.isSolid()) return block;
+        if (placement.blockFace() == BlockFace.TOP || belowBlock.solid()) return block;
 
         // Otherwise, place with the given face set
         var faceProperty = switch (placeFace) {

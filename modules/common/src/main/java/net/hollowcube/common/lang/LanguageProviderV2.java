@@ -169,7 +169,7 @@ public class LanguageProviderV2 {
     }
 
     public static @NotNull Component getVanillaTranslation(@NotNull Material material) {
-        if (material.isBlock()) return getVanillaTranslation(material.registry().block());
+        if (material.block() instanceof Block block) return getVanillaTranslation(block);
         return translatable("item." + material.key().namespace() + "." + material.key().value());
     }
 

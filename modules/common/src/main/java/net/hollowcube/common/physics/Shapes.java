@@ -89,7 +89,7 @@ public final class Shapes {
     /// The first face entered going from `from` to `to`, or `from` itself when it already lies
     /// inside a box, facing back the way the segment came.
     public static @Nullable Hit clip(List<BoundingBox> boxes, Point from, Point to) {
-        var diff = Vec.fromPoint(to.sub(from));
+        var diff = to.sub(from).asVec();
         if (boxes.isEmpty() || diff.isZero()) return null;
 
         for (var box : boxes) {

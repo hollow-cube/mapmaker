@@ -55,7 +55,7 @@ public class ClientBlockPlacementListener {
         final PlayerHand hand = packet.hand();
         final ItemStack usedItem = player.getItemInHand(hand);
         final Material useMaterial = usedItem.material();
-        if (!useMaterial.isBlock()) return false;
+        if (useMaterial.block() == null) return false;
 
         // If placing in an unloaded chunk just ignore the packet entirely.
         final Instance instance = world.instance();
@@ -89,7 +89,7 @@ public class ClientBlockPlacementListener {
         // Get the newly placed block position
         Point placementPosition = blockPosition;
         var interactedPlacementRule = blockManager.getBlockPlacementRule(interactedBlock);
-        if (!interactedBlock.isAir()
+        if (!interactedBlock.air()
             && (interactedPlacementRule == null
                 || !interactedPlacementRule.isSelfReplaceable(
                     new BlockPlacementRule.Replacement(
@@ -105,7 +105,7 @@ public class ClientBlockPlacementListener {
 
             var placementBlock = ghostBlockHolder.getBlock(placementPosition);
             var placementRule = blockManager.getBlockPlacementRule(placementBlock);
-            if (!placementBlock.registry().isReplaceable()
+            if (!placementBlock.replaceable()
                 && !(placementRule != null
                     && placementRule.isSelfReplaceable(
                         new BlockPlacementRule.Replacement(

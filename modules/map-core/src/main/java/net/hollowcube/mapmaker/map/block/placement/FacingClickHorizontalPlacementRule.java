@@ -48,7 +48,7 @@ public class FacingClickHorizontalPlacementRule extends WaterloggedPlacementRule
         var facingFace = BlockFace.fromYaw(playerPosition.yaw());
         for (var neighborFace : getFaceOrder(facingFace)) {
             var neighbor = instance.getBlock(placement.placePosition().relative(neighborFace));
-            if (neighbor.isSolid()) {
+            if (neighbor.solid()) {
                 return neighborFace.getOppositeFace();
             }
         }

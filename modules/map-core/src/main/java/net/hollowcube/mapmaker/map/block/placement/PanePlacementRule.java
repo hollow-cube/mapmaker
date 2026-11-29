@@ -36,7 +36,7 @@ public class PanePlacementRule extends WaterloggedPlacementRule {
             if (faceFilter != null && blockFace != faceFilter) continue;
             var neighbor = instance.getBlock(blockPosition.relative(blockFace));
 
-            var neighborFaceIsSolid = neighbor.registry().collisionShape().isFaceFull(blockFace.getOppositeFace());
+            var neighborFaceIsSolid = neighbor.collisionShape().isFaceFull(blockFace.getOppositeFace());
             var canConnect = canConnect(neighbor) && (neighborFaceIsSolid || BlockTags.GLASS_PANES.contains(neighbor.key()) || BlockTags.WALLS.contains(neighbor.key()) || BlockTags.BARS.contains(neighbor.key()));
             block = block.withProperty(blockFace.name().toLowerCase(), String.valueOf(canConnect));
         }

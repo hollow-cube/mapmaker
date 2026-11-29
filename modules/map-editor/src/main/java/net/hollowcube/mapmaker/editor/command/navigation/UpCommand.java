@@ -42,7 +42,7 @@ public class UpCommand extends CommandDsl {
 //            return;
 //        }
 
-        if (instance.getBlock(target.sub(0, 1, 0)).isAir()) {
+        if (instance.getBlock(target.sub(0, 1, 0)).air()) {
             instance.setBlock(target.sub(0, 1, 0), Block.GLASS);
         }
 

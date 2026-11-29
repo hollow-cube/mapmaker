@@ -37,7 +37,7 @@ public class AscendCommand extends CommandDsl {
         var position = player.getPosition().withY(Math::floor);
         for (int i = 0; i < levels; i++) {
             // Step up until we find a solid block
-            while (!(instance.getBlock(position = position.add(0, 1, 0), Block.Getter.Condition.TYPE).isSolid())) {
+            while (!(instance.getBlock(position = position.add(0, 1, 0), Block.Getter.Condition.TYPE).solid())) {
                 if (position.blockY() > instance.getCachedDimensionType().maxY()) {
                     player.sendMessage(ERR_NO_SPACE);
                     return;

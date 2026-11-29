@@ -38,7 +38,7 @@ public record AxiomClientboundSetRestrictionsPacket(
                 NetworkBuffer.VAR_INT, _ -> 1,
                 NetworkBuffer.BLOCK_POSITION, Pair::left,
                 NetworkBuffer.BLOCK_POSITION, Pair::right,
-                (_, start, end) -> Pair.of(new BlockVec(start), new BlockVec(end))
+                (_, start, end) -> Pair.of(start.asBlockVec(), end.asBlockVec())
         );
 
         public static final NetworkBuffer.Type<Restrictions> SERIALIZER = NetworkBufferTemplate.template(

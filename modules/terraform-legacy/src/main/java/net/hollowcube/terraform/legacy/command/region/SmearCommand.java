@@ -56,13 +56,13 @@ public class SmearCommand extends CommandDsl {
                     for (var pos : region) {
                         //todo block entities
                         var block = world.getBlock(pos, Block.Getter.Condition.TYPE);
-                        if (block.isAir()) continue;
+                        if (block.air()) continue;
 
                         for (int i = 0; i < count; i++) {
                             var blockOffset = pos.add(direction.mul(i + 1));
                             var otherBlock = world.getBlock(blockOffset, Block.Getter.Condition.TYPE);
                             // If we reach a non-air block, stop smearing
-                            if (!otherBlock.isAir()) break;
+                            if (!otherBlock.air()) break;
 
                             buffer.set(blockOffset, block.stateId());
                         }

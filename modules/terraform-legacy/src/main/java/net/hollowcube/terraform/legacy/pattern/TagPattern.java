@@ -6,7 +6,6 @@ import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.registry.Registry;
-import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -37,7 +36,7 @@ public record TagPattern(
     private static @NotNull List<Block> lookupTag(@NotNull String nsid) {
         //todo this should lookup from Terraform registry
         var tag = BLOCK_REGISTRY.getTag(Key.key(nsid));
-        Check.notNull(tag, "no such tag: " + nsid);
+        Objects.requireNonNull(tag, "no such tag: " + nsid);
 
         return StreamSupport.stream(tag.spliterator(), false)
                 .map(key -> Block.fromKey(key.key()))

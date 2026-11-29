@@ -26,7 +26,7 @@ public class LilyPadInteractionRule implements BlockInteractionRule, BlockIntera
 
         var block = interaction.getBlock(blockPosition, Block.Getter.Condition.TYPE);
 
-        if (block.isLiquid() && block.id() == Block.WATER.id()) {
+        if (block.liquid() && block.id() == Block.WATER.id()) {
             interaction.setBlock(blockPosition.add(0, 1, 0), Block.LILY_PAD);
             return true;
         }

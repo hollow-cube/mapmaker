@@ -143,7 +143,7 @@ public class ReadWorldAccess implements PolarWorldAccess {
 
     @Override
     public int getBiomeId(String name) {
-        var key = RegistryKey.<Biome>unsafeOf(name);
+        var key = RegistryKey.<Biome>of(name);
         var id = biomes.getId(key);
         return id == -1 ? 0 : id;
     }

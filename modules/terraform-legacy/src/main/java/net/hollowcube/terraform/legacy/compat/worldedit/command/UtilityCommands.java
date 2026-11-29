@@ -44,8 +44,8 @@ public final class UtilityCommands {
             var minY = Math.max(center.y() - depth, minWorldY);
 
 
-            var computeFunc = RegionFunctions.floodFill(new BlockVec(center), radius, pattern, (_, point, block) -> {
-                if (!block.isAir()) {
+            var computeFunc = RegionFunctions.floodFill(center.asBlockVec(), radius, pattern, (_, point, block) -> {
+                if (!block.air()) {
                     return false;
                 }
 
@@ -81,7 +81,7 @@ public final class UtilityCommands {
 
             var center = player.getPosition();
 
-            var computeFunc = RegionFunctions.drain(new BlockVec(center), radius, (_, _, block) -> !flags.contains(Flags.KEEP_WATERLOGGED) || !"true".equals(block.getProperty("waterlogged")));
+            var computeFunc = RegionFunctions.drain(center.asBlockVec(), radius, (_, _, block) -> !flags.contains(Flags.KEEP_WATERLOGGED) || !"true".equals(block.getProperty("waterlogged")));
 
             var session = LocalSession.forPlayer(player);
             var task = session.buildTask("we-drain")

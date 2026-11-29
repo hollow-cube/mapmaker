@@ -33,10 +33,10 @@ public class LavaBucketInteractionRule implements BlockInteractionRule {
 
     private boolean tryPlaceLava(@NotNull Interaction interaction, @NotNull Point blockPosition, boolean strict) {
         var block = interaction.getBlock(blockPosition);
-        if (!block.isAir() && !block.isLiquid() && strict) return false;
+        if (!block.air() && !block.liquid() && strict) return false;
 
         // In non-strict mode (when placing on a neighbor) we can replace replaceable blocks.
-        if (!strict && !block.registry().isReplaceable()) return false;
+        if (!strict && !block.replaceable()) return false;
 
         interaction.setBlock(blockPosition, Block.LAVA);
         return true;

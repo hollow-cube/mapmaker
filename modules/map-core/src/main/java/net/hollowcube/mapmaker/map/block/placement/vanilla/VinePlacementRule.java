@@ -70,7 +70,7 @@ public final class VinePlacementRule extends BaseBlockPlacementRule {
     }
 
     public static boolean canAttachTo(Block.Getter instance, BlockFace face, Point pos, Block block) {
-        return !block.isAir() && block.id() != Block.GLOW_LICHEN.id() && block.id() != Block.VINE.id() && block.id() != Block.SCULK_VEIN.id();
+        return !block.air() && block.id() != Block.GLOW_LICHEN.id() && block.id() != Block.VINE.id() && block.id() != Block.SCULK_VEIN.id();
 //        return Block.isFaceFull($$3.getBlockSupportShape($$0, $$2), $$1.getOppositeFace()) || Block.isFaceFull($$3.getCollisionShape($$0, $$2), $$1.getOpposite());
     }
 

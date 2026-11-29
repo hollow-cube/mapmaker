@@ -58,7 +58,7 @@ public class PotionEffectList implements Iterable<PotionEffectList.Entry> {
     }
 
     public @Nullable Entry get(PotionInfo type) {
-        Check.notNull(type, "type");
+        Objects.requireNonNull(type, "type");
         for (var entry : entries) {
             if (entry.type().equals(type)) {
                 return entry;
@@ -83,7 +83,7 @@ public class PotionEffectList implements Iterable<PotionEffectList.Entry> {
     }
 
     public boolean has(PotionInfo type) {
-        Check.notNull(type, "type");
+        Objects.requireNonNull(type, "type");
         for (var entry : entries) {
             if (entry.type().equals(type)) {
                 return true;
@@ -131,7 +131,7 @@ public class PotionEffectList implements Iterable<PotionEffectList.Entry> {
         private int duration;
 
         public Entry(PotionInfo type, int level, int duration) {
-            Check.notNull(type, "type");
+            Objects.requireNonNull(type, "type");
             this.type = type;
             this.level = level;
             this.duration = duration;

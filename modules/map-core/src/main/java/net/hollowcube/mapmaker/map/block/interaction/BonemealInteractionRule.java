@@ -18,7 +18,7 @@ public class BonemealInteractionRule implements BlockInteractionRule {
             while (interaction.worldContains(blockPosition)) {
                 blockPosition = blockPosition.add(0, 1, 0);
                 var nextBlock = interaction.getBlock(blockPosition);
-                if (nextBlock.isAir()) {
+                if (nextBlock.air()) {
                     interaction.setBlock(blockPosition, block);
                 } else if (nextBlock.id() != block.id()) {
                     break;
@@ -47,7 +47,7 @@ public class BonemealInteractionRule implements BlockInteractionRule {
                 var otherBlock = interaction.getBlock(otherPosition);
 
                 // Place the upper block at age 3
-                if (age == 3 && "lower".equals(half) && otherBlock.isAir()) {
+                if (age == 3 && "lower".equals(half) && otherBlock.air()) {
                     otherBlock = Block.PITCHER_CROP.withProperty("half", "upper");
                 }
 

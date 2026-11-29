@@ -33,7 +33,7 @@ public class SetBlockCommand extends CommandDsl {
             return;
         }
 
-        Point p1 = new BlockVec(context.get(posArg));
+        Point p1 = context.get(posArg).asBlockVec();
 
         var session = LocalSession.forPlayer(player);
         var renderer = session.cui().renderer();
@@ -60,7 +60,7 @@ public class SetBlockCommand extends CommandDsl {
                     var buffer = BlockBuffer.builder(world, point, point);
                     var worldBlock = world.getBlock(point);
                     var canPlace = switch (mode) {
-                        case KEEP -> worldBlock.isAir();
+                        case KEEP -> worldBlock.air();
                         case REPLACE -> !worldBlock.compare(block);
                         case null, default -> true;
                     };

@@ -36,7 +36,7 @@ public class CoralFanPlacementRule extends BlockPlacementRule {
 
                 // Try the bottom face
                 var belowBlock = instance.getBlock(blockPosition.relative(BlockFace.BOTTOM), Block.Getter.Condition.TYPE);
-                if (belowBlock.isSolid())
+                if (belowBlock.solid())
                     yield this.block;
 
                 // Nothing, cannot place

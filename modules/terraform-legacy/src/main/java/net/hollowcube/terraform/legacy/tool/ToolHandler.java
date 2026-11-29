@@ -8,7 +8,6 @@ import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.*;
 import net.minestom.server.event.trait.InstanceEvent;
 import net.minestom.server.item.ItemStack;
-import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -67,7 +66,7 @@ public class ToolHandler {
 
     public @NotNull ItemStack createBuiltinTool(@NotNull Key key) {
         var tool = tools.get(key.asString());
-        Check.notNull(tool, "missing tool: " + key.asString());
+        Objects.requireNonNull(tool, "missing tool: " + key.asString());
         return tool.createItemStack()
                 .set(BuiltinTool.TYPE, key.asString())
                 .build();

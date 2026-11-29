@@ -20,9 +20,9 @@ public class Heightmaps {
     private final Heightmap[] heightmaps = new Heightmap[3];
 
     public Heightmaps(Chunk chunk) {
-        heightmaps[WORLD_SURFACE] = new Heightmap(chunk, Heightmap.SURFACE, Predicate.not(Block::isAir));
+        heightmaps[WORLD_SURFACE] = new Heightmap(chunk, Heightmap.SURFACE, Predicate.not(Block::air));
         heightmaps[MOTION_BLOCKING] = new Heightmap(chunk, Heightmap.SURFACE, this::isMotionBlocking);
-        heightmaps[WORLD_BOTTOM] = new Heightmap(chunk, Heightmap.BOTTOM, Predicate.not(Block::isAir));
+        heightmaps[WORLD_BOTTOM] = new Heightmap(chunk, Heightmap.BOTTOM, Predicate.not(Block::air));
     }
 
     public Heightmap heightmap(@MagicConstant(valuesFromClass = Heightmaps.class) int heightmap) {
@@ -69,6 +69,6 @@ public class Heightmaps {
 
     private boolean isMotionBlocking(Block block) {
         // This is from the client. nice one mojang!
-        return block.id() != Block.COBWEB.id() && block.id() != Block.BAMBOO_SAPLING.id() && block.isSolid();
+        return block.id() != Block.COBWEB.id() && block.id() != Block.BAMBOO_SAPLING.id() && block.solid();
     }
 }

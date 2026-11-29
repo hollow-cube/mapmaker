@@ -8,7 +8,6 @@ import net.hollowcube.mapmaker.map.entity.impl.base.AbstractMobEntity;
 import net.hollowcube.mapmaker.map.entity.info.MapEntityInfo;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.collision.PhysicsResult;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
@@ -24,6 +23,7 @@ import net.minestom.server.entity.metadata.cube.SulfurCubeMeta;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.Nullable;
 
@@ -163,9 +163,9 @@ public class SulfurCubeEntity extends AbstractMobEntity<SulfurCubeMeta> {
         double directionZ = length < Vec.EPSILON ? 0 : direction.y() / length;
 
         velocity = velocity.add(
-            -directionX * horizontalPower * ServerFlag.SERVER_TICKS_PER_SECOND,
-            verticalPower * 1.2 * ServerFlag.SERVER_TICKS_PER_SECOND,
-            -directionZ * horizontalPower * ServerFlag.SERVER_TICKS_PER_SECOND);
+            -directionX * horizontalPower * ServerProperties.SERVER_TICKS_PER_SECOND.get(),
+            verticalPower * 1.2 * ServerProperties.SERVER_TICKS_PER_SECOND.get(),
+            -directionZ * horizontalPower * ServerProperties.SERVER_TICKS_PER_SECOND.get());
         playCubeSound(config.sounds().hitSound());
         if (hasVelocity()) sendPacketToViewers(getVelocityPacket());
     }
@@ -228,11 +228,11 @@ public class SulfurCubeEntity extends AbstractMobEntity<SulfurCubeMeta> {
 
             float threshold = config.sounds().pushSoundImpulseThreshold();
             if (push.lengthSquared() > threshold * threshold && pushSoundCooldownTicks <= 0) {
-                pushSoundCooldownTicks = (int) (config.sounds().pushSoundCooldown() * ServerFlag.SERVER_TICKS_PER_SECOND);
+                pushSoundCooldownTicks = (int) (config.sounds().pushSoundCooldown() * ServerProperties.SERVER_TICKS_PER_SECOND.get());
                 playCubeSound(config.sounds().pushSound());
             }
 
-            velocity = velocity.add(push.mul(ServerFlag.SERVER_TICKS_PER_SECOND));
+            velocity = velocity.add(push.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get()));
             pushed = true;
         }
         if (pushed && hasVelocity()) sendPacketToViewers(getVelocityPacket());

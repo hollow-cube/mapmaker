@@ -92,14 +92,14 @@ public class HappyGhastMarkerHandler extends ObjectEntityHandler {
         double lastTime = 0;
         var lastPos = origin;
         var newKeyframes = new ArrayList<Keyframe>(data.path().size());
-        newKeyframes.add(new Keyframe(0, Vec.fromPoint(lastPos)));
+        newKeyframes.add(new Keyframe(0, lastPos.asVec()));
         for (int i = 0; i < data.path.size(); i++) {
             var relativePos = data.path().get(i);
             var position = relativePos.resolve(origin);
             var duration = lastPos.distance(position) / Math.abs(data.speed);
             lastTime += duration;
             lastPos = position;
-            newKeyframes.add(new Keyframe(lastTime, Vec.fromPoint(position)));
+            newKeyframes.add(new Keyframe(lastTime, position.asVec()));
         }
         if (data.loop && newKeyframes.size() > 1) {
             // If looping, add the start to the end

@@ -166,7 +166,7 @@ final class AxiomPacketHandler {
                 var block = entry.getValue();
                 var existingBlock = instance.getBlock(pos);
 
-                if (block.isAir()) {
+                if (block.air()) {
                     // Air needs to trigger break event to handle cancellation (e.g. for worldedit wand)
                     var event = new PlayerBlockBreakEvent(player, player.getInstance(), existingBlock, block, pos.asBlockVec(), packet.face());
                     EventDispatcher.call(event);

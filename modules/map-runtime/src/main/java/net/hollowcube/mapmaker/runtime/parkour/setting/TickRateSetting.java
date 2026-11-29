@@ -6,11 +6,11 @@ import net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld;
 import net.hollowcube.mapmaker.runtime.parkour.ParkourState;
 import net.hollowcube.mapmaker.runtime.parkour.action.Attachments;
 import net.hollowcube.mapmaker.runtime.parkour.event.ParkourMapPlayerUpdateStateEvent;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.trait.PlayerInstanceEvent;
 import net.minestom.server.network.packet.server.play.SetTickStatePacket;
+import net.minestom.server.property.ServerProperties;
 
 import java.util.Objects;
 
@@ -25,7 +25,7 @@ public class TickRateSetting {
 
     public static int getTickRate(ParkourMapWorld world, Player player) {
         if (!(world.getPlayerState(player) instanceof ParkourState.AnyPlaying p))
-            return ServerFlag.SERVER_TICKS_PER_SECOND;
+            return ServerProperties.SERVER_TICKS_PER_SECOND.get();
 
         return getTickRate(world, p.saveState().state(PlayState.class));
     }
@@ -34,7 +34,7 @@ public class TickRateSetting {
         return Objects.requireNonNullElse(
             playState.get(Attachments.SETTINGS, SavedMapSettings.EMPTY)
                 .get(MapSettings.TICK_RATE, world.map().settings()),
-            ServerFlag.SERVER_TICKS_PER_SECOND
+            ServerProperties.SERVER_TICKS_PER_SECOND.get()
         );
     }
 
@@ -43,7 +43,7 @@ public class TickRateSetting {
         final var player = event.player();
 
         final int tickRate = event.isReset()
-            ? ServerFlag.SERVER_TICKS_PER_SECOND
+            ? ServerProperties.SERVER_TICKS_PER_SECOND.get()
             : getTickRate(world, player);
         player.sendPacket(new SetTickStatePacket(tickRate, false));
     }

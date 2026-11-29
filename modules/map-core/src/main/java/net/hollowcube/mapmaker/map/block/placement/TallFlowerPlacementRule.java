@@ -18,7 +18,7 @@ public class TallFlowerPlacementRule extends BaseBlockPlacementRule {
         if (!(placementState.instance() instanceof Instance instance)) return null;
 
         var posAbove = placementState.placePosition().add(0, 1, 0);
-        if (!instance.getBlock(posAbove, Block.Getter.Condition.TYPE).isAir())
+        if (!instance.getBlock(posAbove, Block.Getter.Condition.TYPE).air())
             return null;
 
         instance.setBlock(posAbove, this.block.withProperty("half", "upper"));

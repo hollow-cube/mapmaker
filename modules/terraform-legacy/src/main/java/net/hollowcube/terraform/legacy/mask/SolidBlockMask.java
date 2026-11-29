@@ -9,6 +9,6 @@ public class SolidBlockMask implements Mask {
 
     @Override
     public boolean test(@NotNull WorldView world, @NotNull Point point, @NotNull Block block) {
-        return block.isSolid();
+        return block.solid();
     }
 }

@@ -79,9 +79,9 @@ public class CloneCommand extends CommandDsl {
             return;
         }
 
-        Point p1 = new BlockVec(context.get(fromArg)), p2;
+        Point p1 = context.get(fromArg).asBlockVec(), p2;
         if (context.has(toArg)) {
-            p2 = new BlockVec(context.get(toArg));
+            p2 = context.get(toArg).asBlockVec();
         } else {
             p2 = p1;
         }
@@ -104,7 +104,7 @@ public class CloneCommand extends CommandDsl {
         }
 
         var vec = max.sub(min);
-        var point = new BlockVec(context.get(destinationArg));
+        var point = context.get(destinationArg).asBlockVec();
         renderer.begin("clone_dest");
         session.cui().renderer().cuboid(
                 point,

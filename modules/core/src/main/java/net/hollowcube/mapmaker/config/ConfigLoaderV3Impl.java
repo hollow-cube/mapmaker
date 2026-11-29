@@ -1,7 +1,6 @@
 package net.hollowcube.mapmaker.config;
 
 import com.google.gson.*;
-import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -81,7 +80,7 @@ record ConfigLoaderV3Impl(@NotNull JsonObject root) implements ConfigLoaderV3 {
         var path = clazz.getSimpleName().replace("Config", "")
                 .toLowerCase(Locale.ROOT);
         var element = GSON.fromJson(root.get(path), clazz);
-        Check.notNull(element, "Config path " + path + " not found. Add entry in default_config.json.");
+        Objects.requireNonNull(element, "Config path " + path + " not found. Add entry in default_config.json.");
         return element;
     }
 

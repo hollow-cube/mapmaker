@@ -18,11 +18,11 @@ public class LanternPlacementRule extends WaterloggedPlacementRule {
 
         // Try to place on the block below
         var blockBelow = instance.getBlock(placementState.placePosition().add(0, -1, 0), Block.Getter.Condition.TYPE);
-        if (blockBelow.isSolid()) return block.withProperty(PROP_HANGING, "false");
+        if (blockBelow.solid()) return block.withProperty(PROP_HANGING, "false");
 
         // Try to place on the block above
         var blockAbove = instance.getBlock(placementState.placePosition().add(0, 1, 0), Block.Getter.Condition.TYPE);
-        if (blockAbove.isSolid()) return block.withProperty(PROP_HANGING, "true");
+        if (blockAbove.solid()) return block.withProperty(PROP_HANGING, "true");
 
         return block.withProperty("waterlogged", waterlogged(placementState));
     }

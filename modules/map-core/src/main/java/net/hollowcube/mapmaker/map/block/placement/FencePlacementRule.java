@@ -38,7 +38,7 @@ public class FencePlacementRule extends WaterloggedPlacementRule {
             if (faceFilter != null && blockFace != faceFilter) continue;
             var neighbor = instance.getBlock(blockPosition.relative(blockFace));
 
-            var neighborFaceIsSolid = neighbor.registry().collisionShape().isOccluded(block.registry().collisionShape(), blockFace.getOppositeFace());
+            var neighborFaceIsSolid = neighbor.collisionShape().isOccluded(block.collisionShape(), blockFace.getOppositeFace());
             var canConnect = canConnect(neighbor) && (neighborFaceIsSolid || isSimilarFence(block, neighbor)
                     || FenceGatePlacementRule.isConnectableGate(neighbor, blockFace));
             block = block.withProperty(blockFace.name().toLowerCase(), String.valueOf(canConnect));

@@ -44,7 +44,7 @@ public class BlockStackingPlacementRule extends WaterloggedPlacementRule {
 
     @Override
     public boolean isSelfReplaceable(@NotNull Replacement replacement) {
-        if (replacement.material().isBlock() && replacement.material().block().id() == this.block.id())
+        if (replacement.material().block() instanceof Block replacementBlock && replacementBlock.id() == this.block.id())
             return Integer.parseInt(replacement.block().properties().get(property)) != MAX_AMOUNT;
         return false;
     }

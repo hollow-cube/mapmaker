@@ -3,11 +3,11 @@ package net.hollowcube.terraform.legacy.pattern;
 import net.hollowcube.terraform.legacy.task.edit.WorldView;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.instance.block.Block;
-import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 
 public record TypeStatePattern(
         int blockId, // -1 for keep existing
@@ -16,7 +16,7 @@ public record TypeStatePattern(
 
     public TypeStatePattern {
         if (blockId != -1) {
-            Check.notNull(Block.fromBlockId(blockId), "Unknown block id: " + blockId);
+            Objects.requireNonNull(Block.fromBlockId(blockId), "Unknown block id: " + blockId);
         }
     }
 

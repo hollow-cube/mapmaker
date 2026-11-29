@@ -49,7 +49,7 @@ public class HangingSignPlacementRule extends WaterloggedPlacementRule {
                 // Search for block to attach to
                 List<BlockFace> validAttaches = new ArrayList<>();
                 for (BlockFace face : horizontalFaces) {
-                    if (placementState.instance().getBlock(placementState.placePosition().relative(face)).isSolid()) {
+                    if (placementState.instance().getBlock(placementState.placePosition().relative(face)).solid()) {
                         validAttaches.add(face);
                     }
                 }

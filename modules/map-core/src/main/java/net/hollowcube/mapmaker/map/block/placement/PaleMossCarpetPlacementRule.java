@@ -37,7 +37,7 @@ public final class PaleMossCarpetPlacementRule extends BaseBlockPlacementRule {
         var newProperties = new HashMap<String, String>();
         for (var face : HORIZONTAL) {
             var adjacent = instance.getBlock(blockPosition.relative(face), Block.Getter.Condition.TYPE);
-            var isLow = adjacent.registry().collisionShape().isFaceFull(face.getOppositeFace());
+            var isLow = adjacent.collisionShape().isFaceFull(face.getOppositeFace());
             isAnyAttached |= isLow;
             if (!isLow) {
                 newProperties.put(face.name().toLowerCase(Locale.ROOT), "none");
@@ -46,7 +46,7 @@ public final class PaleMossCarpetPlacementRule extends BaseBlockPlacementRule {
 
             if (isAboveCarpet) {
                 var aboveSide = instance.getBlock(blockPosition.relative(face).relative(BlockFace.TOP), Block.Getter.Condition.TYPE);
-                if (aboveSide.registry().collisionShape().isFaceFull(face.getOppositeFace())) {
+                if (aboveSide.collisionShape().isFaceFull(face.getOppositeFace())) {
                     newProperties.put(face.name().toLowerCase(Locale.ROOT), "tall");
                     continue;
                 }
@@ -56,7 +56,7 @@ public final class PaleMossCarpetPlacementRule extends BaseBlockPlacementRule {
         }
 
         var below = instance.getBlock(blockPosition.relative(BlockFace.BOTTOM), Block.Getter.Condition.TYPE);
-        newProperties.put("bottom", !below.isAir() || !isAnyAttached ? "true" : "false");
+        newProperties.put("bottom", !below.air() || !isAnyAttached ? "true" : "false");
 
         return block.withProperties(newProperties);
     }

@@ -101,11 +101,11 @@ public class WallPlacementRule extends WaterloggedPlacementRule {
 
     private @NotNull String getConnectionState(@NotNull Block.Getter instance, @NotNull Point blockPosition, @NotNull BlockFace blockFace, @NotNull Block aboveBlock) {
         var neighbor = instance.getBlock(blockPosition.relative(blockFace), Block.Getter.Condition.TYPE);
-        var neighborFaceIsSolid = neighbor.registry().collisionShape().isOccluded(block.registry().collisionShape(), blockFace.getOppositeFace());
+        var neighborFaceIsSolid = neighbor.collisionShape().isOccluded(block.collisionShape(), blockFace.getOppositeFace());
         var canConnect = canConnect(neighbor) && (neighborFaceIsSolid || isConnectable(neighbor)
                 || FenceGatePlacementRule.isConnectableGate(neighbor, blockFace));
         if (!canConnect) return "none";
-        return aboveBlock.isSolid() && hasFacingConnection(aboveBlock, blockFace) ? "tall" : "low";
+        return aboveBlock.solid() && hasFacingConnection(aboveBlock, blockFace) ? "tall" : "low";
     }
 
     private boolean hasFacingConnection(@NotNull Block block, @NotNull BlockFace dir) {

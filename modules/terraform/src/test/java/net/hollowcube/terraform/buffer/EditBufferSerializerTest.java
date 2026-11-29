@@ -298,7 +298,7 @@ class EditBufferSerializerTest {
 
     private static int biome(String key) {
         var registry = MinecraftServer.getBiomeRegistry();
-        return registry.getId(RegistryKey.<Biome>unsafeOf(Key.key(key)));
+        return registry.getId(RegistryKey.<Biome>of(Key.key(key)));
     }
 
     /// A provider a version past the writer's, so its upgrades run.

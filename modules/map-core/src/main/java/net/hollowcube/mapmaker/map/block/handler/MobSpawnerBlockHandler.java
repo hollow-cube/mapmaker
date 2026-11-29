@@ -4,7 +4,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.nbt.BinaryTag;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.nbt.StringBinaryTag;
-import net.minestom.server.entity.EntityType;
+import net.minestom.server.component.DataComponents;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockHandler;
 import net.minestom.server.item.ItemStack;
@@ -33,10 +33,10 @@ public class MobSpawnerBlockHandler implements BlockHandler {
         if (!BlockHandlerHelpers.canEdit(interaction)) return true;
 
         ItemStack itemStack = interaction.getPlayer().getItemInHand(interaction.getHand());
-        EntityType entityType = itemStack.material().registry().spawnEntityType();
-        if (entityType == null) return true;
+        var entityData = itemStack.material().prototype().get(DataComponents.ENTITY_DATA);
+        if (entityData == null) return true;
 
-        String entityId = entityType.key().asString();
+        String entityId = entityData.type().key().asString();
 
         Block newBlock = interaction.getBlock().withTag(SPAWN_DATA, new EntityData(entityId))
                 .withTag(DELAY, (short) 100).withTag(MAX_NEARBY_ENTITIES, (short) 6).withTag(MAX_SPAWN_DELAY, (short) 800).withTag(MIN_SPAWN_DELAY, (short) 200)

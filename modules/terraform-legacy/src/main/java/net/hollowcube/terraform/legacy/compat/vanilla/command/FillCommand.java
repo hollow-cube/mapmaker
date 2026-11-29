@@ -44,9 +44,9 @@ public class FillCommand extends CommandDsl {
             return;
         }
 
-        Point p1 = new BlockVec(context.get(fromArg)), p2;
+        Point p1 = context.get(fromArg).asBlockVec(), p2;
         if (context.has(toArg)) {
-            p2 = new BlockVec(context.get(toArg));
+            p2 = context.get(toArg).asBlockVec();
         } else {
             p2 = p1;
         }

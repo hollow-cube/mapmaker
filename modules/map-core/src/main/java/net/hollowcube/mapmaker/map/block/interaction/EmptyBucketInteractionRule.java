@@ -37,7 +37,7 @@ public class EmptyBucketInteractionRule implements BlockInteractionRule, BlockIn
         var block = interaction.getBlock(blockPosition, Block.Getter.Condition.TYPE);
 
         // If the clicked a liquid directly, remove it.
-        if (block.isLiquid()) {
+        if (block.liquid()) {
             interaction.setBlock(blockPosition, Block.AIR);
             return true;
         }

@@ -36,7 +36,7 @@ public record LineRegion(
         private Point current;
 
         public LineIterator(Point pos1, Point pos2) {
-            var line = Vec.fromPoint(pos2.sub(pos1));
+            var line = pos2.sub(pos1).asVec();
             this.step = line.normalize();
             this.maxSteps = (int) Math.ceil(line.length());
             this.current = pos1;

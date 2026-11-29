@@ -30,7 +30,7 @@ public class QuadSegmentPlacementRule extends FacingHorizontalPlacementRule {
 
     @Override
     public boolean isSelfReplaceable(@NotNull BlockPlacementRule.Replacement replacement) {
-        if (replacement.material().isBlock() && replacement.material().block().id() == this.block.id())
+        if (replacement.material().block() instanceof Block replacementBlock && replacementBlock.id() == this.block.id())
             return Integer.parseInt(replacement.block().getProperty(segmentProperty)) <= MAX_SEGMENTS;
         return super.isSelfReplaceable(replacement);
     }

@@ -7,12 +7,12 @@ import net.hollowcube.mapmaker.map.entity.object.ObjectEntityHandlerRegistry;
 import net.hollowcube.mapmaker.map.event.trait.Map2Event;
 import net.hollowcube.mapmaker.map.item.handler.ItemRegistry;
 import net.hollowcube.mapmaker.map.util.spatial.Octree;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventNode;
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent;
 import net.minestom.server.event.trait.InstanceEvent;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.tag.Tag;
 import net.minestom.server.tag.TagReadable;
 import net.minestom.server.thread.TickSchedulerThread;
@@ -137,7 +137,7 @@ public sealed interface MapWorld extends TagReadable permits AbstractMapWorld {
     ///
     /// Generally should be used for transitioning players between states.
     default @NonBlocking TaskSchedule safePointTick() {
-        if (!ServerFlag.INSIDE_TEST && !(Thread.currentThread() instanceof TickSchedulerThread)) // Sanity check
+        if (!ServerProperties.INSIDE_TEST.get() && !(Thread.currentThread() instanceof TickSchedulerThread)) // Sanity check
             throw new IllegalStateException("safePointTick called from non-scheduler thread! " + Thread.currentThread());
         return TaskSchedule.nextTick();
     }

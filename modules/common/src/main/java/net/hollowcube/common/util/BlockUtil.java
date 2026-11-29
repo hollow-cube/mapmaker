@@ -73,7 +73,7 @@ public final class BlockUtil {
 
         var blockToItem = new Int2ObjectOpenHashMap<Material>();
         for (var block : Block.values()) {
-            var material = block.registry().material();
+            var material = block.material();
             if (material == null) continue;
             blockToItem.put(block.id(), material);
         }
@@ -208,7 +208,7 @@ public final class BlockUtil {
         if (IMPERMEABLE.contains(block) && !block.compare(Block.BARRIER)) return false;
         if (!CAUSES_SUFFOCATION.contains(block)) return false;
 
-        var shape = block.registry().collisionShape();
+        var shape = block.collisionShape();
         var bounds = Shapes.bounds(shape, Vec.ZERO);
         return bounds != null && Shapes.contains(UNIT, bounds) && Shapes.covers(Shapes.boxes(shape, Vec.ZERO), UNIT);
     }

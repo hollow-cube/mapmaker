@@ -42,7 +42,7 @@ public class WaterBucketInteractionRule implements BlockInteractionRule {
         var block = interaction.getBlock(blockPosition);
 
         // If the block is air, liquid, or adjacent and replaceable, just set it to a water block.
-        if (block.isAir() || block.isLiquid() || (!strict && block.registry().isReplaceable())) {
+        if (block.air() || block.liquid() || (!strict && block.replaceable())) {
             interaction.setBlock(blockPosition, Block.WATER);
             return true;
         }

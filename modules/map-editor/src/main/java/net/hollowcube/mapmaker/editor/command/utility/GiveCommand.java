@@ -9,9 +9,9 @@ import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.Player;
 import net.minestom.server.inventory.TransactionOption;
 import net.minestom.server.item.ItemStack;
-import net.minestom.server.utils.validate.Check;
 
 import java.util.List;
+import java.util.Objects;
 
 import static net.hollowcube.mapmaker.editor.command.EditorConditions.builderOnly;
 import static net.kyori.adventure.text.Component.translatable;
@@ -36,7 +36,7 @@ public class GiveCommand extends CommandDsl {
 
     private void handleGiveItem(Player player, CommandContext context) {
         var itemStack = context.get(itemArg);
-        Check.notNull(itemStack, "Item stack is null");
+        Objects.requireNonNull(itemStack, "Item stack is null");
         var count = context.get(amountArg);
 
         itemStack = itemStack.withAmount(count);

@@ -19,7 +19,7 @@ public class TestSolidBlockMask {
         var world = MockWorldView.none();
 
         for (var block : Block.values()) {
-            if (block.isSolid()) {
+            if (block.solid()) {
                 assertTrue(mask.test(world, Vec.ZERO, block));
             } else {
                 assertFalse(mask.test(world, Vec.ZERO, block));

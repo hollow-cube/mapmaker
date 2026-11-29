@@ -9,7 +9,6 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.nbt.BinaryTagTypes;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.ServerFlag;
 import net.minestom.server.collision.*;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
@@ -24,6 +23,7 @@ import net.minestom.server.event.entity.projectile.ProjectileCollideWithEntityEv
 import net.minestom.server.instance.Chunk;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockHandler;
+import net.minestom.server.property.ServerProperties;
 import net.minestom.server.utils.chunk.ChunkCache;
 import net.minestom.server.utils.chunk.ChunkUtils;
 import org.jetbrains.annotations.NotNull;
@@ -66,7 +66,7 @@ public abstract class AbstractProjectileEntity extends Entity implements OwnedEn
         var position = getPosition();
         tag.put("Pos", NbtUtil.into(position));
         tag.put("Rotation", NbtUtil.writeRotation(position));
-        var motion = getVelocity().div(ServerFlag.SERVER_TICKS_PER_SECOND);
+        var motion = getVelocity().div(ServerProperties.SERVER_TICKS_PER_SECOND.get());
         if (!motion.isZero()) tag.put("Motion", NbtUtil.into(motion));
         return tag.build();
     }
@@ -84,7 +84,7 @@ public abstract class AbstractProjectileEntity extends Entity implements OwnedEn
         setInstance(instance, position).whenComplete((result, throwable) -> {
             if (throwable != null) return;
             synchronizePosition(); // initial synchronization, same as shoot
-            if (motion != null) setVelocity(motion.mul(ServerFlag.SERVER_TICKS_PER_SECOND));
+            if (motion != null) setVelocity(motion.mul(ServerProperties.SERVER_TICKS_PER_SECOND.get()));
         });
         addViewer(shooter);
     }
@@ -124,7 +124,7 @@ public abstract class AbstractProjectileEntity extends Entity implements OwnedEn
         this.previousPosition = position;
         final Block.Getter chunkCache = new ChunkCache(instance, currentChunk, Block.STONE);
         PhysicsResult result = computePhysics(
-                position, velocity.div(ServerFlag.SERVER_TICKS_PER_SECOND),
+                position, velocity.div(ServerProperties.SERVER_TICKS_PER_SECOND.get()),
                 chunkCache, getAerodynamics());
 
         Chunk finalChunk = ChunkUtils.retrieve(instance, currentChunk, result.newPosition());
@@ -133,7 +133,7 @@ public abstract class AbstractProjectileEntity extends Entity implements OwnedEn
         onGround = result.isOnGround();
 
         if (!result.hasCollision()) {
-            velocity = previousPhysicsResult.newVelocity().mul(ServerFlag.SERVER_TICKS_PER_SECOND).mul(0.99);
+            velocity = previousPhysicsResult.newVelocity().mul(ServerProperties.SERVER_TICKS_PER_SECOND.get()).mul(0.99);
         }
 
         refreshPosition(result.newPosition(), true, false);
@@ -232,7 +232,7 @@ public abstract class AbstractProjectileEntity extends Entity implements OwnedEn
         position = new Pos(hitPos.x(), hitPos.y(), hitPos.z(), posBefore.yaw(), posBefore.pitch());
         MinecraftServer.getSchedulerManager().scheduleNextTick(this::synchronizePosition); // required as in rare situations there will be a slight disagreement with the client and server on if it hit or not | also scheduling next tick so it doesn't jump to the hit position until it has actually hit
 
-        callBlockCollisionEvent(Pos.fromPoint(hitPos), hitBlock);
+        callBlockCollisionEvent(hitPos.asPos(), hitBlock);
 
         BlockHandler blockHandler = hitBlock.handler();
         if (blockHandler == null) return;
@@ -248,7 +248,7 @@ public abstract class AbstractProjectileEntity extends Entity implements OwnedEn
      * @return true if block collisions should be ignored (i.e. the entity was removed while handling entity collision during the same tick)
      */
     protected boolean handleEntityCollision(EntityCollisionResult result, Point hitPos, Pos posBefore) {
-        return callEntityCollisionEvent(Pos.fromPoint(hitPos), result.entity());
+        return callEntityCollisionEvent(hitPos.asPos(), result.entity());
     }
 
     protected abstract @NotNull Vec updateVelocity(@NotNull Pos entityPosition, @NotNull Vec currentVelocity, @NotNull Block.@NotNull Getter blockGetter, @NotNull Aerodynamics aerodynamics, boolean positionChanged, boolean entityFlying, boolean entityOnGround, boolean entityNoGravity);

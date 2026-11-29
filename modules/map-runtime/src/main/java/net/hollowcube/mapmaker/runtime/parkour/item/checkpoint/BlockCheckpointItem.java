@@ -80,7 +80,7 @@ public record BlockCheckpointItem(
         if (!isValid()) return ItemStack.AIR;
 
         var canPlaceOn = new ArrayList<RegistryKey<Block>>(this.placeableOn);
-        var material = Objects.requireNonNullElse(this.block.registry().material(), Material.STONE);
+        var material = Objects.requireNonNullElse(this.block.material(), Material.STONE);
         int amount = this.amount == INFINITE_AMOUNT ? MAX_AMOUNT + 1 : this.amount;
         return ItemStack.of(material, amount)
             .with(DataComponents.MAX_STACK_SIZE, amount)

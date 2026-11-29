@@ -95,7 +95,7 @@ public class RedstoneWirePlacementRule extends BaseBlockPlacementRule {
 
     public static boolean isSignalSource(@NotNull Block.Getter instance, @NotNull Point blockPosition, @NotNull BlockFace face) {
         var block = instance.getBlock(blockPosition, Block.Getter.Condition.TYPE);
-        if (!block.registry().isSignalSource()) return false;
+        if (!block.signalSource()) return false;
 
         if (block.id() == Block.OBSERVER.id() && facing(block) != face)
             return false;
@@ -106,7 +106,7 @@ public class RedstoneWirePlacementRule extends BaseBlockPlacementRule {
     }
 
     public static boolean isConductive(@NotNull Block.Getter instance, @NotNull Point blockPosition) {
-        return instance.getBlock(blockPosition, Block.Getter.Condition.TYPE).registry().isRedstoneConductor();
+        return instance.getBlock(blockPosition, Block.Getter.Condition.TYPE).redstoneConductor();
     }
 
     private static @NotNull BlockFace facing(@NotNull Block block) {

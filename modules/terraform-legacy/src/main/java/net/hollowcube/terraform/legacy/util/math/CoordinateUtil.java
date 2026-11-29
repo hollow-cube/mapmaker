@@ -74,7 +74,7 @@ public final class CoordinateUtil {
     }
 
     public static Vec getAnglesFromPoints(Point first, Point second) {
-        final Point sub = Vec.fromPoint(second.sub(first)).normalize();
+        final Point sub = second.sub(first).asVec().normalize();
         return new Vec(
                 0,
                 180 - Math.toDegrees(Math.atan2(sub.z(), sub.x())),

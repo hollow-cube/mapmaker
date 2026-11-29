@@ -80,7 +80,7 @@ public class ChestPlacementRule extends WaterloggedPlacementRule {
         final Point blockPosition = update.blockPosition();
 
         final Block fromBlock = update.instance().getBlock(blockPosition.relative(update.fromFace()), Block.Getter.Condition.TYPE);
-        if (fromBlock.isAir()) {
+        if (fromBlock.air()) {
             // Block was destroyed, so we may want to revert to a single chest
             final BlockFace facing = BlockFace.valueOf(currentBlock.getProperty("facing").toUpperCase(Locale.ROOT));
             final String type = currentBlock.getProperty("type");

@@ -4,16 +4,17 @@ import net.hollowcube.mapmaker.map.block.BlockTags;
 import net.kyori.adventure.sound.Sound;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.sound.SoundEvent;
-import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
 
 public class ButtonInteractionRule extends AbstractToggleInteractionRule {
 
     @Override
     protected void playSound(@NotNull Interaction interaction, @NotNull Block block, boolean newState) {
         var soundEvent = clickSound(block, newState);
-        Check.notNull(soundEvent, "soundEvent (" + block.key() + ")");
+        Objects.requireNonNull(soundEvent, "soundEvent (" + block.key() + ")");
         if (newState) {
             // The client predicts pressing buttons for itself only, so need to send the sound only to viewers
             var viewers = interaction.player().getViewersAsAudience();

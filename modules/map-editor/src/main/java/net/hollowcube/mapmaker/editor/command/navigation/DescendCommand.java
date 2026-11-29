@@ -37,7 +37,7 @@ public class DescendCommand extends CommandDsl {
         for (int i = 0; i < levels; i++) {
             // On every iteration besides the first we are starting on top of a solid block so we need to walk through the floor to find the next opening
             if (i > 0) {
-                while (instance.getBlock(position = position.sub(0, 1, 0), Block.Getter.Condition.TYPE).isSolid()) {
+                while (instance.getBlock(position = position.sub(0, 1, 0), Block.Getter.Condition.TYPE).solid()) {
                     if (position.blockY() < instance.getCachedDimensionType().minY()) {
                         player.sendMessage(ERR_NO_SPACE);
                         return;
@@ -46,7 +46,7 @@ public class DescendCommand extends CommandDsl {
             }
 
             // Step down until we find a solid block
-            while (!(instance.getBlock(position = position.sub(0, 1, 0), Block.Getter.Condition.TYPE).isSolid())) {
+            while (!(instance.getBlock(position = position.sub(0, 1, 0), Block.Getter.Condition.TYPE).solid())) {
                 if (position.blockY() < instance.getCachedDimensionType().minY()) {
                     player.sendMessage(ERR_NO_SPACE);
                     return;

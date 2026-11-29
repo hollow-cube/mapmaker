@@ -29,7 +29,7 @@ import java.util.Objects;
 public class AnvilLoader {
     private final static Logger LOGGER = LoggerFactory.getLogger(net.minestom.server.instance.anvil.AnvilLoader.class);
     private static final DynamicRegistry<Biome> BIOME_REGISTRY = MinecraftServer.getBiomeRegistry();
-    private final static int PLAINS_ID = BIOME_REGISTRY.getId(RegistryKey.unsafeOf("minecraft:plains"));
+    private final static int PLAINS_ID = BIOME_REGISTRY.getId(RegistryKey.of("minecraft:plains"));
 
     public static @Nullable Chunk loadChunk(@NotNull Instance instance, int chunkX, int chunkZ, @NotNull CompoundBinaryTag chunkData) throws Exception {
         return loadMCA(instance, chunkX, chunkZ, chunkData);
@@ -182,7 +182,7 @@ public class AnvilLoader {
         int[] convertedPalette = new int[paletteTag.size()];
         for (int i = 0; i < convertedPalette.length; i++) {
             final String name = paletteTag.getString(i);
-            int biomeId = BIOME_REGISTRY.getId(RegistryKey.unsafeOf(name));
+            int biomeId = BIOME_REGISTRY.getId(RegistryKey.of(name));
             if (biomeId == -1) biomeId = PLAINS_ID;
             convertedPalette[i] = biomeId;
         }

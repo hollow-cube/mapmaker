@@ -13,7 +13,6 @@ import net.hollowcube.compat.axiom.data.buffers.AxiomBlockEntityData;
 import net.hollowcube.mapmaker.ExceptionReporter;
 import net.hollowcube.terraform.legacy.buffer.BlockBuffer;
 import net.hollowcube.terraform.legacy.util.PaletteUtil;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.instance.block.Block;
@@ -97,7 +96,7 @@ public record AxiomTerraformBuffer(
 
             var block = this.palette.map(Function.identity(), blocks -> blocks[x + 16 * (z + 16 * y)]);
             if (block == null || blockEntityData == null) return block;
-            var blockEntity = OpUtils.map(block.registry().blockEntity(), Key::asString);
+            var blockEntity = OpUtils.map(block.blockEntityType(), type -> type.key().asString());
             if (blockEntity == null) return block;
 
             return block.withNbt(blockEntityData).withHandler(MinecraftServer.getBlockManager().getHandler(blockEntity));

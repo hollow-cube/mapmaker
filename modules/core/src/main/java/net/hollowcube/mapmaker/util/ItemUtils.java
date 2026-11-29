@@ -45,14 +45,14 @@ public final class ItemUtils {
 
         blocksLoop:
         for (var block : Block.values()) {
-            var material = block.registry().material();
+            var material = block.material();
             if (material == null) continue; // Non block item
             if (!material.key().equals(block.key())) continue; // Weird block item (like flint and steel)
             if (EXCLUDED_BLOCKS.contains(block))
                 continue; // Blocks with bad prediction
 
             // Only add blocks that are full cubes
-            var shape = block.registry().collisionShape();
+            var shape = block.collisionShape();
             for (var face : BlockFace.values()) {
                 if (!shape.isFaceFull(face))
                     continue blocksLoop;
@@ -73,7 +73,7 @@ public final class ItemUtils {
 
     public static @NotNull Component translation(@NotNull Material material) {
         var key = material.key();
-        String prefix = material.isBlock() ? "block" : "item";
+        String prefix = material.block() != null ? "block" : "item";
         var translationKey = String.format("%s.%s.%s", prefix, key.namespace(), key.value());
         return Component.translatable(translationKey);
     }

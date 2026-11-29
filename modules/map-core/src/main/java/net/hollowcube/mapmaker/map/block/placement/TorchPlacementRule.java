@@ -37,7 +37,7 @@ public class TorchPlacementRule extends BaseBlockPlacementRule {
                 var instance = placementState.instance();
 
                 var posBelow = placementState.placePosition().sub(0, 1, 0);
-                if (instance.getBlock(posBelow, Block.Getter.Condition.TYPE).isSolid()) {
+                if (instance.getBlock(posBelow, Block.Getter.Condition.TYPE).solid()) {
                     yield block;
                 }
 
@@ -45,7 +45,7 @@ public class TorchPlacementRule extends BaseBlockPlacementRule {
                 var facingFace = BlockFace.fromYaw(playerPosition.yaw());
                 for (var neighborFace : getFaceOrder(facingFace)) {
                     var neighbor = instance.getBlock(placementState.placePosition().relative(neighborFace));
-                    if (neighbor.isSolid()) {
+                    if (neighbor.solid()) {
                         yield wallBlock.withProperty(PROP_FACING, neighborFace.getOppositeFace().name().toLowerCase());
                     }
                 }

@@ -3,11 +3,11 @@ package net.hollowcube.mapmaker.map.item;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.item.Material;
 import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.StreamSupport;
 
@@ -27,7 +27,7 @@ public final class ItemTags {
 
     private static @NotNull Collection<Key> builtin(@NotNull String name) {
         var tag = Material.staticRegistry().getTag(Key.key(name));
-        Check.notNull(tag, "Item tag " + name + " is not registered");
+        Objects.requireNonNull(tag, "Item tag " + name + " is not registered");
         return StreamSupport.stream(tag.spliterator(), false).map(RegistryKey::key).toList();
     }
 

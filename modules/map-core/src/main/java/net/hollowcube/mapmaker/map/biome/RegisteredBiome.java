@@ -18,6 +18,6 @@ public record RegisteredBiome(
     }
 
     public RegistryKey<Biome> key() {
-        return RegistryKey.unsafeOf(this.innerKey);
+        return RegistryKey.of(this.innerKey);
     }
 }

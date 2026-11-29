@@ -225,7 +225,7 @@ public final class GenerationCommands {
             CommandPreviewHelper.debounceContext(player, renderer);
             renderer.begin("pyramid");
             session.cui().renderer().pyramid(
-                    new BlockVec(player.getPosition()).add(0.5, 0, 0.5),
+                    player.getPosition().asBlockVec().add(0.5, 0, 0.5),
                     height,
                     ClientRenderer.RenderType.PRIMARY);
             renderer.end("pyramid");

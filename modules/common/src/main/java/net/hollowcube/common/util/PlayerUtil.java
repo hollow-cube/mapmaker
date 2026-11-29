@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class PlayerUtil {
 
     public static final double DEFAULT_PLACEMENT_DISTANCE = 4.5;
-    private static final BoundingBox PLAYER_STANDING_BB = EntityType.PLAYER.registry().boundingBox();
+    private static final BoundingBox PLAYER_STANDING_BB = EntityType.PLAYER.boundingBox();
     private static final String DISCONNECT_CHANNEL = "velocity:disconnect";
 
     public static @Nullable Point getTargetBlock(@NotNull Player player, double maxDistance, boolean includeLiquids) {
@@ -51,7 +51,7 @@ public final class PlayerUtil {
             while (it.hasNext()) {
                 final Point position = it.next();
                 final Block block = instance.getBlock(position, Block.Getter.Condition.TYPE);
-                if (!block.isAir() && (includeLiquids || !block.isLiquid())) {
+                if (!block.air() && (includeLiquids || !block.liquid())) {
                     return position;
                 }
             }
@@ -117,7 +117,7 @@ public final class PlayerUtil {
         var iter = PLAYER_STANDING_BB.getBlocks(position);
         while (iter.hasNext()) {
             var pos = iter.next();
-            var blockShape = instance.getBlock(new Vec(pos.x(), pos.y(), pos.z()), Block.Getter.Condition.TYPE).registry().collisionShape();
+            var blockShape = instance.getBlock(new Vec(pos.x(), pos.y(), pos.z()), Block.Getter.Condition.TYPE).collisionShape();
             boolean hit = blockShape.intersectBox(position.sub(pos.blockX(), pos.blockY(), pos.blockZ()), PLAYER_STANDING_BB);
             if (hit) return false;
         }

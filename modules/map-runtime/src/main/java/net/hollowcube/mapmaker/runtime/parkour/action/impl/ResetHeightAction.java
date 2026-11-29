@@ -97,7 +97,7 @@ public record ResetHeightAction(int value) implements Action {
                 if (teleport != null) {
                     maxResetHeight = Math.max(
                         maxResetHeight,
-                        teleport.target().resolve(Pos.fromPoint(actionLocation)).blockY()
+                        teleport.target().resolve(actionLocation.asPos()).blockY()
                     );
                 }
 

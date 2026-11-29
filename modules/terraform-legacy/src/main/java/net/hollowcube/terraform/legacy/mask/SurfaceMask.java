@@ -12,12 +12,12 @@ import org.jetbrains.annotations.NotNull;
 public class SurfaceMask implements Mask {
     @Override
     public boolean test(@NotNull WorldView world, @NotNull Point point, @NotNull Block block) {
-        if (block.isAir() || !block.isSolid())
+        if (block.air() || !block.solid())
             return false;
 
         for (var direction : Direction.values()) {
             var neighbor = world.getBlock(point.add(direction.normalX(), direction.normalY(), direction.normalZ()));
-            if (neighbor.isAir())
+            if (neighbor.air())
                 return true;
         }
 
