@@ -46,6 +46,11 @@ public final class Hats {
             .rarity(Rarity.EPIC)
             .tags(CosmeticTag.LIMITED_TIME)
             .build();
+    public static Cosmetic WINTER_HAT = builder("winter_hat")
+            .hidden()
+            .rarity(Rarity.COMMON)
+            .tags(CosmeticTag.LIMITED_TIME)
+            .build();
 
     public static @NotNull Cosmetic.Builder builder(@NotNull String id) {
         return new Cosmetic.Builder(CosmeticType.HAT, id)
