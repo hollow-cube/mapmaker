@@ -1,6 +1,7 @@
 package net.hollowcube.mapmaker.event.christmas;
 
 import net.hollowcube.mapmaker.cosmetic.Hats;
+import net.hollowcube.mapmaker.map.setting.TimeOfDay;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.hollowcube.mapmaker.runtime.hub.entity.NpcItemModel;
 import net.hollowcube.mapmaker.runtime.hub.entity.NpcPlayer;
@@ -61,6 +62,9 @@ public final class ChristmasHub {
     }
 
     private void update() {
+        var time = ChristmasEvent.isHubNight() ? TimeOfDay.NIGHT : TimeOfDay.NOON;
+        if (world.instance().getTime() != time.time()) world.instance().setTime(time.time());
+
         var decorated = ChristmasEvent.isHubDecorated();
         if (decorated && npc == null) spawn();
         else if (!decorated && npc != null) despawn();

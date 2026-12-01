@@ -25,6 +25,11 @@ public final class ChristmasTime {
         return !now.isBefore(dayStart(year, 1).minus(HUB_LEAD)) && now.isBefore(end(year));
     }
 
+    public static boolean isHubNight(Instant now) {
+        var year = eventYear(now);
+        return !now.isBefore(dayStart(year, 0)) && now.isBefore(end(year));
+    }
+
     public static int day(Instant now) {
         if (!isActive(now)) return 0;
         var date = LocalDate.ofInstant(now, DAY_ZONE);

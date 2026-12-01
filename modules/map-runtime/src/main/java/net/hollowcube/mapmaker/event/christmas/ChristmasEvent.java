@@ -51,6 +51,10 @@ public final class ChristmasEvent {
         return ChristmasTime.isHubDecorated(now) && configFor(ChristmasTime.eventYear(now)) != null;
     }
 
+    public static boolean isHubNight() {
+        return ChristmasTime.isHubNight(now());
+    }
+
     public static int day() {
         return ChristmasTime.day(now());
     }
