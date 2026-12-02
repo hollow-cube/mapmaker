@@ -251,7 +251,9 @@ public final class PresentMarkerHandler extends ObjectEntityHandler {
     private boolean canSee(Player player) {
         if (isEditor) return true;
         if (day == null || ChristmasEvent.day() < day.day()) return false;
-        return !isSpectating(player) || hasFound(player);
+        if (hasFound(player)) return true;
+        return !(MapWorld.forPlayer(player) instanceof ParkourMapWorld parkour)
+            || parkour.getPlayerState(player) instanceof ParkourState.Playing2;
     }
 
     private boolean hasFound(Player player) {
@@ -260,11 +262,6 @@ public final class PresentMarkerHandler extends ObjectEntityHandler {
         if (config == null || day == null) return false;
         var progress = localPlayer(player).getSetting(ChristmasProgress.SETTING);
         return progress.found(config.id()).contains(day.day());
-    }
-
-    private static boolean isSpectating(Player player) {
-        return MapWorld.forPlayer(player) instanceof ParkourMapWorld parkour
-            && parkour.getPlayerState(player) instanceof ParkourState.Spectating;
     }
 
     private void click(Player player) {
