@@ -30,7 +30,7 @@ import static net.hollowcube.mapmaker.api.ApiClient.notImplemented;
 
 public interface MapClient {
 
-    default CreateMapResult create(String owner, MapSize size) {
+    default CreateMapResult create(String owner, MapSize size, int protocolVersion) {
         throw notImplemented();
     }
 
@@ -161,8 +161,8 @@ public interface MapClient {
         private static final String V4_PLAYERS_PREFIX = "/v4/internal/players";
 
         @Override
-        public CreateMapResult create(String owner, MapSize size) {
-            return maps.create(UUID.fromString(owner), size, MinecraftServer.PROTOCOL_VERSION);
+        public CreateMapResult create(String owner, MapSize size, int protocolVersion) {
+            return maps.create(UUID.fromString(owner), size, protocolVersion);
         }
 
         @Override

@@ -1,6 +1,7 @@
 package net.hollowcube.mapmaker.runtime.hub.gui.create;
 
 import net.hollowcube.common.lang.LanguageProviderV2;
+import net.hollowcube.common.util.ProtocolVersions;
 import net.hollowcube.ipc.map.CreateMapResult;
 import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.map.MapSize;
@@ -110,7 +111,11 @@ public class NewMapView extends Panel {
         if (!submitting.compareAndSet(false, true)) return;
         var player = host.player();
         try {
-            var result = maps.create(localPlayer(player).id().toString(), sizeSelect.selected());
+            var result = maps.create(
+                localPlayer(player).id().toString(),
+                sizeSelect.selected(),
+                ProtocolVersions.getProtocolVersion(player)
+            );
             if (!(result instanceof CreateMapResult.Success(var map))) {
                 player.sendMessage(MapWriteMessages.failure(result));
                 return;
