@@ -73,6 +73,7 @@ public class CosmeticPanel extends Panel {
 
         var categories = add(1, 7, new RadioSelect<CosmeticType>(7, 1));
         for (var type : CosmeticType.values()) {
+            if (!type.isEquippable()) continue;
             categories.addOption(type, (button, selected) -> {
                 button.background(selected ? "generic2/btn/selected/1_1ex" : "generic2/btn/default/1_1ex");
                 button.sprite(TAB_SPRITES.get(type), 1, selected ? 3 : 1);

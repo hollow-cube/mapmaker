@@ -40,6 +40,7 @@ public class MessageComponents {
     private static final TextColor MAP_COLOR = TextColor.color(0x15ADD3);
 
     private static final Component HYPERCUBE_ONLY_EMOJI = Component.translatable("chat.emoji.no_hypercube");
+    private static final Component LOCKED_EMOJI = Component.translatable("chat.emoji.locked");
 
     private final Cache<String, MapData> mapDataCache = Caffeine.newBuilder()
             .maximumSize(25)
@@ -86,9 +87,14 @@ public class MessageComponents {
         );
     }
 
-    private void emoji(@NotNull MessageComponent.Builder builder, boolean hasHypercube, @NotNull String name, @NotNull Random random) {
+    private void emoji(@NotNull MessageComponent.Builder builder, @NotNull ChatMessage message, @NotNull String name, @NotNull Random random) {
+        var hasHypercube = message.senderHasHypercube();
         var emoji = Emoji.findByName(name);
         if (emoji == null) {
+            builder.append(Component.text(":%s:".formatted(name)));
+        } else if (emoji.unlock() != null && (message.senderEmojis() == null
+                || !message.senderEmojis().contains(emoji.unlock().id()))) {
+            builder.appendError("emoji_locked", LOCKED_EMOJI);
             builder.append(Component.text(":%s:".formatted(name)));
         } else if (!emoji.isPublic() && !hasHypercube && !emoji.isRandom()) {
             builder.appendError("hypercube_only", HYPERCUBE_ONLY_EMOJI);
@@ -146,7 +152,7 @@ public class MessageComponents {
 
                     builder.append(component);
                 }
-                case MessagePart.Emoji emoji -> this.emoji(builder, message.senderHasHypercube(), emoji.name(), random);
+                case MessagePart.Emoji emoji -> this.emoji(builder, message, emoji.name(), random);
                 case MessagePart.Map map -> this.map(builder, map.mapId(), player);
                 case MessagePart.Url url -> this.link(builder, url.text());
                 // A part written by an api newer than this build. Rendering nothing is the only
@@ -168,7 +174,7 @@ public class MessageComponents {
         for (var part : message.parts()) {
             switch (part) {
                 case MessagePart.Raw raw -> builder.append(Component.text(shouldUwuify ? uwuify(raw.text(), random) : raw.text()));
-                case MessagePart.Emoji emoji -> this.emoji(builder, message.senderHasHypercube(), emoji.name(), random);
+                case MessagePart.Emoji emoji -> this.emoji(builder, message, emoji.name(), random);
                 case MessagePart.Map map -> this.map(builder, map.mapId(), player);
                 case MessagePart.Url url -> this.link(builder, url.text());
                 case MessagePart.Unknown _ -> {

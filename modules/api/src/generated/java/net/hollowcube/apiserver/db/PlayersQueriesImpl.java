@@ -24,7 +24,12 @@ final class PlayersQueriesImpl implements PlayersQueries {
                coalesce((pd.settings ->> 'allow_direct_messages')::bool, true)     as allow_dms,
                coalesce(pd.role <> 'default' or pd.hypercube_end > now(), false)   as hypercube,
                mute.player_id is not null                                          as muted,
-               mute.expires_at                                                     as mute_expires_at
+               mute.expires_at                                                     as mute_expires_at,
+               array(select substr(pc.cosmetic_path, length('emoji/') + 1)
+                     from player_cosmetics pc
+                     where pc.player_id = asked.id
+                       and pc.cosmetic_path like 'emoji/%'
+                     order by pc.cosmetic_path)                                    as emojis
         from unnest(?::uuid[]) as asked(id)
                  left join player_data pd on pd.id = asked.id
                  left join lateral (select p.player_id, p.expires_at
@@ -104,7 +109,7 @@ final class PlayersQueriesImpl implements PlayersQueries {
                 Jdbc.setList(ps, 1, "uuid", ids);
                 try (ResultSet rs = ps.executeQuery()) {
                     List<PlayersQueries.GetChatPlayersRow> rows = new ArrayList<>();
-                    while (rs.next()) rows.add(new PlayersQueries.GetChatPlayersRow(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getBoolean(3), rs.getBoolean(4), Jdbc.getInstant(rs, 5)));
+                    while (rs.next()) rows.add(new PlayersQueries.GetChatPlayersRow(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getBoolean(3), rs.getBoolean(4), Jdbc.getInstant(rs, 5), Jdbc.getList(rs, 6, String.class)));
                     return rows;
                 }
             } finally {

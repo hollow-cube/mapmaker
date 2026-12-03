@@ -35,6 +35,7 @@ public class Cosmetic {
             // Emotes
             Class.forName(Particles.class.getName());
             Class.forName(VictoryEffects.class.getName());
+            Class.forName(Emojis.class.getName());
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

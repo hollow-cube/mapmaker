@@ -161,7 +161,8 @@ public final class ChatServiceImpl implements ChatService {
                 // The randomness in rendering is seeded once, here, so that every server draws the
                 // same emoji for the same message.
                 ThreadLocalRandom.current().nextLong(),
-                hasHypercube(people, sender)
+                hasHypercube(people, sender),
+                emojis(people, sender)
             )
         );
 
@@ -335,6 +336,11 @@ public final class ChatServiceImpl implements ChatService {
     private static boolean hasHypercube(List<PlayersQueries.GetChatPlayersRow> people, UUID id) {
         var row = find(people, id);
         return row != null && row.hypercube();
+    }
+
+    private static List<String> emojis(List<PlayersQueries.GetChatPlayersRow> people, UUID id) {
+        var row = find(people, id);
+        return row == null ? List.of() : row.emojis();
     }
 
     private static PlayersQueries.@Nullable GetChatPlayersRow find(

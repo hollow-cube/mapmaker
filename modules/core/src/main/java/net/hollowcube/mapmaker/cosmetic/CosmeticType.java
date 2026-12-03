@@ -32,6 +32,7 @@ public enum CosmeticType {
     EMOTE("emote", PlayerInventoryUtils.CRAFT_SLOT_1, "empty_emote"),
     PARTICLE("particle", PlayerInventoryUtils.BOOTS_SLOT, "empty_boots", EquipmentSlot.BOOTS, AbstractParticleImpl::reset),
     VICTORY_EFFECT("victory_effect", PlayerInventoryUtils.CRAFT_SLOT_2, "empty_victory_effect"),
+    EMOJI("emoji", -1, null),
     ;
 
     public static final CosmeticType[] VALUES = values();
@@ -100,6 +101,10 @@ public enum CosmeticType {
 
     public int iconSlot() {
         return iconSlot;
+    }
+
+    public boolean isEquippable() {
+        return iconSlot >= 0;
     }
 
     public @NotNull ItemStack blankIcon() {

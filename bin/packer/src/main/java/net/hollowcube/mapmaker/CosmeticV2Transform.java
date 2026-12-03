@@ -24,7 +24,8 @@ public class CosmeticV2Transform {
             Map.entry("hat", List.of("model.json", "model.png", "icon.png")),
             Map.entry("accessory", List.of("model.json", "model.png", "icon.png")),
             Map.entry("particle", List.of("icon.png")),
-            Map.entry("victory_effect", List.of("icon.png"))
+            Map.entry("victory_effect", List.of("icon.png")),
+            Map.entry("emoji", List.of("icon.png"))
     );
 
     private static final Gson GSON = new Gson();

@@ -20,7 +20,8 @@ public interface PlayersQueries {
      * `allow_direct_messages` is a key in the settings blob rather than a column, and defaults to on;
      * `hypercube` is Go's FlagExtendedLimits. The mute is Go's GetActivePunishment(type = 'mute'),
      * longest-lasting first since that is the one the player is actually under; `muted` is what says
-     * there is one at all, because a permanent mute and no mute both have a null expiry.
+     * there is one at all, because a permanent mute and no mute both have a null expiry. `emojis` are
+     * the ids of the emoji cosmetics they own, the `emoji/` prefix dropped.
      */
     List<GetChatPlayersRow> getChatPlayers(List<UUID> ids);
 
@@ -64,7 +65,7 @@ public interface PlayersQueries {
      * A row of `getChatPlayers`.
      */
     record GetChatPlayersRow(@Nullable UUID id, boolean allowDms, boolean hypercube, boolean muted,
-            @Nullable Instant muteExpiresAt) {
+            @Nullable Instant muteExpiresAt, List<String> emojis) {
     }
 
     /**

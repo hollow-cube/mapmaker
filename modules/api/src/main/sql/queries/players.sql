@@ -1,7 +1,7 @@
 -- Queries against player_data and punishments.
 
 -- name: getChatPlayers :many
--- not-null: allow_dms, hypercube, muted
+-- not-null: allow_dms, hypercube, muted, emojis
 -- Everything chat asks about the people in a message, in one round trip: whether they take direct
 -- messages, whether their emoji render for everyone, and whether they may talk at all.
 --
@@ -10,12 +10,18 @@
 -- `allow_direct_messages` is a key in the settings blob rather than a column, and defaults to on;
 -- `hypercube` is Go's FlagExtendedLimits. The mute is Go's GetActivePunishment(type = 'mute'),
 -- longest-lasting first since that is the one the player is actually under; `muted` is what says
--- there is one at all, because a permanent mute and no mute both have a null expiry.
+-- there is one at all, because a permanent mute and no mute both have a null expiry. `emojis` are
+-- the ids of the emoji cosmetics they own, the `emoji/` prefix dropped.
 select asked.id,
        coalesce((pd.settings ->> 'allow_direct_messages')::bool, true)     as allow_dms,
        coalesce(pd.role <> 'default' or pd.hypercube_end > now(), false)   as hypercube,
        mute.player_id is not null                                          as muted,
-       mute.expires_at                                                     as mute_expires_at
+       mute.expires_at                                                     as mute_expires_at,
+       array(select substr(pc.cosmetic_path, length('emoji/') + 1)
+             from player_cosmetics pc
+             where pc.player_id = asked.id
+               and pc.cosmetic_path like 'emoji/%'
+             order by pc.cosmetic_path)                                    as emojis
 from unnest($ids::uuid[]) as asked(id)
          left join player_data pd on pd.id = asked.id
          left join lateral (select p.player_id, p.expires_at

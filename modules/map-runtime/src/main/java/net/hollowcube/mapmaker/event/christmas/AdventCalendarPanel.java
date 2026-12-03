@@ -74,7 +74,8 @@ public final class AdventCalendarPanel extends Panel {
 
     private Button create(int day) {
         var entry = config.day(day);
-        var reward = config.rewardFor(day);
+        var rewards = config.rewardsFor(day);
+        var reward = rewards.isEmpty() ? null : rewards.getFirst();
         var isAvailable = today >= day;
         var claimed = found.contains(day);
 
@@ -142,14 +143,35 @@ public final class AdventCalendarPanel extends Panel {
             );
         }
 
-        if (reward != null) {
+        if (!rewards.isEmpty()) {
             lore.add(Component.empty());
-            lore.addAll(
-                LanguageProviderV2.translateMulti(
-                    day == 1 ? "gui.advent.day.rewards.first.lore" : "gui.advent.day.rewards.lore",
-                    List.of(reward.displayName(), Component.text(day))
+            lore.add(
+                LanguageProviderV2.translate(
+                    Component.translatable(
+                        rewards.size() == 1
+                            ? "gui.advent.day.rewards.header"
+                            : "gui.advent.day.rewards.header.plural"
+                    )
                 )
             );
+            for (var each : rewards) {
+                lore.add(
+                    LanguageProviderV2.translate(
+                        Component.translatable("gui.advent.day.rewards.entry", each.displayName())
+                    )
+                );
+            }
+            if (day > 1) {
+                lore.add(Component.empty());
+                lore.add(
+                    LanguageProviderV2.translate(
+                        Component.translatable(
+                            "gui.advent.day.rewards.requires",
+                            Component.text(day)
+                        )
+                    )
+                );
+            }
         }
 
         return button.text(title, lore);

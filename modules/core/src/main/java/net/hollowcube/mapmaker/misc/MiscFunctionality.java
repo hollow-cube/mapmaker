@@ -138,6 +138,7 @@ public final class MiscFunctionality {
 
     public static void applyCosmetics(@NotNull Player player, @NotNull LocalPlayer playerData) {
         for (var type : CosmeticType.VALUES) {
+            if (!type.isEquippable()) continue;
             type.reset(player); // Clear existing data for a cosmetic before applying
 
             var cosmetic = Cosmetic.byId(type, playerData.getCosmetic(type));

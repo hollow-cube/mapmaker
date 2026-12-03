@@ -14,6 +14,8 @@ import java.util.List;
 ///               alongside `[map]`, which is why a `LOCAL` message without one is still forwarded.
 /// @param seed   seeds the randomness in rendering, so a message that picks a random emoji picks the
 ///               same one everywhere
+/// @param senderEmojis the ids of the emoji cosmetics the sender owns. Null from an api-server too old
+///               to send them, which reads as owning none.
 @Payload(ChatMessage.SUBJECT)
 public record ChatMessage(
     String senderId,
@@ -22,7 +24,8 @@ public record ChatMessage(
     @Nullable String mapId,
     List<MessagePart> parts,
     long seed,
-    boolean senderHasHypercube
+    boolean senderHasHypercube,
+    @Nullable List<String> senderEmojis
 ) implements Publishable {
     public static final String SUBJECT = "chat.message";
     @Override

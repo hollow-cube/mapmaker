@@ -1448,6 +1448,11 @@
         {
           "name": "senderHasHypercube",
           "type": "boolean"
+        },
+        {
+          "name": "senderEmojis",
+          "type": "List\u003cString\u003e",
+          "nullable": true
         }
       ]
     },

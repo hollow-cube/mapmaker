@@ -67,11 +67,11 @@ public record ChristmasConfig(String id, List<Day> days, List<Reward> rewards) {
         return null;
     }
 
-    public @Nullable Cosmetic rewardFor(int count) {
-        for (var reward : rewards) {
-            if (reward.count == count) return reward.cosmetic;
-        }
-        return null;
+    public List<Cosmetic> rewardsFor(int count) {
+        return rewards.stream()
+            .filter(reward -> reward.count == count)
+            .map(Reward::cosmetic)
+            .toList();
     }
 
     static @Nullable ChristmasConfig load(int year, String key) {

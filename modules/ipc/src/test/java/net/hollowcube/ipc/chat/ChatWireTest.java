@@ -80,7 +80,8 @@ class ChatWireTest {
                 new MessagePart.Emoji("sus")
             ),
             42L,
-            true
+            true,
+            List.of("coal")
         );
 
         var json = Wire.gson().toJson(message);
@@ -90,7 +91,7 @@ class ChatWireTest {
                 """
             {"senderId":"s1","channel":"LOCAL","mapId":"m1","parts":[
                 {"type":"raw","text":"look at "},{"type":"map","mapId":"m1"},{"type":"emoji","name":"sus"}],
-             "seed":42,"senderHasHypercube":true}"""
+             "seed":42,"senderHasHypercube":true,"senderEmojis":["coal"]}"""
             ),
             JsonParser.parseString(json)
         );

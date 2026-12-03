@@ -3,6 +3,8 @@ package net.hollowcube.mapmaker.event.christmas;
 import net.hollowcube.common.util.FutureUtil;
 import net.hollowcube.common.util.dfu.ExtraCodecs;
 import net.hollowcube.compat.axiom.AxiomPlayer;
+import net.hollowcube.mapmaker.chat.ChatAutoCompleter;
+import net.hollowcube.mapmaker.cosmetic.Cosmetic;
 import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MapWorld;
 import net.hollowcube.mapmaker.map.entity.marker.MarkerEntity;
@@ -15,6 +17,7 @@ import net.kyori.adventure.nbt.NumberBinaryTag;
 import net.kyori.adventure.nbt.StringBinaryTag;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.minestom.server.codec.Codec;
 import net.minestom.server.codec.Result;
@@ -38,6 +41,7 @@ import net.minestom.server.particle.Particle;
 import net.minestom.server.sound.SoundEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -315,7 +319,7 @@ public final class PresentMarkerHandler extends ObjectEntityHandler {
         var updated = playerData.getSetting(ChristmasProgress.SETTING)
             .withFound(config.id(), day.day());
         playerData.setSetting(ChristmasProgress.SETTING, updated);
-        var reward = config.rewardFor(updated.found(config.id()).size());
+        var rewards = config.rewardsFor(updated.found(config.id()).size());
         player.sendPacket(
             new SoundEffectPacket(
                 SoundEvent.BLOCK_AMETHYST_BLOCK_CHIME,
@@ -334,15 +338,26 @@ public final class PresentMarkerHandler extends ObjectEntityHandler {
         FutureUtil.submitVirtual(() -> {
             playerData.writeUpdatesUpstream(server.api().players);
             var accounts = server.accountService();
-            if (reward != null
-                && !accounts.getUnlockedCosmetics(playerId).contains(reward.path())) {
+            var owned = rewards.isEmpty()
+                ? Set.<String>of()
+                : accounts.getUnlockedCosmetics(playerId);
+            var granted = new ArrayList<Cosmetic>();
+            for (var reward : rewards) {
+                if (owned.contains(reward.path())) continue;
                 accounts.buyCosmetic(playerId, reward, 0, 0, null);
-                player.sendMessage(
-                    Component.translatable("advent.present.found_cosmetic", reward.displayName())
-                );
-            } else {
-                player.sendMessage(Component.translatable("advent.present.found"));
+                granted.add(reward);
             }
+
+            if (granted.isEmpty()) {
+                player.sendMessage(Component.translatable("advent.present.found"));
+                return;
+            }
+            var names = Component.join(
+                JoinConfiguration.commas(true),
+                granted.stream().map(Cosmetic::displayName).toList()
+            );
+            player.sendMessage(Component.translatable("advent.present.found_cosmetic", names));
+            ChatAutoCompleter.addUnlocked(player, granted.stream().map(Cosmetic::path).toList());
         });
     }
 

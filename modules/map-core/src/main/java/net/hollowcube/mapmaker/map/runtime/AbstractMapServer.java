@@ -411,7 +411,7 @@ public abstract class AbstractMapServer implements MapServer {
         boolean fullInstance = !globalConfig.noop();
 
         commandManager.register(new MinestomCommand());
-        commandManager.register(new EmojisCommand());
+        commandManager.register(new EmojisCommand(accountService()));
         if (fullInstance) commandManager.register(new CosmeticsCommand(accountService(), api().players));
         if (fullInstance) commandManager.register(new RulesCommand());
         commandManager.register(createDebugCommand());
@@ -646,7 +646,7 @@ public abstract class AbstractMapServer implements MapServer {
         // Player init
         player.setDisplayName(playerData.info().displayName().render());
         MiscFunctionality.assignTeam(player);
-        ChatAutoCompleter.sendSuggestions(player);
+        ChatAutoCompleter.sendSuggestions(player, accountService());
 
         PlayerBackpack.fromPlayer(player).refresh();
 

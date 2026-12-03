@@ -1,5 +1,6 @@
 package net.hollowcube.mapmaker.event.christmas;
 
+import net.hollowcube.mapmaker.cosmetic.Emojis;
 import net.hollowcube.mapmaker.cosmetic.Hats;
 import net.minestom.testing.Env;
 import net.minestom.testing.EnvTest;
@@ -10,6 +11,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,7 +24,7 @@ class ChristmasConfigTest {
         var json = """
             {"days": [{"day": 2, "mapId": "m", "mapName": "Map", "hint": "a\\nb"},
                       {"day": 9, "mapId": "m", "mapName": "Map", "hint": "c"}],
-             "rewards": [{"count": 5, "cosmetic": "hat/santa_hat"}]}""";
+             "rewards": [{"count": 5, "cosmetic": "hat/santa_hat"}, {"count": 5, "cosmetic": "emoji/coal"}]}""";
         var iv = new byte[12];
         var cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(
@@ -39,13 +41,13 @@ class ChristmasConfigTest {
         assertEquals(9, config.dayForMap("m", 9).day());
         assertNull(config.dayForMap("m", 3));
         assertNull(config.dayForMap("other", 2));
-        assertSame(Hats.SANTA_HAT, config.rewardFor(5));
-        assertNull(config.rewardFor(1));
+        assertEquals(List.of(Hats.SANTA_HAT, Emojis.COAL), config.rewardsFor(5));
+        assertEquals(List.of(), config.rewardsFor(1));
 
         var plain = ChristmasConfig.load(2025, "");
         assertNotNull(plain);
         assertEquals(25, plain.days().size());
-        assertSame(Hats.SANTA_HAT, plain.rewardFor(25));
+        assertEquals(List.of(Hats.SANTA_HAT), plain.rewardsFor(25));
 
         assertThrows(
             IllegalArgumentException.class,

@@ -1,6 +1,9 @@
 package net.hollowcube.mapmaker.misc;
 
 import net.hollowcube.common.util.Either;
+import net.hollowcube.mapmaker.cosmetic.Cosmetic;
+import net.hollowcube.mapmaker.cosmetic.CosmeticType;
+import net.hollowcube.mapmaker.cosmetic.Emojis;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -15,10 +18,12 @@ import java.util.LinkedHashMap;
 import java.util.Random;
 import java.util.function.Function;
 
+/// @param unlock the cosmetic a player must own to send this emoji, regardless of rank
 public record Emoji(
         @NotNull String name,
         boolean showInHelp,
         boolean isPublic,
+        @Nullable Cosmetic unlock,
         @NotNull Either<Component, Function<Random, Component>> component
 ) {
     private static final LinkedHashMap<String, Emoji> EMOJI_MAP = new LinkedHashMap<>();
@@ -90,6 +95,8 @@ public record Emoji(
     public static final Emoji EXCLAMATION = builder("exclamation").parent("misc").build();
     public static final Emoji KNIFE = builder("knife").parent("misc").build();
     public static final Emoji QUESTION = builder("question").parent("misc").build();
+    public static final Emoji PRESENT = builder("present").parent("misc").unlock(Emojis.PRESENT).build();
+    public static final Emoji COAL = builder("coal").parent("misc").unlock(Emojis.COAL).build();
 
     public static final Emoji SUS_BLUE = builder("sus_blue").path("sus/blue").hideInHelp().hypercube().build();
     public static final Emoji SUS_BROWN = builder("sus_brown").path("sus/brown").hideInHelp().hypercube().build();
@@ -136,6 +143,7 @@ public record Emoji(
         private Either<Component, Function<Random, Component>> component = null;
         private boolean showInHelp = true;
         private boolean isPublic = true;
+        private @Nullable Cosmetic unlock = null;
 
         private Builder(@NotNull String id) {
             this.id = id;
@@ -181,10 +189,16 @@ public record Emoji(
             return this;
         }
 
+        public Builder unlock(@NotNull Cosmetic cosmetic) {
+            Check.argCondition(cosmetic.type() != CosmeticType.EMOJI, "Not an emoji cosmetic: " + cosmetic.path());
+            this.unlock = cosmetic;
+            return this;
+        }
+
         public Emoji build() {
             Check.argCondition(EMOJI_MAP.containsKey(this.id), "Duplicate emoji: " + this.id);
             Check.stateCondition(this.component == null, "No sprite set for emoji: " + this.id);
-            var emoji = new Emoji(this.id, this.showInHelp, this.isPublic, this.component);
+            var emoji = new Emoji(this.id, this.showInHelp, this.isPublic, this.unlock, this.component);
             EMOJI_MAP.put(this.id, emoji);
             return emoji;
         }
