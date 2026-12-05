@@ -96,7 +96,8 @@ class ClipboardTest {
             );
         }
 
-        EditBuffer rotated = clip.withTransform(Transform.rotateY(90)).pasteBuffer(anchor, false, null);
+        EditBuffer rotated = clip.withTransform(Transform.rotateY(90))
+            .pasteBuffer(anchor, false, null);
         assertEquals(Block.DIRT.stateId(), rotated.getBlockState(20, 64, 31));
         EditBuffer mirrored = clip.withTransform(Transform.mirror(Transform.Axis.X))
             .pasteBuffer(anchor, false, null);
@@ -193,7 +194,8 @@ class ClipboardTest {
         Clipboard clip = new Clipboard(
             EditBuffer.builder().setBlockState(0, 0, 0, Block.STONE).build(),
             Vec.ZERO
-        ).withTransform(Transform.rotateY(45));
+        )
+            .withTransform(Transform.rotateY(45));
         assertThrows(IllegalArgumentException.class, () -> clip.pasteBuffer(Vec.ZERO, false, null));
     }
 

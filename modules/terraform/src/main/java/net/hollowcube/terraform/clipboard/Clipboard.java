@@ -77,7 +77,11 @@ public final class Clipboard {
 
     /// The clipboard placed at `anchor`. With `entities`, its entities come along as new ones: given fresh ids and
     /// passed through the host's [EntityAccessor#copy]. Without, they're left out.
-    public EditBuffer pasteBuffer(Point anchor, boolean skipAir, @Nullable EntityAccessor entities) {
+    public EditBuffer pasteBuffer(
+        Point anchor,
+        boolean skipAir,
+        @Nullable EntityAccessor entities
+    ) {
         Transform paste = pasteTransform(anchor);
         EditBuffer pasted = remap(buffer(), paste, skipAir);
         if (entities == null) return pasted.withEntities(List.of());

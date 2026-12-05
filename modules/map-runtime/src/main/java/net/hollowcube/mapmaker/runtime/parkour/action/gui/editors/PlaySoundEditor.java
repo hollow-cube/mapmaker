@@ -69,9 +69,13 @@ public class PlaySoundEditor extends AbstractActionEditorPanel<@NotNull PlaySoun
             )
         );
 
-        this.testButton = add(7, 2, new Button(1, 1)
-            .background("generic2/btn/default/1_1_shadow")
-            .onLeftClick(this::toggleTest));
+        this.testButton = add(
+            7,
+            2,
+            new Button(1, 1)
+                .background("generic2/btn/default/1_1_shadow")
+                .onLeftClick(this::toggleTest)
+        );
         resetTestButton();
 
         this.volumeInput = add(
@@ -142,7 +146,8 @@ public class PlaySoundEditor extends AbstractActionEditorPanel<@NotNull PlaySoun
         // Unknown durations stay in the stop state until clicked or the menu is left.
         int durationMs = SoundDurations.durationMs(action.event(), action.pitch());
         if (durationMs >= 0) {
-            this.testEndTask = player.scheduler().buildTask(() -> {
+            this.testEndTask = player.scheduler()
+                .buildTask(() -> {
                     this.testEndTask = null;
                     resetTestButton();
                 })
@@ -185,11 +190,7 @@ public class PlaySoundEditor extends AbstractActionEditorPanel<@NotNull PlaySoun
             ? ""
             : secondDot != -1 ? id.substring(firstDot + 1, secondDot) : id.substring(firstDot + 1);
         var icon = switch (key) {
-            case "block" -> OpUtils.mapOr(
-                Block.fromKey(path),
-                Block::material,
-                Material.BARRIER
-            );
+            case "block" -> OpUtils.mapOr(Block.fromKey(path), Block::material, Material.BARRIER);
             case "entity" -> {
                 if (path.equals("player")) {
                     yield Material.PLAYER_HEAD;

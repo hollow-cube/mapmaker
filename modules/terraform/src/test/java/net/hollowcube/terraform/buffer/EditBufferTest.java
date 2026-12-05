@@ -102,9 +102,7 @@ class EditBufferTest {
         assertTrue(
             largeBytes >= smallBytes + 9000,
             "a 5000-char NBT string must dominate the size estimate, not flatten to a constant: "
-                + smallBytes
-                + " vs "
-                + largeBytes
+                + smallBytes + " vs " + largeBytes
         );
     }
 
@@ -120,10 +118,7 @@ class EditBufferTest {
         assertEquals(EditBuffer.NONE, buffer.getBlockState(16, 0, 0)); // next section untouched
         buffer.forEachSection((_, _, _, section) -> {
             assertEquals(4096, section.count()); // full cover
-            assertEquals(
-                Block.STONE.stateId() + 1,
-                section.uniformBlockValue()
-            ); // offset-encoded uniform
+            assertEquals(Block.STONE.stateId() + 1, section.uniformBlockValue()); // offset-encoded uniform
         });
     }
 
@@ -212,10 +207,7 @@ class EditBufferTest {
         assertEquals(5, buffer.getBiome(0, 0, 0));
         assertEquals(9, buffer.getBiome(40, 8, 40));
         assertEquals(EditBuffer.NONE, buffer.getBiome(8, 0, 0)); // untouched cell
-        assertEquals(
-            EditBuffer.NONE,
-            buffer.getBlockState(40, 8, 40)
-        ); // biome set, block untouched
+        assertEquals(EditBuffer.NONE, buffer.getBlockState(40, 8, 40)); // biome set, block untouched
     }
 
     @Test

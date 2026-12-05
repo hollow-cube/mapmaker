@@ -126,9 +126,12 @@ class ChatServiceImplTest {
         assertEquals(List.of("global|" + SENDER + "|hello world|null|null"), rows());
 
         TEST_DB.seed("update player_data set role = 'mod_1' where id = '" + SENDER + "'");
-        TEST_DB.seed("""
+        TEST_DB.seed(
+            """
             insert into player_cosmetics (player_id, cosmetic_path, unlocked_at) values
-                ('%s', 'emoji/coal', now()), ('%s', 'hat/elf_hat', now())""".formatted(SENDER, SENDER));
+                ('%s', 'emoji/coal', now()), ('%s', 'hat/elf_hat', now())"""
+                .formatted(SENDER, SENDER)
+        );
         chat.send(SENDER, "server-1", ChatChannel.GLOBAL, null, "hi", null);
         assertTrue(published().get(1).senderHasHypercube());
         assertEquals(List.of("coal"), published().get(1).senderEmojis());

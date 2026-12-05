@@ -25,13 +25,20 @@ public final class SoundDurations {
 
     private static Map<String, Integer> load() {
         var durations = new HashMap<String, Integer>();
-        try (var is = Objects.requireNonNull(SoundDurations.class.getResourceAsStream("/sound_durations.txt"));
-             var reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+        try (
+            var is = Objects.requireNonNull(
+                SoundDurations.class.getResourceAsStream("/sound_durations.txt")
+            );
+            var reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))
+        ) {
             String line;
             while ((line = reader.readLine()) != null) {
                 int space = line.indexOf(' ');
                 if (space == -1) continue;
-                durations.put(line.substring(0, space), Integer.parseInt(line.substring(space + 1)));
+                durations.put(
+                    line.substring(0, space),
+                    Integer.parseInt(line.substring(space + 1))
+                );
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -39,6 +46,5 @@ public final class SoundDurations {
         return durations;
     }
 
-    private SoundDurations() {
-    }
+    private SoundDurations() {}
 }

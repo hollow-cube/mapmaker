@@ -34,7 +34,8 @@ class ClipboardEntityTest {
     void pasteEntitiesMovesLikeTheBlocksWithFreshIds() {
         var clip = new Clipboard(withZombie(new Pos(1.5, 0, 1.5, 0, 0)), new BlockVec(0, 0, 0));
 
-        var pasted = clip.pasteBuffer(new BlockVec(10, 5, 10), false, TestEntityAccessor.INSTANCE).entities();
+        var pasted = clip.pasteBuffer(new BlockVec(10, 5, 10), false, TestEntityAccessor.INSTANCE)
+            .entities();
 
         assertEquals(1, pasted.size());
         assertNotEquals(ID, pasted.getFirst().id());
@@ -46,7 +47,8 @@ class ClipboardEntityTest {
         var clip = new Clipboard(withZombie(new Pos(2.5, 0, 0.5, 0, 0)), new BlockVec(0, 0, 0))
             .withTransform(Transform.rotateY(90));
 
-        var pos = clip.pasteBuffer(BlockVec.ZERO, false, TestEntityAccessor.INSTANCE).entities()
+        var pos = clip.pasteBuffer(BlockVec.ZERO, false, TestEntityAccessor.INSTANCE)
+            .entities()
             .getFirst()
             .pos();
 

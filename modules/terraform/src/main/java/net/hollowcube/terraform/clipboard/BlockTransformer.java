@@ -139,10 +139,8 @@ final class BlockTransformer {
             switch (entry.getKey()) {
                 case "facing" -> facing(block, value, out);
                 case "axis" -> out.put("axis", axis(value, t));
-                case "rotation" -> out.put(
-                    "rotation",
-                    Integer.toString(rotation(Integer.parseInt(value), t))
-                );
+                case "rotation" ->
+                    out.put("rotation", Integer.toString(rotation(Integer.parseInt(value), t)));
                 case "orientation" -> orientation(block, value, out);
                 case "north", "east", "south", "west", "up", "down" -> multiface = true;
                 case "half" -> {
@@ -157,14 +155,8 @@ final class BlockTransformer {
                 case "shape" -> shape(block, value, out);
                 case "hinge" -> swapOnFlip(horizontalFlip, "hinge", value, "left", "right", out);
                 case "face" -> swapOnFlip(verticalFlip, "face", value, "floor", "ceiling", out);
-                case "attachment" -> swapOnFlip(
-                    verticalFlip,
-                    "attachment",
-                    value,
-                    "floor",
-                    "ceiling",
-                    out
-                );
+                case "attachment" ->
+                    swapOnFlip(verticalFlip, "attachment", value, "floor", "ceiling", out);
                 default -> {}
             }
         }

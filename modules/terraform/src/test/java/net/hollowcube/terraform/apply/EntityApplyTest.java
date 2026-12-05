@@ -166,8 +166,14 @@ class EntityApplyTest {
             .addEntityEdit(new EntityEdit(UUID.randomUUID(), new Pos(1, 71, 1), data(ZOMBIE, "x")))
             .build();
 
-        assertThrows(IllegalStateException.class, () -> ApplyEngine.DEFAULT.apply(instance, buffer));
-        assertThrows(CompletionException.class, () -> ApplyEngine.DEFAULT.submit(instance, buffer).join());
+        assertThrows(
+            IllegalStateException.class,
+            () -> ApplyEngine.DEFAULT.apply(instance, buffer)
+        );
+        assertThrows(
+            CompletionException.class,
+            () -> ApplyEngine.DEFAULT.submit(instance, buffer).join()
+        );
         assertEquals(Block.AIR, instance.getBlock(1, 70, 1), "refused before writing");
     }
 

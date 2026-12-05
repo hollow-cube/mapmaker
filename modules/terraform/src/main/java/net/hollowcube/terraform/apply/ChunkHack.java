@@ -31,9 +31,9 @@ final class ChunkHack {
                 "tickableMap",
                 Int2ObjectOpenHashMap.class
             );
-            OCCLUSION_DATA = MethodHandles
-                .privateLookupIn(LightingChunk.class, MethodHandles.lookup())
-                .unreflectVarHandle(LightingChunk.class.getDeclaredField("occlusionData"));
+            OCCLUSION_DATA =
+                MethodHandles.privateLookupIn(LightingChunk.class, MethodHandles.lookup())
+                    .unreflectVarHandle(LightingChunk.class.getDeclaredField("occlusionData"));
         } catch (ReflectiveOperationException e) {
             throw new ExceptionInInitializerError(e);
         }

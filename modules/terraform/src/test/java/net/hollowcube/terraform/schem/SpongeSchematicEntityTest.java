@@ -48,11 +48,7 @@ class SpongeSchematicEntityTest {
         assertNotEquals(id, entity.id(), "ids aren't saved");
         assertNull(entity.data().nbt().get("UUID"));
         assertEquals(ZOMBIE, entity.data().type());
-        assertEquals(
-            pos.sub(1, 64, 1),
-            entity.pos(),
-            "relative to the origin, like the blocks"
-        );
+        assertEquals(pos.sub(1, 64, 1), entity.pos(), "relative to the origin, like the blocks");
         assertEquals("bob", entity.data().nbt().getString("CustomName"));
     }
 
@@ -101,11 +97,7 @@ class SpongeSchematicEntityTest {
         var buffer = EditBuffer.builder()
             .setBlockState(0, 0, 0, Block.STONE)
             .addEntityEdit(
-                new EntityEdit(
-                    UUID.randomUUID(),
-                    Pos.ZERO,
-                    new TypedData(ZOMBIE, named("x"))
-                )
+                new EntityEdit(UUID.randomUUID(), Pos.ZERO, new TypedData(ZOMBIE, named("x")))
             )
             .build();
         var bytes = SpongeSchematicWriter.write(

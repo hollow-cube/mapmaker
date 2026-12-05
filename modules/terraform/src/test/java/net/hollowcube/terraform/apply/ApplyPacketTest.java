@@ -178,13 +178,7 @@ class ApplyPacketTest {
         EditBuffer.Builder buffer = EditBuffer.builder();
         for (int x = 0; x < 16; x++)
             for (int y = 64; y < 80; y++)
-                for (int z = 0; z < 16; z++)
-                    buffer.setBlockState(
-                        x,
-                        y,
-                        z,
-                        Block.STONE
-                    ); // whole-section fill → full-chunk resend
+                for (int z = 0; z < 16; z++) buffer.setBlockState(x, y, z, Block.STONE); // whole-section fill → full-chunk resend
         buffer.setBiome(0, 64, 0, 1);
         ApplyEngine.DEFAULT.apply(instance, buffer.build());
 

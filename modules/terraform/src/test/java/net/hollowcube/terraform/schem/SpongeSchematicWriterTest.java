@@ -141,7 +141,8 @@ class SpongeSchematicWriterTest {
         Schematic clip = new Schematic(buffer, new Vec(3, 5, 7).asBlockVec());
         var encoded = SpongeSchematicWriter.write(clip, GameDataProvider.NOOP);
 
-        ListBinaryTag entities = schematic(encoded).getCompound("Blocks")
+        ListBinaryTag entities = schematic(encoded)
+            .getCompound("Blocks")
             .getList("BlockEntities", BinaryTagTypes.COMPOUND);
         assertEquals(1, entities.size());
         CompoundBinaryTag entry = entities.getCompound(0);
@@ -171,7 +172,8 @@ class SpongeSchematicWriterTest {
             GameDataProvider.NOOP
         );
 
-        ListBinaryTag entities = schematic(encoded).getCompound("Blocks")
+        ListBinaryTag entities = schematic(encoded)
+            .getCompound("Blocks")
             .getList("BlockEntities", BinaryTagTypes.COMPOUND);
         assertEquals(2, entities.size());
         for (int i = 0; i < entities.size(); i++) {

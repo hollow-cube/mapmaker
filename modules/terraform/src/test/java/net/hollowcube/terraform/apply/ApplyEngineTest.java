@@ -54,11 +54,11 @@ class ApplyEngineTest {
             .setBlockState(0, 60, -15, Block.STONE)
             .build();
 
-        var order = ApplyEngine
-            .chunkWork(env.createFlatInstance(), buffer, UnloadedChunkPolicy.LOAD)
-            .stream()
-            .map(work -> List.of(work.chunk().getChunkX(), work.chunk().getChunkZ()))
-            .toList();
+        var order =
+            ApplyEngine.chunkWork(env.createFlatInstance(), buffer, UnloadedChunkPolicy.LOAD)
+                .stream()
+                .map(work -> List.of(work.chunk().getChunkX(), work.chunk().getChunkZ()))
+                .toList();
 
         assertEquals(
             List.of(List.of(0, -1), List.of(0, 0), List.of(2, 0), List.of(-1, 1), List.of(1, 1)),
@@ -336,13 +336,7 @@ class ApplyEngineTest {
         EditBuffer.Builder builder = EditBuffer.builder();
         for (int x = 0; x < 16; x++)
             for (int y = 64; y < 80; y++)
-                for (int z = 0; z < 16; z++)
-                    builder.setBlockState(
-                        x,
-                        y,
-                        z,
-                        Block.STONE
-                    ); // one full section, uniform → fill fast path
+                for (int z = 0; z < 16; z++) builder.setBlockState(x, y, z, Block.STONE); // one full section, uniform → fill fast path
 
         ApplyEngine.ApplyResult result = ApplyEngine.DEFAULT.apply(instance, builder.build());
         assertEquals(4096, result.changed());
@@ -461,12 +455,7 @@ class ApplyEngineTest {
             for (int y = 64; y < 80; y++)
                 for (int z = 0; z < 16; z++)
                     builder.setBlockState(x, y, z, (x + y + z) % 2 == 0 ? Block.STONE : Block.DIRT);
-        builder.setBlockState(
-            3,
-            68,
-            9,
-            Block.OAK_SIGN.withNbt(nbt)
-        ); // a block entity inside the dense section
+        builder.setBlockState(3, 68, 9, Block.OAK_SIGN.withNbt(nbt)); // a block entity inside the dense section
 
         ApplyEngine.ApplyResult result = ApplyEngine.DEFAULT.apply(instance, builder.build());
         Block sign = instance.getBlock(3, 68, 9);

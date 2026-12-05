@@ -12,7 +12,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EditBufferEntityTest {
-    private static final TypedData ZOMBIE = new TypedData("minecraft:zombie", CompoundBinaryTag.empty());
+    private static final TypedData ZOMBIE = new TypedData(
+        "minecraft:zombie",
+        CompoundBinaryTag.empty()
+    );
 
     @Test
     void builderKeepsEditsInOrder() {
@@ -38,7 +41,10 @@ class EditBufferEntityTest {
             .addEntityEdit(removedOutside)
             .build();
 
-        assertEquals(List.of(inside, removedInside), buffer.clipToBox(0, 0, 0, 10, 10, 10).entities());
+        assertEquals(
+            List.of(inside, removedInside),
+            buffer.clipToBox(0, 0, 0, 10, 10, 10).entities()
+        );
     }
 
     @Test
@@ -57,14 +63,16 @@ class EditBufferEntityTest {
             .addEntityEdit(new EntityEdit(UUID.randomUUID(), Pos.ZERO, ZOMBIE))
             .build();
         var tagged = EditBuffer.builder()
-            .addEntityEdit(new EntityEdit(
-                UUID.randomUUID(),
-                Pos.ZERO,
-                new TypedData(
-                    ZOMBIE.type(),
-                    CompoundBinaryTag.builder().putString("name", "x".repeat(1000)).build()
+            .addEntityEdit(
+                new EntityEdit(
+                    UUID.randomUUID(),
+                    Pos.ZERO,
+                    new TypedData(
+                        ZOMBIE.type(),
+                        CompoundBinaryTag.builder().putString("name", "x".repeat(1000)).build()
+                    )
                 )
-            ))
+            )
             .build();
 
         assertTrue(small.sizeBytes() > 0);

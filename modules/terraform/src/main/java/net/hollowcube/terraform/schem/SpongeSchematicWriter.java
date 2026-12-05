@@ -221,17 +221,16 @@ public final class SpongeSchematicWriter {
             );
             out.writeTag(
                 "Data",
-                data.nbt()
-                    .put(
-                        "Rotation",
-                        ListBinaryTag.listBinaryTag(
-                            BinaryTagTypes.FLOAT,
-                            List.of(
-                                FloatBinaryTag.floatBinaryTag(pos.yaw()),
-                                FloatBinaryTag.floatBinaryTag(pos.pitch())
-                            )
+                data.nbt().put(
+                    "Rotation",
+                    ListBinaryTag.listBinaryTag(
+                        BinaryTagTypes.FLOAT,
+                        List.of(
+                            FloatBinaryTag.floatBinaryTag(pos.yaw()),
+                            FloatBinaryTag.floatBinaryTag(pos.pitch())
                         )
                     )
+                )
             );
             out.endCompound();
         }

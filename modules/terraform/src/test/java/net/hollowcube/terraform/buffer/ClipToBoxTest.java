@@ -54,8 +54,7 @@ class ClipToBoxTest {
         var builder = EditBuffer.builder();
         for (int x = 0; x < 16; x++)
             for (int z = 0; z < 16; z++)
-                for (int y = 0; y < 2; y++)
-                    builder.setBlockState(x, y, z, Block.STONE); // 512 cells: dense
+                for (int y = 0; y < 2; y++) builder.setBlockState(x, y, z, Block.STONE); // 512 cells: dense
         builder.setBlockState(12, 0, 0, chest);
         EditBuffer buffer = builder.build();
         long sizeBefore = buffer.sizeBytes();
@@ -117,12 +116,7 @@ class ClipToBoxTest {
     void boundarySectionEmptiedByTheClipIsRemoved() {
         EditBuffer buffer = EditBuffer.builder()
             .setBlockState(1, 1, 1, Block.STONE) // section (0,0,0), inside
-            .setBlockState(
-                17,
-                1,
-                1,
-                Block.DIRT
-            ) // section (1,0,0): straddled by the box, cell outside
+            .setBlockState(17, 1, 1, Block.DIRT) // section (1,0,0): straddled by the box, cell outside
             .build();
 
         EditBuffer clipped = buffer.clipToBox(0, 0, 0, 16, 15, 15);

@@ -151,13 +151,7 @@ class MemoryCalibrationTest {
         double ratio = (double) estimate / measured;
         assertTrue(
             ratio >= MIN_RATIO && ratio <= MAX_RATIO,
-            shape
-                + ": sizeBytes "
-                + estimate
-                + " vs measured "
-                + measured
-                + " (ratio "
-                + ratio
+            shape + ": sizeBytes " + estimate + " vs measured " + measured + " (ratio " + ratio
                 + ")"
         );
     }
