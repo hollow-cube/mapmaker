@@ -9,7 +9,6 @@ import net.hollowcube.compat.api.packet.ServerboundModPacket;
 import net.hollowcube.posthog.PostHog;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
-import net.minestom.server.MinecraftServer;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.GlobalEventHandler;
@@ -65,7 +64,7 @@ public final class PacketRegistryImpl implements PacketRegistry {
                     var hasSentWarning = Boolean.TRUE.equals(player.getTag(HAS_SENT_WARNING));
                     if (hasDisabledMods && isFirstJoin && !hasSentWarning) {
                         player.setTag(HAS_SENT_WARNING, true);
-                        var pvnText = Component.text(ProtocolVersions.getProtocolName(MinecraftServer.PROTOCOL_VERSION));
+                        var pvnText = Component.text(ProtocolVersions.getProtocolName(ProtocolVersions.CURRENT));
                         var disabledModList = Component.join(JoinConfiguration.commas(true), registerEvent.getDisabledMods());
                         player.sendMessage(Component.translatable("join.unsupported_mods", pvnText, disabledModList));
                     }

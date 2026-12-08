@@ -1,8 +1,8 @@
 package net.hollowcube.mapmaker.api.maps;
 
 import net.hollowcube.common.ServerRuntime;
+import net.hollowcube.common.util.ProtocolVersions;
 import net.hollowcube.common.util.RuntimeGson;
-import net.minestom.server.MinecraftServer;
 import org.jetbrains.annotations.Nullable;
 
 /// Indicates the creation or deletion of a map world.
@@ -41,7 +41,7 @@ public record MapWorldMessage(
         var runtime = ServerRuntime.getRuntime();
         this(action, worldId, mapId, type,
             runtime.hostname(), runtime.version(),
-            MinecraftServer.PROTOCOL_VERSION);
+            ProtocolVersions.CURRENT);
     }
 
     public String subject() {

@@ -28,7 +28,9 @@ final class LegacyIdsTest {
             var state = LegacyIds.blockState(id);
             var properties = state.indexOf('[');
             assertEquals(properties == -1 ? state : state.substring(0, properties), block.name(), state);
-            assertEquals(properties == -1 ? Map.of() : parseProperties(state.substring(properties)), block.properties(), state);
+            // Later versions may add properties (26.4 jukebox playlist_mode), so only the legacy ones must match.
+            var legacyProperties = properties == -1 ? Map.<String, String>of() : parseProperties(state.substring(properties));
+            legacyProperties.forEach((key, value) -> assertEquals(value, block.getProperty(key), state));
         }
         assertThrows(IllegalStateException.class, () -> LegacyIds.blockState(BLOCK_STATES));
     }

@@ -245,13 +245,11 @@ public class HelpCommand extends CommandDsl {
 
         @Override
         public void properties(@NotNull NetworkBuffer buffer) {
-            // should probably be changed to be literals and not just greedy string but im too lazy to change the whole command
-            buffer.write(NetworkBuffer.VAR_INT, 2);
         }
 
         @Override
         public @NotNull ArgumentParserType argumentType() {
-            return ArgumentParserType.STRING;
+            return ArgumentParserType.GREEDY_STRING;
         }
 
         @Override

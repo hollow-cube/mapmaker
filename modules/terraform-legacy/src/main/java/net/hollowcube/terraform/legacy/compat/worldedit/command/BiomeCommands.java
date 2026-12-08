@@ -12,7 +12,6 @@ import net.hollowcube.terraform.legacy.selection.Selection;
 import net.hollowcube.terraform.legacy.session.LocalSession;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.util.RGBLike;
-import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
 import net.minestom.server.instance.Chunk;
 import net.minestom.server.registry.RegistryKey;
@@ -142,9 +141,6 @@ public final class BiomeCommands {
             var min = region.min();
             var max = region.max();
 
-            var minRounded = new Vec((min.blockX() >> 2) << 2, 0, (min.blockZ() >> 2) << 2);
-            var maxRounded = new Vec(((max.blockX() >> 2) + 1) << 2, 0, ((max.blockZ() >> 2) + 1) << 2);
-
             var chunks = new ArrayList<Chunk>();
 
             for (int cx = min.blockX() >> 4; cx <= max.blockX() >> 4; cx++) {
@@ -154,8 +150,8 @@ public final class BiomeCommands {
                         chunks.add(chunk);
 
                         TerraformBiomeChunk.fillBiome(chunk, biome, (x, y, z, old) -> {
-                            if (z < minRounded.blockZ() || z > maxRounded.blockZ()) return false;
-                            if (x < minRounded.blockX() || x > maxRounded.blockX()) return false;
+                            if (z < min.blockZ() || z > max.blockZ()) return false;
+                            if (x < min.blockX() || x > max.blockX()) return false;
                             return !biome.equals(old);
                         });
                     }

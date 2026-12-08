@@ -155,7 +155,7 @@ public final class CaptureEngine {
                             baseX + (bx << 2),
                             baseY + (by << 2),
                             baseZ + (bz << 2),
-                            biomePalette.get(bx, by, bz)
+                            biomePalette.get(bx << 2, by << 2, bz << 2)
                         );
                     });
             }

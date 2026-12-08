@@ -28,10 +28,15 @@ public final class ProtocolVersions {
     public static final int V26_1 = 775;
     public static final int V26_2 = 776;
     public static final int V26_3 = 777;
+    public static final int V26_4 = 778;
+
+    private static final Map<Integer, Integer> SNAPSHOT_TO_RELEASE = Map.of(
+        1 << 30 | 353, V26_4 // 26.4-rc-2
+    );
 
     public static final int UNKNOWN = -1;
     public static final int MIN_SUPPORTED = V1_21_7;
-    public static final int CURRENT = MinecraftServer.PROTOCOL_VERSION;
+    public static final int CURRENT = normalize(MinecraftServer.PROTOCOL_VERSION);
     private static final Logger logger = LoggerFactory.getLogger(ProtocolVersions.class);
 
     public static int getProtocolVersion(@NotNull String name) {
@@ -76,11 +81,15 @@ public final class ProtocolVersions {
             return;
         }
 
-        player.setTag(PROTOCOL_VERSION_TAG, pvn);
+        player.setTag(PROTOCOL_VERSION_TAG, normalize(pvn));
     }
 
     public static void unsafeSetProtocolVersion(@NotNull Player player, int protocolVersion) {
-        player.setTag(PROTOCOL_VERSION_TAG, protocolVersion);
+        player.setTag(PROTOCOL_VERSION_TAG, normalize(protocolVersion));
+    }
+
+    public static int normalize(int protocolVersion) {
+        return SNAPSHOT_TO_RELEASE.getOrDefault(protocolVersion, protocolVersion);
     }
 
     private static final Map<String, Integer> ID_TO_NAME = Map.ofEntries(
@@ -92,7 +101,8 @@ public final class ProtocolVersions {
         Map.entry("1.21.11", V1_21_11),
         Map.entry("26.1", V26_1),
         Map.entry("26.2", V26_2),
-        Map.entry("26.3", V26_3)
+        Map.entry("26.3", V26_3),
+        Map.entry("26.4", V26_4)
     );
     private static final Map<Integer, String> NAME_TO_ID = ID_TO_NAME.entrySet().stream()
         .collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));

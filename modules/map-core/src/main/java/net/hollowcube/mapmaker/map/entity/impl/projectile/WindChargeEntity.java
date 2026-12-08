@@ -13,6 +13,7 @@ import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.entity.EntityShootEvent;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.network.packet.server.play.EntityImpulsePacket;
 import net.minestom.server.network.packet.server.play.ExplosionPacket;
 import net.minestom.server.particle.Particle;
 import net.minestom.server.property.ServerProperties;
@@ -120,15 +121,15 @@ public class WindChargeEntity extends AbstractProjectileEntity {
             boolean isSmall = radius < 2f || forceSmall;
             if (player instanceof MapPlayer mp)
                 mp.trackImpulsePosition(mp.getPosition(), true);
+            if (!motion.isZero())
+                player.sendPacket(new EntityImpulsePacket(player.getEntityId(), motion));
             player.sendPacket(new ExplosionPacket(
                 hitPos,
                 radius,
                 0,
-                motion,
                 isSmall ? smallParticle : bigParticle,
                 sound,
-                WeightedList.of(),
-                true
+                WeightedList.of()
             ));
         }
     }

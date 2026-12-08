@@ -350,7 +350,7 @@ public class DevServer extends AbstractMultiMapServer {
 
         @Override
         public GameServer findHub(@Nullable String exclude) {
-            return new GameServer("devserver", "127.0.0.1", MinecraftServer.PROTOCOL_VERSION);
+            return new GameServer("devserver", "127.0.0.1", ProtocolVersions.CURRENT);
         }
 
         @Override

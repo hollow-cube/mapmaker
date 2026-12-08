@@ -39,7 +39,7 @@ public class ZombieVillagerEntity extends AbstractZombieEntity<ZombieVillagerMet
         super.readData(tag);
 
         // Vanilla
-        this.getEntityMeta().setBecomingDrowned(tag.getInt(CONVERSION_TIME_KEY, -1) != -1);
+        this.getEntityMeta().setConverting(tag.getInt(CONVERSION_TIME_KEY, -1) != -1);
 //        this.getEntityMeta().setVillagerData(VillagerDataCodec.read(tag.get(VILLAGER_DATA_KEY), VillagerMeta.VillagerData.DEFAULT));
     }
 

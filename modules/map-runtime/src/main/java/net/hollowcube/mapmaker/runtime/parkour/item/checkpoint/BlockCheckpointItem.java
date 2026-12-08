@@ -20,8 +20,8 @@ import net.minestom.server.instance.block.predicate.BlockPredicate;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.item.component.BlockPredicates;
+import net.minestom.server.registry.HolderSet;
 import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.registry.RegistryTag;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,7 +86,7 @@ public record BlockCheckpointItem(
             .with(DataComponents.MAX_STACK_SIZE, amount)
             .with(
                 DataComponents.CAN_PLACE_ON,
-                new BlockPredicates(new BlockPredicate(RegistryTag.direct(canPlaceOn)))
+                new BlockPredicates(new BlockPredicate(HolderSet.direct(canPlaceOn)))
             );
     }
 

@@ -410,16 +410,28 @@ final class ChunkApplyContext {
             context.firePlace(attached, previous, x, y, z);
     }
 
-    /// Applies the section's biomes into the world biome palette, capturing undo.
+    /// Applies the section's biomes into the world biome palette, capturing undo. Buffer biomes are 4³
+    /// cells while the world palette is per block, so each cell fills its 4x4x4 region and undo keeps the
+    /// cell's min corner.
     private void applySectionBiomes(SectionRef ref, Palette worldBiomes) {
         if (!ref.section().hasBiomes()) return;
 
         final int baseX = ref.sx() << 4, baseY = ref.sy() << 4, baseZ = ref.sz() << 4;
         ref.section().forEachBiome((bx, by, bz, biomeId) -> {
-            int old = worldBiomes.get(bx, by, bz);
-            if (old == biomeId) return;
+            int x0 = bx << 2, y0 = by << 2, z0 = bz << 2;
+            int old = worldBiomes.get(x0, y0, z0);
+            boolean changed = false;
+            for (int y = y0; y < y0 + 4; y++) {
+                for (int z = z0; z < z0 + 4; z++) {
+                    for (int x = x0; x < x0 + 4; x++) {
+                        if (worldBiomes.get(x, y, z) == biomeId) continue;
+                        worldBiomes.set(x, y, z, biomeId);
+                        changed = true;
+                    }
+                }
+            }
+            if (!changed) return;
 
-            worldBiomes.set(bx, by, bz, biomeId);
             if (context.undo != null)
                 context.undo.setBiome(baseX + (bx << 2), baseY + (by << 2), baseZ + (bz << 2), old);
             biomesChanged = true;

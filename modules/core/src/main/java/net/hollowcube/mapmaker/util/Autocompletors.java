@@ -17,7 +17,6 @@ public final class Autocompletors {
         ItemUtils.PLACEABLE_ON_BLOCKS, b -> b.key().value());
     private static final TokenIndex<BuiltinSoundEvent> sounds = new TokenIndex<>(
         SoundEvent.values().stream()
-            .filter(sound -> sound != SoundEvent.INTENTIONALLY_EMPTY)
             .map(BuiltinSoundEvent.class::cast)
             .toList(),
         s -> s.key().value());

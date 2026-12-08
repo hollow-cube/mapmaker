@@ -5,7 +5,6 @@ import net.hollowcube.command.util.StringReader;
 import net.minestom.server.command.ArgumentParserType;
 import net.minestom.server.command.CommandSender;
 import net.minestom.server.network.NetworkBuffer;
-import net.minestom.server.network.packet.server.play.DeclareCommandsPacket;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnknownNullability;
@@ -123,11 +122,11 @@ public abstract class Argument<T> {
     }
 
     public void properties(@NotNull NetworkBuffer buffer) {
-        buffer.write(NetworkBuffer.BYTE, (byte) 1);
+        buffer.write(NetworkBuffer.BOOLEAN, true); // score_holder allows multiple
     }
 
-    public @NotNull DeclareCommandsPacket.NodeType getType() {
-        return DeclareCommandsPacket.NodeType.ARGUMENT;
+    public boolean isLiteral() {
+        return false;
     }
 
     public boolean shouldSuggest() {

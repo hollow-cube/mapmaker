@@ -29,6 +29,7 @@ val mcVersions = mapOf(
     "26.1" to 775,
     "26.2" to 776,
     "26.3" to 777,
+    "26.4-rc-2" to 778,
 )
 
 tasks.register<DefaultTask>("downloadMinecraft") {

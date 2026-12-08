@@ -30,9 +30,9 @@ public final class TerraformBiomeChunk {
         if (biomes != null) {
             var section = chunk.getSectionAt(y);
             var palette = section.biomePalette();
-            var index = palette.get(globalToSectionRelative(x) / 4,
-                    globalToSectionRelative(y) / 4,
-                    globalToSectionRelative(z) / 4);
+            var index = palette.get(globalToSectionRelative(x),
+                    globalToSectionRelative(y),
+                    globalToSectionRelative(z));
             return Objects.requireNonNull(biomes.getKey(index), "no such biome for index: " + index);
         }
         return null;
@@ -42,6 +42,24 @@ public final class TerraformBiomeChunk {
             @NotNull Chunk chunk,
             int x, int y, int z,
             @NotNull RegistryKey<Biome> biome
+    ) {
+        return setBiome(chunk, x, y, z, biome, 1);
+    }
+
+    /// Sets the biome of the whole 4x4x4 cell containing the given block.
+    public static boolean setBiomeCell(
+            @NotNull Chunk chunk,
+            int x, int y, int z,
+            @NotNull RegistryKey<Biome> biome
+    ) {
+        return setBiome(chunk, x & ~3, y & ~3, z & ~3, biome, 4);
+    }
+
+    private static boolean setBiome(
+            @NotNull Chunk chunk,
+            int x, int y, int z,
+            @NotNull RegistryKey<Biome> biome,
+            int size
     ) {
         assert Thread.holdsLock(chunk) : "Chunk must be locked before access";
         LegacyChunkHack.invalidateChunk(chunk);
@@ -53,12 +71,12 @@ public final class TerraformBiomeChunk {
             var index = biomes.getId(biome);
 
             if (index != -1) {
-                palette.set(
-                        globalToSectionRelative(x) / 4,
-                        globalToSectionRelative(y) / 4,
-                        globalToSectionRelative(z) / 4,
-                        index
-                );
+                int localX = globalToSectionRelative(x), localY = globalToSectionRelative(y), localZ = globalToSectionRelative(z);
+                for (int dy = 0; dy < size; dy++) {
+                    for (int dz = 0; dz < size; dz++) {
+                        for (int dx = 0; dx < size; dx++) palette.set(localX + dx, localY + dy, localZ + dz, index);
+                    }
+                }
                 var tracker = ChangeTracker.of(chunk.getInstance());
                 if (tracker != null) tracker.markBiome(
                         chunk.getChunkX() << 4 | globalToSectionRelative(x), y,
@@ -106,10 +124,6 @@ public final class TerraformBiomeChunk {
         for (Section section : chunk.getSections()) {
             final int index = i;
             section.biomePalette().replaceAll((x, y, z, old) -> {
-                x *= 4;
-                y *= 4;
-                z *= 4;
-
                 var oldBiome = biomes.getKey(old);
                 return predicate.test(x + xOffset, y + (index + yOffset) * 16, z + zOffset, oldBiome) ? id : old;
             });
