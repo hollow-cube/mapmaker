@@ -10,7 +10,6 @@ import net.hollowcube.mapmaker.player.AccountService;
 import net.hollowcube.mapmaker.player.responses.TotpSetupResponse;
 import net.minestom.server.entity.Player;
 import net.minestom.server.network.packet.server.common.ShowDialogPacket;
-import net.minestom.server.network.packet.server.play.CloseWindowPacket;
 import org.jetbrains.annotations.NotNull;
 
 public class TotpCommand extends CommandDsl {
@@ -52,7 +51,7 @@ public class TotpCommand extends CommandDsl {
                             player.closeInventory();
                         }
                         case SUCCESS -> {
-                            player.sendPacket(new CloseWindowPacket(-1));
+                            player.closeInventory();
                             player.sendPacket(new ShowDialogPacket(TotpInputView.backupCodesDialog(response.recoveryCodes())));
                         }
                     }

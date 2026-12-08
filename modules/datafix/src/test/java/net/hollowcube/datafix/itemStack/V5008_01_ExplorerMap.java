@@ -16,6 +16,7 @@ class V5008_01_ExplorerMap extends AbstractItemStackUpgradeTest {
         var components = result.getCompound("components");
         assertFalse(components.keySet().contains("minecraft:item_name"));
         assertFalse(components.keySet().contains("minecraft:map_color"));
+        assertFalse(components.keySet().contains("!minecraft:map_color"));
         assertEquals(3, components.getInt("minecraft:map_id"));
         assertTrue(components.getCompound("minecraft:map_decorations").keySet().contains("+"));
     }

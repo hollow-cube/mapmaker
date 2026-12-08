@@ -123,7 +123,7 @@ class EntityTableTest {
         var steps = List.of(
             new VecDelta.Step(1, (short) 32000, (short) 0, (short) 0),
             new VecDelta.Step(2, (short) 32000, (short) -2048, (short) 0));
-        table.apply(new S2CMoveEntityPos.V777(7, true, new VecDelta.Stepped(steps)));
+        table.apply(new S2CMoveEntityPos.V777(7, true, new VecDelta.Stepped(steps, false)));
 
         var entity = table.get(7);
         assertEquals(64000 * EntityTable.DELTA_UNIT, entity.x(), 1e-9);
@@ -137,7 +137,7 @@ class EntityTableTest {
         table.apply(add(7, ZOMBIE, 10.0, 64.0, -3.0, (byte) 0, (byte) 0));
 
         var path = new PositionPath.Stepped(List.of(
-            new PositionPath.Step(1, 2, 3, 1), new PositionPath.Step(4, 5, 6, 2)));
+            new PositionPath.Step(1, 2, 3, 1), new PositionPath.Step(4, 5, 6, 2)), false);
         table.apply(new S2CEntityPositionSync.V777(7, path, 5.0f, 6.0f, false));
 
         var entity = table.get(7);

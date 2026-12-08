@@ -110,7 +110,8 @@ final class TraceFixture {
         for (int i = 0; i < data.length; i++) data[i] = 0x0123_4567_89AB_CDEFL + i;
         writer.fixedLongArray(data);
         writer.u8(0).varInt(3);
-        return Section.decode(new ByteReader(writer.toByteArray()), S2CLevelChunkWithLight.V776.DIRECT_BLOCK_BITS);
+        return Section.decode(new ByteReader(writer.toByteArray()), S2CLevelChunkWithLight.V776.DIRECT_BLOCK_BITS,
+            Section.Biomes.NOISE);
     }
 
     static byte[] bytes(int seed, int length) {

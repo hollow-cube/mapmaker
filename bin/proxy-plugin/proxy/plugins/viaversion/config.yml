@@ -51,7 +51,7 @@ velocity-ping-save: true
 # You can find protocol ids on https://minecraft.wiki/w/Protocol_version
 # It will fall back to the default option if none found.
 velocity-servers:
-  default: 776
+  default: 778
 #
 #----------------------------------------------------------#
 #                  GLOBAL PACKET LIMITER                   #

@@ -19,6 +19,7 @@ import net.hollowcube.mapmaker.map.entity.impl.hostile.illager.*;
 import net.hollowcube.mapmaker.map.entity.impl.hostile.nether.*;
 import net.hollowcube.mapmaker.map.entity.impl.hostile.skeleton.*;
 import net.hollowcube.mapmaker.map.entity.impl.hostile.zombie.DrownedEntity;
+import net.hollowcube.mapmaker.map.entity.impl.hostile.zombie.FrostbiteEntity;
 import net.hollowcube.mapmaker.map.entity.impl.hostile.zombie.HuskEntity;
 import net.hollowcube.mapmaker.map.entity.impl.hostile.zombie.ZombieEntity;
 import net.hollowcube.mapmaker.map.entity.impl.hostile.zombie.ZombifiedPiglinEntity;
@@ -141,6 +142,7 @@ public final class MapEntities {
         MapEntityType.override(EntityType.ZOMBIE, ZombieEntity::new);
         MapEntityType.override(EntityType.ZOMBIE_VILLAGER, ZombieVillagerEntity::new);
         MapEntityType.override(EntityType.HUSK, HuskEntity::new);
+        MapEntityType.override(EntityType.FROSTBITE, FrostbiteEntity::new);
         MapEntityType.override(EntityType.ZOMBIFIED_PIGLIN, ZombifiedPiglinEntity::new);
         MapEntityType.override(EntityType.DROWNED, DrownedEntity::new);
         MapEntityType.override(EntityType.BOGGED, BoggedEntity::new);

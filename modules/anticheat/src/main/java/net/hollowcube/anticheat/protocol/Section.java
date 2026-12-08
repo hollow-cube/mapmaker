@@ -27,9 +27,29 @@ public record Section(
 ) {
 
     public static final int BLOCK_ENTRY_COUNT = 4096;
-    public static final int BIOME_ENTRY_COUNT = 64;
 
-    public static Section decode(ByteReader reader, int directBits) {
+    /// The shape of a section's biome container, which only has to be skipped: its entry count and
+    /// the widest declared bits that still carry a palette. Every width is stored as declared, the
+    /// global one included (`Configuration.Global` is built with the declared bits as its storage).
+    public record Biomes(int entryCount, int maxPaletteBits) {
+        /// Up to 26.3: 4x4x4 noise biomes, linear palettes at 1..3 bits (`Strategy#createForBiomes`).
+        public static final Biomes NOISE = new Biomes(64, 3);
+        /// 26.4: a biome per block, linear palettes at 1..4 bits and hashmap ones at 5..8.
+        public static final Biomes PER_BLOCK = new Biomes(4096, 8);
+
+        void skip(ByteReader reader) {
+            int bits = reader.u8();
+            if (bits == 0) {
+                reader.varInt();
+            } else if (bits <= maxPaletteBits) {
+                int size = reader.varInt();
+                for (int i = 0; i < size; i++) reader.varInt();
+            }
+            reader.skip(longCount(bits, entryCount) * 8);
+        }
+    }
+
+    public static Section decode(ByteReader reader, int directBits, Biomes biomes) {
         int nonEmptyBlockCount = reader.i16();
         int fluidCount = reader.i16();
 
@@ -45,7 +65,7 @@ public record Section(
         long[] data = reader.fixedLongArray(longCount(storageBits(bitsPerEntry, directBits), BLOCK_ENTRY_COUNT));
 
         int biomeStart = reader.index();
-        skipBiomes(reader);
+        biomes.skip(reader);
         return new Section(nonEmptyBlockCount, fluidCount, bitsPerEntry, palette, data, reader.since(biomeStart),
             directBits);
     }
@@ -89,16 +109,5 @@ public record Section(
         if (storageBits == 0) return 0;
         int valuesPerLong = 64 / storageBits;
         return (entryCount + valuesPerLong - 1) / valuesPerLong;
-    }
-
-    private static void skipBiomes(ByteReader reader) {
-        int bits = reader.u8();
-        if (bits == 0) {
-            reader.varInt();
-        } else if (bits <= 3) {
-            int size = reader.varInt();
-            for (int i = 0; i < size; i++) reader.varInt();
-        }
-        reader.skip(longCount(bits, BIOME_ENTRY_COUNT) * 8);
     }
 }

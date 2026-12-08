@@ -18,7 +18,7 @@ import java.util.List;
 /// dropped as soon as the world model has taken the sections out of it, and the light payload alone
 /// is a large share of every chunk packet.
 public sealed interface S2CLevelChunkWithLight extends Packet
-    permits S2CLevelChunkWithLight.V776, S2CLevelChunkWithLight.V777 {
+    permits S2CLevelChunkWithLight.V776, S2CLevelChunkWithLight.V777, S2CLevelChunkWithLight.V778 {
 
     int chunkX();
 
@@ -54,10 +54,10 @@ public sealed interface S2CLevelChunkWithLight extends Packet
         public static final int DIRECT_BLOCK_BITS = 15;
 
         public static V776 decode(ByteReader reader) {
-            return decode(reader, DIRECT_BLOCK_BITS);
+            return decode(reader, DIRECT_BLOCK_BITS, Section.Biomes.NOISE);
         }
 
-        static V776 decode(ByteReader reader, int directBits) {
+        static V776 decode(ByteReader reader, int directBits, Section.Biomes biomes) {
             int chunkX = reader.i32();
             int chunkZ = reader.i32();
 
@@ -71,7 +71,7 @@ public sealed interface S2CLevelChunkWithLight extends Packet
 
             var sectionData = reader.slice(reader.varInt());
             var sections = new ArrayList<Section>();
-            while (sectionData.remaining() > 0) sections.add(Section.decode(sectionData, directBits));
+            while (sectionData.remaining() > 0) sections.add(Section.decode(sectionData, directBits, biomes));
 
             return new V776(chunkX, chunkZ, heightmaps, List.copyOf(sections), reader.remainingSlice());
         }
@@ -90,8 +90,26 @@ public sealed interface S2CLevelChunkWithLight extends Packet
         public static final int DIRECT_BLOCK_BITS = 16;
 
         public static V777 decode(ByteReader reader) {
-            var chunk = V776.decode(reader, DIRECT_BLOCK_BITS);
+            var chunk = V776.decode(reader, DIRECT_BLOCK_BITS, Section.Biomes.NOISE);
             return new V777(chunk.chunkX, chunk.chunkZ, chunk.heightmaps, chunk.sections, chunk.blockEntitiesAndLight);
+        }
+    }
+
+    /// Biomes went from 4x4x4 noise cells to one per block ([Section.Biomes#PER_BLOCK]). 26.4 still
+    /// has between 2^15 and 2^16 block states (37840), so the global palette stays at 16.
+    record V778(
+        int chunkX,
+        int chunkZ,
+        ByteSlice heightmaps,
+        List<Section> sections,
+        ByteSlice blockEntitiesAndLight
+    ) implements S2CLevelChunkWithLight {
+
+        public static final int DIRECT_BLOCK_BITS = 16;
+
+        public static V778 decode(ByteReader reader) {
+            var chunk = V776.decode(reader, DIRECT_BLOCK_BITS, Section.Biomes.PER_BLOCK);
+            return new V778(chunk.chunkX, chunk.chunkZ, chunk.heightmaps, chunk.sections, chunk.blockEntitiesAndLight);
         }
     }
 }

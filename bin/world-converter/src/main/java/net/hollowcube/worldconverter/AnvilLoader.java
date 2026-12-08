@@ -107,7 +107,8 @@ public class AnvilLoader {
 
             {   // Blocks
                 final CompoundBinaryTag blockStatesTag = sectionData.getCompound("block_states");
-                final ListBinaryTag blockPaletteTag = blockStatesTag.getList("palette", BinaryTagTypes.COMPOUND);
+                // Since 26.3 a state without properties is a bare name string, wrapped as {"": name} in mixed lists
+                final ListBinaryTag blockPaletteTag = blockStatesTag.getList("palette").unwrapHeterogeneity();
                 Block[] convertedPalette = loadBlockPalette(blockPaletteTag);
                 if (blockPaletteTag.size() == 1) {
                     // One solid block, no need to check the data
@@ -141,15 +142,22 @@ public class AnvilLoader {
     private static Block[] loadBlockPalette(@NotNull ListBinaryTag paletteTag) {
         Block[] convertedPalette = new Block[paletteTag.size()];
         for (int i = 0; i < convertedPalette.length; i++) {
-            CompoundBinaryTag paletteEntry = paletteTag.getCompound(i);
-            String blockName = NbtUtil.blockStateName(paletteEntry);
+            final String blockName;
+            CompoundBinaryTag propertiesNBT = CompoundBinaryTag.empty();
+            switch (paletteTag.get(i)) {
+                case StringBinaryTag nameTag -> blockName = nameTag.value();
+                case CompoundBinaryTag paletteEntry -> {
+                    blockName = NbtUtil.blockStateName(paletteEntry);
+                    propertiesNBT = NbtUtil.blockStateProperties(paletteEntry);
+                }
+                case BinaryTag tag -> throw new IllegalStateException("Invalid block state " + tag);
+            }
             if (blockName.equals("minecraft:air")) {
                 convertedPalette[i] = Block.AIR;
             } else {
                 Block block = Objects.requireNonNull(Block.fromKey(blockName), "Unknown block " + blockName);
                 // Properties
                 final Map<String, String> properties = new HashMap<>();
-                CompoundBinaryTag propertiesNBT = NbtUtil.blockStateProperties(paletteEntry);
                 for (var property : propertiesNBT) {
                     if (property.getValue() instanceof StringBinaryTag propertyValue) {
                         properties.put(property.getKey(), propertyValue.value());

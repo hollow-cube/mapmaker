@@ -76,7 +76,7 @@ public class ProxyPlugin {
         ProtocolVersion.MINECRAFT_26_4,
         ProtocolVersion.MINECRAFT_26_4_1
     );
-    private static final ProtocolVersion RECOMMEND_VERSION = ProtocolVersion.MINECRAFT_26_3;
+    private static final ProtocolVersion RECOMMEND_VERSION = ProtocolVersion.MINECRAFT_26_4_1;
     private static final String PROTOCOL_VERSION_STRING = "1.21.7-26.4.1";
     private static final Component NO_HUB_MESSAGE = Component.text("No hub is available right now, please try again in a moment.");
     private static final int MAX_HUB_REROUTES = 5;

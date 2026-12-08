@@ -5,6 +5,7 @@ import net.hollowcube.common.hud.HudText;
 import net.hollowcube.common.util.FontUIBuilder;
 import net.hollowcube.common.util.FontUtil;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
@@ -12,20 +13,18 @@ import net.minestom.server.component.DataComponent;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
-import net.minestom.server.item.component.TooltipDisplay;
 import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.TestOnly;
 
 import java.util.Arrays;
-import java.util.Set;
 import java.util.function.Function;
 
 public class MenuBuilder {
     @TestOnly
     public static final ItemStack EMPTY_ITEM = ItemStack.builder(Material.STICK)
         .set(DataComponents.ITEM_MODEL, "minecraft:air")
-        .set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, Set.of()))
+        .set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.HIDDEN_TOOLTIP)
         // Need to remove the name because the item can appear on the hotbar.
         .set(DataComponents.CUSTOM_NAME, Component.empty())
         .build();

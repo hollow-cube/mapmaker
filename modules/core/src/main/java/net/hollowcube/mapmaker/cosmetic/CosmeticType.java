@@ -4,6 +4,7 @@ import net.hollowcube.common.lang.LanguageProviderV2;
 import net.hollowcube.mapmaker.cosmetic.impl.particle.AbstractParticleImpl;
 import net.hollowcube.mapmaker.player.PlayerSetting;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.entity.EquipmentSlot;
@@ -78,7 +79,8 @@ public enum CosmeticType {
             var builder = ItemStack.builder(Material.STICK)
                     .set(DataComponents.ITEM_MODEL, BadSprite.require("icon/inventory/" + emptyIcon).model())
                     .set(DataComponents.CUSTOM_NAME, Component.translatable(baseTranslation + ".name"))
-                    .set(DataComponents.LORE, LanguageProviderV2.translateMulti(baseTranslation + ".lore", List.of()));
+                    .set(DataComponents.LORE, LanguageProviderV2.translateMulti(baseTranslation + ".lore", List.of()))
+                    .set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP);
             if (equipmentSlot != null) {
                 builder.set(DataComponents.EQUIPPABLE, new Equippable(equipmentSlot, SoundEvent.ITEM_ARMOR_EQUIP_GENERIC,
                         null, null, null, false, false, false, false, false, SoundEvent.ITEM_SHEARS_SNIP));

@@ -68,9 +68,10 @@ public record WorldChunk(int chunkX, int chunkZ, List<SectionEntry> sections) {
         }
     }
 
-    /// `directBits` is the width the trace's client version packs a global palette at: it is not
-    /// in the section bytes, and a direct section cannot be read without it.
-    public static WorldChunk decode(DataInput in, int directBits) throws IOException {
+    /// `directBits` is the width the trace's client version packs a global palette at and `biomes`
+    /// the shape of its biome container: neither is in the section bytes, and a section cannot be
+    /// read without them.
+    public static WorldChunk decode(DataInput in, int directBits, Section.Biomes biomes) throws IOException {
         int chunkX = in.readInt();
         int chunkZ = in.readInt();
 
@@ -81,8 +82,8 @@ public record WorldChunk(int chunkX, int chunkZ, List<SectionEntry> sections) {
         for (int i = 0; i < sectionCount; i++) {
             int kind = in.readUnsignedByte();
             switch (kind) {
-                case TraceFormat.SECTION_INLINE ->
-                    sections.add(new SectionEntry.Inline(Section.decode(new ByteReader(TraceFormat.readBytes(in)), directBits)));
+                case TraceFormat.SECTION_INLINE -> sections.add(new SectionEntry.Inline(
+                    Section.decode(new ByteReader(TraceFormat.readBytes(in)), directBits, biomes)));
                 case TraceFormat.SECTION_BY_HASH -> {
                     var hash = new byte[TraceFormat.SECTION_HASH_LENGTH];
                     in.readFully(hash);

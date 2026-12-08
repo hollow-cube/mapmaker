@@ -1,7 +1,8 @@
 package net.hollowcube.anticheat.protocol;
 
 /// `play move_entity_pos`: a relative move with no rotation.
-public sealed interface S2CMoveEntityPos extends MoveEntity permits S2CMoveEntityPos.V776, S2CMoveEntityPos.V777 {
+public sealed interface S2CMoveEntityPos extends MoveEntity
+    permits S2CMoveEntityPos.V776, S2CMoveEntityPos.V777, S2CMoveEntityPos.V778 {
 
     @Override
     default boolean hasPosition() {
@@ -33,13 +34,29 @@ public sealed interface S2CMoveEntityPos extends MoveEntity permits S2CMoveEntit
         public static V777 decode(ByteReader reader) {
             int entityId = reader.varInt();
             int properties = reader.varInt();
-            return new V777(entityId, VecDelta.onGround(properties), VecDelta.decode(reader, properties));
+            return new V777(entityId, VecDelta.onGround(properties), VecDelta.decode(reader, properties, false));
         }
 
         @Override
         public void encode(ByteWriter writer) {
             writer.varInt(entityId);
-            delta.encode(writer, onGround);
+            delta.encode(writer, onGround, false);
+        }
+    }
+
+    /// A stepped path leads with `startImmediately`.
+    record V778(int entityId, boolean onGround, VecDelta delta) implements S2CMoveEntityPos, Delta {
+
+        public static V778 decode(ByteReader reader) {
+            int entityId = reader.varInt();
+            int properties = reader.varInt();
+            return new V778(entityId, VecDelta.onGround(properties), VecDelta.decode(reader, properties, true));
+        }
+
+        @Override
+        public void encode(ByteWriter writer) {
+            writer.varInt(entityId);
+            delta.encode(writer, onGround, true);
         }
     }
 }

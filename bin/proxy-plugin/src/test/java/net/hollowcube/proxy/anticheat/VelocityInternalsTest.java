@@ -1,5 +1,7 @@
 package net.hollowcube.proxy.anticheat;
 
+import com.velocitypowered.api.proxy.messages.ChannelIdentifier;
+import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import io.netty.channel.Channel;
 import io.netty.channel.embedded.EmbeddedChannel;
 import org.junit.jupiter.api.Test;
@@ -80,14 +82,16 @@ public class VelocityInternalsTest {
         assertNull(VelocityInternals.channelOf(new OtherChannelPlayer(new OtherChannel("nope"))));
     }
 
-    public record ChannelledPlayer(FakeConnection getConnection, Collection<String> getKnownChannels) {
+    public record ChannelledPlayer(FakeConnection getConnection, Collection<ChannelIdentifier> getClientsideChannels) {
     }
 
     @Test
     void testKnownChannelsComeFromConnectedPlayerOrNowhere() {
         var channel = new EmbeddedChannel();
         assertEquals(List.of("minecraft:brand", "noxesium-v3:client_settings"),
-            VelocityInternals.knownChannelsOf(new ChannelledPlayer(new FakeConnection(channel), List.of("minecraft:brand", "noxesium-v3:client_settings"))));
+            VelocityInternals.knownChannelsOf(new ChannelledPlayer(new FakeConnection(channel), List.of(
+                MinecraftChannelIdentifier.from("minecraft:brand"),
+                MinecraftChannelIdentifier.from("noxesium-v3:client_settings")))));
         assertEquals(List.of(), VelocityInternals.knownChannelsOf(new FakePlayer(new FakeConnection(channel))), "a build without the getter");
     }
 }

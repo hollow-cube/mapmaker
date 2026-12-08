@@ -10,7 +10,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-/// Biome cells in quart (4x4x4 block) coordinates, grouped by 16^3-quart chunks keyed like block positions.
+/// Per-block biomes, grouped by 16^3 chunks keyed like block positions. Axiom sends quart (4x4x4) cells to
+/// clients older than 26.4 (protocol 778), but compat only enables Axiom for the current protocol.
 /// A cell holding the default value carries no change.
 public record AxiomBiomeBuffer(
         @NotNull List<Key> palette,
@@ -61,7 +62,7 @@ public record AxiomBiomeBuffer(
 
     @FunctionalInterface
     public interface CellConsumer {
-        void accept(int quartX, int quartY, int quartZ, @NotNull Key biome);
+        void accept(int x, int y, int z, @NotNull Key biome);
     }
 
     private static int unpackX(long key) {

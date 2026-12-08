@@ -537,7 +537,9 @@ public class DataFixer {
             V5007::new,
             V5008::new,
             V5012::new,
-            V5016::new
+            V5016::new,
+            V5121::new,
+            V5125::new
         ));
     }
 }

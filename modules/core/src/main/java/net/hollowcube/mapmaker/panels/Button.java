@@ -8,6 +8,7 @@ import net.hollowcube.common.util.FutureUtil;
 import net.hollowcube.common.util.OpUtils;
 import net.hollowcube.compat.noxesium.NoxesiumAPI;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.hollowcube.mapmaker.util.OverlayItem;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
@@ -18,14 +19,12 @@ import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.component.CustomData;
 import net.minestom.server.item.component.CustomModelData;
-import net.minestom.server.item.component.TooltipDisplay;
 import net.minestom.server.network.player.ResolvableProfile;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -244,11 +243,8 @@ public class Button extends Element implements ButtonClickAliases {
         }
 
         if (this.itemModel == null || this.itemLore == null) return;
-        if (this.disableTooltip) {
-            builder.editSlots(0, 0, slotWidth, slotHeight, DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, Set.of()));
-        } else {
-            builder.editSlotsWithout(0, 0, slotWidth, slotHeight, DataComponents.TOOLTIP_DISPLAY);
-        }
+        builder.editSlots(0, 0, slotWidth, slotHeight, DataComponents.TOOLTIP_DISPLAY,
+            this.disableTooltip ? ItemUtils.HIDDEN_TOOLTIP : ItemUtils.UNSPLIT_TOOLTIP);
         if (!"minecraft:stick".equals(itemModel) || itemOverlay != null)
             builder.editSlots(0, 0, slotWidth, slotHeight, DataComponents.ITEM_MODEL, itemOverlay != null ? OverlayItem.OVERLAY_ITEM_MODEL : itemModel);
         if (itemProfile != null)

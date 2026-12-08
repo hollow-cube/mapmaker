@@ -151,11 +151,12 @@ class CaptureEngineTest {
         var login = new S2CLogin.V777(PLAYER_ID, false, List.of("minecraft:overworld"), 20, 32, 12, false, true,
             false, new CommonPlayerSpawnInfo.V777(0, "minecraft:overworld", 0L, 0, -1, false, false, null, 0, 63),
             false, false);
-        feed777(engine, 0, "login", login);
-        feed777(engine, 0, "add_entity", addEntity(9, 95));
-        feed777(engine, 0, "move_entity_pos", new S2CMoveEntityPos.V777(9, true, new VecDelta.Stepped(List.of(
-            new VecDelta.Step(1, (short) 4096, (short) 0, (short) 0),
-            new VecDelta.Step(2, (short) 4096, (short) 0, (short) 0)))));
+        feedPlay(engine, Protocol777.PACKETS, "login", login);
+        feedPlay(engine, Protocol777.PACKETS, "add_entity", addEntity(9, 95));
+        feedPlay(engine, Protocol777.PACKETS, "move_entity_pos", new S2CMoveEntityPos.V777(9, true,
+            new VecDelta.Stepped(List.of(
+                new VecDelta.Step(1, (short) 4096, (short) 0, (short) 0),
+                new VecDelta.Step(2, (short) 4096, (short) 0, (short) 0)), false)));
 
         var direct = new long[Section.longCount(16, Section.BLOCK_ENTRY_COUNT)];
         direct[0] = 35_000;
@@ -165,7 +166,7 @@ class CaptureEngineTest {
         for (int i = 1; i < 4; i++)
             sections.add(new Section(0, 0, 0, new int[]{0}, new long[0], new byte[]{0, 0},
                 S2CLevelChunkWithLight.V777.DIRECT_BLOCK_BITS));
-        feed777(engine, 0, "level_chunk_with_light", new S2CLevelChunkWithLight.V777(0, 0,
+        feedPlay(engine, Protocol777.PACKETS, "level_chunk_with_light", new S2CLevelChunkWithLight.V777(0, 0,
             ByteSlice.of(new byte[]{0}), List.copyOf(sections), ByteSlice.of(new byte[]{0})));
 
         clock.set(SECOND);
@@ -189,6 +190,64 @@ class CaptureEngineTest {
         var section = ((WorldChunk.SectionEntry.Inline) chunk.sections().getFirst()).section();
         assertEquals(16, section.directBits());
         assertEquals(35_000, section.get(0, 0, 0));
+
+        engine.close();
+    }
+
+    /// A 778 connection is captured through the 778 table: its stepped move carries `startImmediately`,
+    /// the prelude places entities with a head-yawed `entity_position_sync`, and a section whose biomes
+    /// are per block reads back out of the trace intact.
+    @Test
+    void testA778ConnectionIsCapturedThroughThe778Table() throws Exception {
+        var clock = new TestCapture.ManualClock();
+        var traces = new TestCapture.Traces();
+        var engine = new CaptureEngine(TestCapture.config(directory), TestCapture.identity(Protocol.PVN_778),
+            () -> null, clock, traces);
+
+        var login = new S2CLogin.V778(PLAYER_ID, false, List.of("minecraft:overworld"), 20, 32, 12, false, true,
+            false, new CommonPlayerSpawnInfo.V778(0, "minecraft:overworld", 0, -1, false, null, 0, 63),
+            false, false);
+        feedPlay(engine, Protocol778.PACKETS, "login", login);
+        feedPlay(engine, Protocol778.PACKETS, "add_entity", addEntity(9, 95));
+        feedPlay(engine, Protocol778.PACKETS, "move_entity_pos", new S2CMoveEntityPos.V778(9, true,
+            new VecDelta.Stepped(List.of(
+                new VecDelta.Step(1, (short) 4096, (short) 0, (short) 0),
+                new VecDelta.Step(2, (short) 4096, (short) 0, (short) 0)), true)));
+
+        // Five bits is a hashmap palette over 4096 biome entries, where 26.3 had a global one over 64.
+        var biomes = new ByteWriter().u8(5).varIntArray(new int[]{3, 7})
+            .fixedLongArray(new long[Section.longCount(5, Section.Biomes.PER_BLOCK.entryCount())]).toByteArray();
+        var blocks = new long[Section.longCount(4, Section.BLOCK_ENTRY_COUNT)];
+        blocks[0] = 1L << 4; // block 1 is palette entry 1
+        var sections = new ArrayList<Section>();
+        sections.add(new Section(4096, 0, 4, new int[]{0, 33}, blocks, biomes,
+            S2CLevelChunkWithLight.V778.DIRECT_BLOCK_BITS));
+        for (int i = 1; i < 4; i++)
+            sections.add(new Section(0, 0, 0, new int[]{0}, new long[0], new byte[]{0, 0},
+                S2CLevelChunkWithLight.V778.DIRECT_BLOCK_BITS));
+        feedPlay(engine, Protocol778.PACKETS, "level_chunk_with_light", new S2CLevelChunkWithLight.V778(0, 0,
+            ByteSlice.of(new byte[]{0}), List.copyOf(sections), ByteSlice.of(new byte[]{0})));
+
+        clock.set(SECOND);
+        engine.start("run-778", TraceHeader.Reason.RUN, null, TrimPolicy.EVERYTHING);
+        clock.set(2 * SECOND);
+        engine.stop(TraceHeader.ClosedBy.STOP);
+
+        var trace = TraceReader.read(traces.take().path());
+        assertEquals(Protocol.PVN_778, trace.header().clientPvn());
+
+        int positionSync = Protocol778.PACKETS.packetId(ProtocolState.PLAY, Direction.S2C, "entity_position_sync");
+        var sync = trace.prelude().stream()
+            .filter(frame -> frame.packetId() == positionSync)
+            .map(frame -> S2CEntityPositionSync.V778.decode(new ByteReader(frame.bytes())))
+            .filter(packet -> packet.entityId() == 9)
+            .findFirst()
+            .orElseThrow();
+        assertEquals(10.0, sync.x(), "8 plus two one-block steps");
+
+        var section = ((WorldChunk.SectionEntry.Inline) trace.chunks().getFirst().sections().getFirst()).section();
+        assertArrayEquals(biomes, section.biomes());
+        assertEquals(33, section.get(1, 0, 0));
 
         engine.close();
     }
@@ -623,9 +682,10 @@ class CaptureEngineTest {
         return writer.toByteArray();
     }
 
-    private static void feed777(CaptureEngine engine, long tNs, String name, Packet packet) {
-        engine.frame(tNs, Direction.S2C, ProtocolState.PLAY,
-            Protocol777.PACKETS.packetId(ProtocolState.PLAY, Direction.S2C, name), Frame.NO_PING, packet.toByteArray());
+    /// Returns whether the engine asked for a ping fence after the frame.
+    private static boolean feedPlay(CaptureEngine engine, PacketTable packets, String name, Packet packet) {
+        return engine.frame(0, Direction.S2C, ProtocolState.PLAY,
+            packets.packetId(ProtocolState.PLAY, Direction.S2C, name), Frame.NO_PING, packet.toByteArray());
     }
 
     private CaptureEngine engine(TestCapture.ManualClock clock, TestCapture.Traces traces) {

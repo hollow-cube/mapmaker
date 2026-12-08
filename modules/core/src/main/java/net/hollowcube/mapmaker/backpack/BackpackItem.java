@@ -2,6 +2,7 @@ package net.hollowcube.mapmaker.backpack;
 
 import net.hollowcube.common.lang.LanguageProviderV2;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.minestom.server.component.DataComponents;
@@ -139,6 +140,7 @@ public enum BackpackItem {
                 .set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of((float) amount), List.of(), List.of(), List.of()))
                 .set(DataComponents.CUSTOM_NAME, displayName())
                 .set(DataComponents.LORE, lore)
+                .set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP)
                 .build();
     }
 

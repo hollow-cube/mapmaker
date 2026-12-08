@@ -296,9 +296,9 @@ public class ItemRegistry {
                     event.getBlockFace(),
                     null
             ));
-            swingAfterUse(itemHandler, player, event.getHand(), itemStack);
         }
 
+        // Minestom swings for every interact that blocks item use without being cancelled, so no swingAfterUse here.
         event.setBlockingItemUse(true);
     }
 

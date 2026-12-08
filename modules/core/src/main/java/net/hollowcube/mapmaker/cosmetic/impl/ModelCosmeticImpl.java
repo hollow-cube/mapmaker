@@ -46,7 +46,7 @@ public class ModelCosmeticImpl extends CosmeticImpl {
                 .set(DataComponents.LORE, cosmetic.lore())
                 .set(DataComponents.ITEM_MODEL, BadSprite.require("cosmetic/" + cosmetic.type().id() + "/" + cosmetic.id()).model())
                 .set(DataComponents.DYED_COLOR, new Color(255, 255, 255))
-                .set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, HIDDEN_TOOLTIPS))
+                .set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, false, HIDDEN_TOOLTIPS))
                 .set(COSMETIC_TAG, true)
                 .build();
     }

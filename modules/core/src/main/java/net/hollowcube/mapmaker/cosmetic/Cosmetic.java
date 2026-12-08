@@ -5,6 +5,7 @@ import net.hollowcube.mapmaker.backpack.Rarity;
 import net.hollowcube.mapmaker.cosmetic.impl.CosmeticImpl;
 import net.hollowcube.mapmaker.cosmetic.impl.ModelCosmeticImpl;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.minestom.server.codec.Codec;
@@ -108,6 +109,7 @@ public class Cosmetic {
         this.icon = ItemStack.builder(Material.DIAMOND)
                 .set(DataComponents.CUSTOM_NAME, displayName)
                 .set(DataComponents.LORE, lore)
+                .set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP)
                 .set(DataComponents.ITEM_MODEL, BadSprite.require("cosmetic/" + type.id() + "/" + id).model())
                 .build().withTag(COSMETIC_TAG, true);
         this.iconLocked = icon.with(DataComponents.CUSTOM_MODEL_DATA, LOCKED_CMD);

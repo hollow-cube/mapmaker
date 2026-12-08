@@ -8,6 +8,9 @@ import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 import net.kyori.adventure.text.serializer.json.JSONOptions;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class DataFixUtils {
     public static final Gson GSON = new Gson();
 
@@ -81,6 +84,36 @@ public final class DataFixUtils {
             case LongArrayValue(long[] array) -> new LongArrayValue(array.clone());
             default -> value;
         };
+    }
+
+    /// Applies a component rename, removal (empty `newIds`) or split to the `!id` removal markers in a
+    /// component patch, and optionally to `minecraft:tooltip_display.hidden_components`. The component
+    /// value itself is left to the caller.
+    public static void fixComponentIdReferences(Value components, String oldId, List<String> newIds, boolean includeHidden) {
+        var markers = new ArrayList<String>();
+        components.forEachEntry((key, _) -> {
+            if (key.startsWith("!") && oldId.equals(namespaced(key.substring(1))))
+                markers.add(key);
+        });
+        for (var marker : markers) {
+            var value = components.remove(marker);
+            for (var newId : newIds) components.put("!" + newId, deepCopy(value));
+        }
+
+        if (!includeHidden) return;
+        var hidden = components.get("minecraft:tooltip_display").get("hidden_components");
+        if (!hidden.isListLike()) return;
+        var fixed = Value.emptyList();
+        boolean changed = false;
+        for (var entry : hidden) {
+            if (oldId.equals(namespaced(entry.as(String.class, null)))) {
+                newIds.forEach(fixed::put);
+                changed = true;
+            } else {
+                fixed.put(entry);
+            }
+        }
+        if (changed) components.get("minecraft:tooltip_display").put("hidden_components", fixed);
     }
 
 }

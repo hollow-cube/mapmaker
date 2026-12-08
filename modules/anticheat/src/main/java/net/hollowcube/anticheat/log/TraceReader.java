@@ -86,8 +86,9 @@ public final class TraceReader implements AutoCloseable {
             if (chunkCount > 0) {
                 if (!Protocol.isSupported(this.header.clientPvn()))
                     throw new TraceFormatException("no chunk layout for client protocol " + this.header.clientPvn());
-                int directBits = Protocol.of(this.header.clientPvn()).directBlockBits();
-                for (int i = 0; i < chunkCount; i++) chunks.add(WorldChunk.decode(this.body, directBits));
+                var protocol = Protocol.of(this.header.clientPvn());
+                for (int i = 0; i < chunkCount; i++)
+                    chunks.add(WorldChunk.decode(this.body, protocol.directBlockBits(), protocol.biomes()));
             }
         } catch (IOException e) {
             // The body was cut before the frames even started; keep what parsed and stop there.

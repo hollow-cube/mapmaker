@@ -3,6 +3,7 @@ package net.hollowcube.mapmaker.map.item.handler;
 import net.hollowcube.common.lang.LanguageProviderV2;
 import net.hollowcube.mapmaker.map.MapWorld;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.text.Component;
@@ -80,6 +81,7 @@ public abstract class ItemHandler {
         var translation = String.format("item.%s.%s", key().namespace(), key().value());
         builder.set(DataComponents.CUSTOM_NAME, LanguageProviderV2.translate(Component.translatable(translation + ".name")));
         builder.set(DataComponents.LORE, LanguageProviderV2.translateMulti(translation + ".lore", List.of()));
+        builder.set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP);
         builder.setTag(ID_TAG, key().asString());
         builder.material(Material.STICK);
 
