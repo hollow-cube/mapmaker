@@ -64,6 +64,8 @@ public final class SyncedRegistryHelper {
         player.sendPacket(serverProcess.cowVariant().registryDataPacket(serverProcess, excludeVanilla));
         player.sendPacket(serverProcess.frogVariant().registryDataPacket(serverProcess, excludeVanilla));
         player.sendPacket(serverProcess.pigVariant().registryDataPacket(serverProcess, excludeVanilla));
+        player.sendPacket(serverProcess.blockSoundSet().registryDataPacket(serverProcess, excludeVanilla));
+        player.sendPacket(serverProcess.dispenseBehavior().registryDataPacket(serverProcess, excludeVanilla));
 
         player.sendPacket(TEMP_TAGS_PACKET);
         event.setSendRegistryData(false);

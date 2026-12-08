@@ -92,19 +92,15 @@ public class AnvilLoader {
                 } else if (convertedBiomePalette.length > 1) {
                     final long[] packedIndices = biomesTag.getLongArray("data");
                     Check.stateCondition(packedIndices.length == 0, "Missing packed biomes data");
-                    int[] biomeIndices = new int[64];
-
-                    int bitsPerEntry = MathUtils.bitsToRepresent(convertedBiomePalette.length - 1);
-                    Palettes.unpack(biomeIndices, packedIndices, bitsPerEntry);
-
-                    for (int y = 0; y < Chunk.CHUNK_SECTION_SIZE / 4; y++) {
-                        for (int z = 0; z < Chunk.CHUNK_SECTION_SIZE / 4; z++) {
-                            for (int x = 0; x < Chunk.CHUNK_SECTION_SIZE / 4; x++) {
-                                final int index = x + z * 4 + y * 16;
-                                final int biomeId = convertedBiomePalette[biomeIndices[index]];
-                                section.biomePalette().set(x, y, z, biomeId);
-                            }
-                        }
+                    final int bitsPerEntry = MathUtils.bitsToRepresent(convertedBiomePalette.length - 1);
+                    if (packedIndices.length == Palettes.arrayLength(4, bitsPerEntry)) {
+                        // Pre-26.4 sections store one biome per 4x4x4 cell
+                        final int[] cellIndices = new int[64];
+                        Palettes.unpack(cellIndices, packedIndices, bitsPerEntry);
+                        section.biomePalette().setAll((x, y, z) ->
+                            convertedBiomePalette[cellIndices[(y >> 2) << 4 | (z >> 2) << 2 | x >> 2]]);
+                    } else {
+                        section.biomePalette().load(convertedBiomePalette, packedIndices);
                     }
                 }
             }

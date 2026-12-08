@@ -14,6 +14,7 @@ import java.util.Objects;
 public class DripstonePlacementRule extends WaterloggedPlacementRule {
     private static final String PROP_VERTICAL_DIRECTION = "vertical_direction"; // Tip, frustum, middle(0 or more), base
     private static final String PROP_THICKNESS = "thickness";
+    private static final String PROP_ATTACHED = "attached";
 
     public DripstonePlacementRule(@NotNull Block block) {
         super(block);
@@ -27,12 +28,19 @@ public class DripstonePlacementRule extends WaterloggedPlacementRule {
             case BOTTOM -> "down";
             default -> Objects.requireNonNullElse(placementState.cursorPosition(), Vec.ZERO).y() < 0.5 ? "up" : "down";
         };
-        var thickness = getThickness(placementState.instance(), placementState.placePosition(), direction.equals("up"));
-        return block.withProperties(Map.of(
+        var instance = placementState.instance();
+        var placePosition = placementState.placePosition();
+        boolean up = direction.equals("up");
+        var placed = block.withProperties(Map.of(
                 PROP_VERTICAL_DIRECTION, direction,
-                PROP_THICKNESS, thickness,
+                PROP_THICKNESS, getThickness(instance, placePosition, up),
                 "waterlogged", waterlogged(placementState)
         ));
+        if (block.getProperty(PROP_ATTACHED) == null) return placed;
+
+        // Icicles mark the start of a run, i.e. the end placed against something other than an icicle.
+        var behind = instance.getBlock(placePosition.add(0, up ? -1 : 1, 0), Block.Getter.Condition.TYPE);
+        return placed.withProperty(PROP_ATTACHED, String.valueOf(behind.id() != block.id()));
     }
 
     @Override
@@ -46,24 +54,24 @@ public class DripstonePlacementRule extends WaterloggedPlacementRule {
         var abovePosition = blockPosition.add(0, direction ? 1 : -1, 0);
         var aboveBlock = instance.getBlock(abovePosition, Block.Getter.Condition.TYPE);
 
-        // If there is no dripstone above, it is always a tip
-        if (aboveBlock.id() != Block.POINTED_DRIPSTONE.id())
+        // If there is no speleothem of this type above, it is always a tip
+        if (aboveBlock.id() != block.id())
             return "tip";
-        // If there is an opposite facing dripstone above, it is always a merged tip
+        // If there is an opposite facing one above, it is always a merged tip
         if ((direction ? "down" : "up").equals(aboveBlock.getProperty(PROP_VERTICAL_DIRECTION)))
             return "tip_merge";
 
-        // If the dripstone above this is a tip, it is a frustum
+        // If the one above this is a tip, it is a frustum
         var aboveThickness = aboveBlock.getProperty(PROP_THICKNESS);
         if ("tip".equals(aboveThickness) || "tip_merge".equals(aboveThickness))
             return "frustum";
 
-        // At this pos we know that there is a dripstone above, and that the dripstone is facing the same direction.
+        // At this pos we know that there is one above, and that it is facing the same direction.
         var belowPosition = blockPosition.add(0, direction ? -1 : 1, 0);
         var belowBlock = instance.getBlock(belowPosition, Block.Getter.Condition.TYPE);
 
-        // If there is no dripstone below, it is always a base
-        if (belowBlock.id() != Block.POINTED_DRIPSTONE.id())
+        // If there is none below, it is always a base
+        if (belowBlock.id() != block.id())
             return "base";
 
         // Otherwise it is a middle

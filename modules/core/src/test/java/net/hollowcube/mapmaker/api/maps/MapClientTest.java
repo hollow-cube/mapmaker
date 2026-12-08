@@ -2,13 +2,13 @@ package net.hollowcube.mapmaker.api.maps;
 
 import com.sun.net.httpserver.HttpServer;
 import io.opentelemetry.api.OpenTelemetry;
+import net.hollowcube.common.util.ProtocolVersions;
 import net.hollowcube.ipc.map.*;
 import net.hollowcube.ipc.util.IpcException;
 import net.hollowcube.mapmaker.api.ApiClient;
 import net.hollowcube.mapmaker.api.HttpClientWrapper;
 import net.hollowcube.mapmaker.map.MapSettings;
 import net.hollowcube.mapmaker.map.MapTags;
-import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -91,9 +91,9 @@ class MapClientTest {
     @Test
     void creationPassesTheProtocolVersionAndReturnsTheTypedResult() {
         var result = assertInstanceOf(CreateMapResult.Success.class,
-            client.create(map.owner().toString(), MapSize.LARGE));
+            client.create(map.owner().toString(), MapSize.LARGE, ProtocolVersions.V26_4));
         assertEquals(map, result.map());
-        assertArrayEquals(new Object[]{map.owner(), MapSize.LARGE, MinecraftServer.PROTOCOL_VERSION},
+        assertArrayEquals(new Object[]{map.owner(), MapSize.LARGE, ProtocolVersions.V26_4},
             invocation.get());
     }
 

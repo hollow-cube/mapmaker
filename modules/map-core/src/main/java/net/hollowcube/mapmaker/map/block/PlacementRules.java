@@ -90,6 +90,7 @@ public final class PlacementRules {
         register(Block.MUDDY_MANGROVE_ROOTS, AxisPlacementRule::new);
         register(Block.HAY_BLOCK, AxisPlacementRule::new);
         register(Block.PURPUR_PILLAR, AxisPlacementRule::new);
+        register(Block.CALCITE_PILLAR, AxisPlacementRule::new);
         register(Block.QUARTZ_PILLAR, AxisPlacementRule::new);
         register(Block.DEEPSLATE, AxisPlacementRule::new);
         register(Block.INFESTED_DEEPSLATE, AxisPlacementRule::new);
@@ -136,6 +137,7 @@ public final class PlacementRules {
         register(Block.MEDIUM_AMETHYST_BUD, b -> new ClickFacingPlacementRule(b, true, false));
         register(Block.LARGE_AMETHYST_BUD, b -> new ClickFacingPlacementRule(b, true, false));
         register(Block.AMETHYST_CLUSTER, b -> new ClickFacingPlacementRule(b, true, false));
+        register(Block.ICE_CRYSTAL, b -> new ClickFacingPlacementRule(b, true, false));
 
         register(BlockTags.CANDLES, b -> new BlockStackingPlacementRule(b, BlockStackingPlacementRule.CANDLE_PROPERTY));
         register(Block.SEA_PICKLE, b -> new BlockStackingPlacementRule(b, BlockStackingPlacementRule.SEA_PICKLE_PROPERTY));
@@ -209,6 +211,8 @@ public final class PlacementRules {
         register(Block.BELL, BellPlacementRule::new);
         register(Block.GRINDSTONE, GrindstonePlacementRule::new);
         register(Block.POINTED_DRIPSTONE, DripstonePlacementRule::new);
+        register(Block.ICICLE, DripstonePlacementRule::new);
+        register(Block.SULFUR_SPIKE, DripstonePlacementRule::new);
         register(Block.SNOW, SnowPlacementRule::new);
         register(Block.SCAFFOLDING, ScaffoldingPlacementRule::new);
         register(Block.JIGSAW, JigsawPlacementRule::new);

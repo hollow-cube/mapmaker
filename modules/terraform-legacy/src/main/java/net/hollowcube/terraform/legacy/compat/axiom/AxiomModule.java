@@ -186,7 +186,7 @@ public class AxiomModule implements TerraformModule {
             int x = quartX << 2, y = quartY << 2, z = quartZ << 2;
             var chunk = instance.getChunk(x >> 4, z >> 4);
             if (chunk == null || y < chunk.getMinSection() * 16 || y >= chunk.getMaxSection() * 16) return;
-            if (TerraformBiomeChunk.setBiome(chunk, x, y, z, RegistryKey.of(key))) changed.add(chunk);
+            if (TerraformBiomeChunk.setBiomeCell(chunk, x, y, z, RegistryKey.of(key))) changed.add(chunk);
         });
         TerraformBiomeChunk.sendBiomeUpdates(biomes, new ArrayList<>(changed));
 

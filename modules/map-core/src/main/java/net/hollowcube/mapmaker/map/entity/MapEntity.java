@@ -323,8 +323,8 @@ public class MapEntity<M extends EntityMeta> extends Entity implements Terraform
         reportedOnGround = flushedOnGround;
         var delta = absoluteFlush ? null : relativeSteps();
         if (delta == null) {
-            sendPacketToViewers(new EntityPositionSyncPacket(getEntityId(), new PositionPath.Stepped(pendingSteps),
-                position.yaw(), position.pitch(), reportedOnGround));
+            sendPacketToViewers(new EntityPositionSyncPacket(getEntityId(), new PositionPath.Stepped(pendingSteps, false),
+                position.yaw(), position.pitch(), getHeadRotation(), reportedOnGround));
         } else if (position.sameView(flushedPosition)) {
             sendPacketToViewers(new EntityPositionPacket(getEntityId(), delta, reportedOnGround));
         } else {
@@ -347,7 +347,7 @@ public class MapEntity<M extends EntityMeta> extends Entity implements Terraform
             steps.add(new VecDelta.Step(step.tickOffset(), (short) dx, (short) dy, (short) dz));
             previous = step.position();
         }
-        return new VecDelta.Stepped(steps);
+        return new VecDelta.Stepped(steps, false);
     }
 
     @Override
