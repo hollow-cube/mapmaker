@@ -5,7 +5,10 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.UUID;
 import net.hollowcube.sqlgen.runtime.ConnectionSource;
+import net.hollowcube.sqlgen.runtime.Jdbc;
 import net.hollowcube.sqlgen.runtime.Sneaky;
 
 /**
@@ -17,6 +20,13 @@ final class SessionsQueriesImpl implements SessionsQueries {
         -- name: sessions.countPlayerSessions
         select count(*) as count
         from player_sessions""";
+
+    private static final String TOUCH_PLAYER_SESSIONS = """
+        -- name: sessions.touchPlayerSessions
+        update player_sessions
+        set last_seen = now()
+        where server_id = ?
+          and player_id = any (?::uuid[])""";
 
     private final ConnectionSource source;
 
@@ -33,6 +43,22 @@ final class SessionsQueriesImpl implements SessionsQueries {
                     if (!rs.next()) throw new SQLException("countPlayerSessions returned no row");
                     return rs.getLong(1);
                 }
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Override
+    public long touchPlayerSessions(String serverId, List<UUID> players) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(TOUCH_PLAYER_SESSIONS)) {
+                ps.setString(1, serverId);
+                Jdbc.setList(ps, 2, "uuid", players);
+                return ps.executeLargeUpdate();
             } finally {
                 source.release(conn);
             }

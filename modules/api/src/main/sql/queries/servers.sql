@@ -13,3 +13,12 @@ select id, cluster_ip, protocol_version
 from server_states
 where id = $id
   and cluster_ip != '';
+
+-- name: upsertHeartbeat :exec
+insert into servers (id, status, protocol_version, last_tick_age_ms, heartbeat_at)
+values ($id, $status::server_status, $protocolVersion, $lastTickAgeMs, now())
+on conflict (id) do update
+    set status           = excluded.status,
+        protocol_version = excluded.protocol_version,
+        last_tick_age_ms = excluded.last_tick_age_ms,
+        heartbeat_at     = excluded.heartbeat_at;

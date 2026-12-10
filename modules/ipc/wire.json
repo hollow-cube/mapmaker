@@ -3230,6 +3230,42 @@
         }
       ]
     },
+    "net.hollowcube.ipc.session.Heartbeat": {
+      "kind": "record",
+      "used": [
+        "message"
+      ],
+      "fields": [
+        {
+          "name": "server",
+          "type": "String"
+        },
+        {
+          "name": "status",
+          "type": "net.hollowcube.ipc.session.ServerStatus"
+        },
+        {
+          "name": "protocolVersion",
+          "type": "int"
+        },
+        {
+          "name": "players",
+          "type": "List\u003cUUID\u003e"
+        },
+        {
+          "name": "lastTickAgeMs",
+          "type": "long"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.session.ServerStatus": {
+      "kind": "enum",
+      "constants": [
+        "STARTING",
+        "READY",
+        "DRAINING"
+      ]
+    },
     "net.hollowcube.ipc.session.Transfer": {
       "kind": "record",
       "used": [
@@ -3283,6 +3319,7 @@
   "payloads": {
     "chat.message": "net.hollowcube.ipc.chat.ChatMessage",
     "mapmaker:transfer": "net.hollowcube.ipc.session.Transfer",
-    "notification.\u003e": "net.hollowcube.ipc.notification.NotificationUpdate"
+    "notification.\u003e": "net.hollowcube.ipc.notification.NotificationUpdate",
+    "server.heartbeat": "net.hollowcube.ipc.session.Heartbeat"
   }
 }

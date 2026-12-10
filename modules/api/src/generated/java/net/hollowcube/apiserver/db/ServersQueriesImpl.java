@@ -6,6 +6,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import net.hollowcube.sqlgen.runtime.ConnectionSource;
+import net.hollowcube.sqlgen.runtime.Jdbc;
 import net.hollowcube.sqlgen.runtime.Sneaky;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,6 +30,16 @@ final class ServersQueriesImpl implements ServersQueries {
         from server_states
         where id = ?
           and cluster_ip != ''""";
+
+    private static final String UPSERT_HEARTBEAT = """
+        -- name: servers.upsertHeartbeat
+        insert into servers (id, status, protocol_version, last_tick_age_ms, heartbeat_at)
+        values (?, ?::server_status, ?, ?, now())
+        on conflict (id) do update
+            set status           = excluded.status,
+                protocol_version = excluded.protocol_version,
+                last_tick_age_ms = excluded.last_tick_age_ms,
+                heartbeat_at     = excluded.heartbeat_at""";
 
     private final ConnectionSource source;
 
@@ -65,6 +76,25 @@ final class ServersQueriesImpl implements ServersQueries {
                 try (ResultSet rs = ps.executeQuery()) {
                     return rs.next() ? new ServersQueries.FindServerRow(rs.getString(1), rs.getString(2), rs.getInt(3)) : null;
                 }
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Override
+    public long upsertHeartbeat(String id, ServerStatus status, int protocolVersion,
+            long lastTickAgeMs) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(UPSERT_HEARTBEAT)) {
+                ps.setString(1, id);
+                Jdbc.setInferred(ps, 2, status.pgLabel());
+                ps.setInt(3, protocolVersion);
+                ps.setLong(4, lastTickAgeMs);
+                return ps.executeLargeUpdate();
             } finally {
                 source.release(conn);
             }

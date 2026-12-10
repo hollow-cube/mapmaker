@@ -20,6 +20,8 @@ public interface ServersQueries {
     @Nullable
     FindServerRow findServer(String id);
 
+    long upsertHeartbeat(String id, ServerStatus status, int protocolVersion, long lastTickAgeMs);
+
     /**
      * A row of `findHub`.
      */
@@ -46,6 +48,12 @@ public interface ServersQueries {
         @Override
         public FindServerRow findServer(String id) {
             throw new UnsupportedOperationException("ServersQueries.findServer is not stubbed on this fake");
+        }
+
+        @Override
+        public long upsertHeartbeat(String id, ServerStatus status, int protocolVersion,
+                long lastTickAgeMs) {
+            throw new UnsupportedOperationException("ServersQueries.upsertHeartbeat is not stubbed on this fake");
         }
     }
 }

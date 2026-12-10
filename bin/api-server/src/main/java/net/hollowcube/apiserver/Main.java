@@ -15,6 +15,7 @@ import net.hollowcube.apiserver.player.PlayerServiceImpl;
 import net.hollowcube.apiserver.player.SocialServiceImpl;
 import net.hollowcube.apiserver.replay.ReplayServiceImpl;
 import net.hollowcube.apiserver.s3.HttpS3Client;
+import net.hollowcube.apiserver.session.HeartbeatConsumer;
 import net.hollowcube.apiserver.session.SessionServiceImpl;
 import net.hollowcube.ipc.Wire;
 import net.hollowcube.ipc.anticheat.AnticheatServer;
@@ -163,6 +164,7 @@ public final class Main {
         );
 
         var mapWal = MapWalConsumer.start(nats, db);
+        var heartbeats = HeartbeatConsumer.start(nats, db);
 
         var port = Integer.parseInt(secrets.get("http.port", "PORT", "9124"));
         var server = HttpServer.create(new InetSocketAddress(port), 0);
@@ -226,6 +228,7 @@ public final class Main {
                     }
                     server.stop(SHUTDOWN_SECONDS);
                     mapWal.close();
+                    heartbeats.close();
                     redis.close();
                     nats.close();
                     PostHog.shutdown();

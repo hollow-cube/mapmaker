@@ -1,6 +1,7 @@
 package net.hollowcube.mapmaker.map.runtime;
 
 import com.google.gson.JsonObject;
+import io.nats.client.Connection;
 import io.nats.client.Nats;
 import io.nats.client.Options;
 import io.opentelemetry.api.OpenTelemetry;
@@ -35,6 +36,7 @@ import net.hollowcube.ipc.notification.NotificationClient;
 import net.hollowcube.ipc.player.PlayerClient;
 import net.hollowcube.ipc.player.SocialClient;
 import net.hollowcube.ipc.replay.ReplayClient;
+import net.hollowcube.ipc.session.ServerStatus;
 import net.hollowcube.ipc.session.SessionClient;
 import net.hollowcube.ipc.util.FailureGroups;
 import net.hollowcube.mapmaker.CoreFeatureFlags;
@@ -260,8 +262,9 @@ public abstract class AbstractMapServer implements MapServer {
 
         bridge = createBridge();
 
+        Connection nc;
         try {
-            var nc = Nats.connect(Options.builder()
+            nc = Nats.connect(Options.builder()
                 .servers(config.get(NatsConfig.class).servers().split(","))
                 .executor(Executors.newVirtualThreadPerTaskExecutor())
                 .build());
@@ -312,6 +315,8 @@ public abstract class AbstractMapServer implements MapServer {
             var commandLogReporter = new CommandLogReporter(api.chat, () -> remoteCommands);
             MinecraftServer.getGlobalEventHandler()
                 .addListener(CommandExecutedEvent.class, commandLogReporter::onCommandExecuted);
+
+            new HeartbeatSender(nc, ServerRuntime.getRuntime().hostname(), this::heartbeatStatus).start();
         }
 
         ChatAnnouncer.setupAnnouncements(config, sessionManager(), shutdowner);
@@ -505,6 +510,11 @@ public abstract class AbstractMapServer implements MapServer {
                 return FutureUtil.getUnchecked(future);
             })
         );
+    }
+
+    private ServerStatus heartbeatStatus() {
+        if (shutdowner.isShuttingDown()) return ServerStatus.DRAINING;
+        return isReady ? ServerStatus.READY : ServerStatus.STARTING;
     }
 
     public @NotNull Shutdowner shutdowner() {
