@@ -51,6 +51,11 @@ public final class Hats {
             .rarity(Rarity.COMMON)
             .tags(CosmeticTag.LIMITED_TIME)
             .build();
+    public static Cosmetic NUTCRACKER_MASK = builder("nutcracker_mask")
+            .hidden()
+            .rarity(Rarity.RARE)
+            .tags(CosmeticTag.LIMITED_TIME)
+            .build();
 
     public static @NotNull Cosmetic.Builder builder(@NotNull String id) {
         return new Cosmetic.Builder(CosmeticType.HAT, id)
