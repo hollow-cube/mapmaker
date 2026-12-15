@@ -29,7 +29,7 @@ import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
 public class CosmeticPanel extends Panel {
 
     public static final Set<CosmeticType> DISABLED_TABS = Set.of(
-        CosmeticType.BACKWEAR, CosmeticType.PET, CosmeticType.EMOTE
+        CosmeticType.PET, CosmeticType.EMOTE
     );
     private static final Map<CosmeticType, String> TAB_SPRITES = Map.of(
         CosmeticType.HAT, "icon2/1_1/top_hat",

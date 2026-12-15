@@ -29,7 +29,7 @@ public class Cosmetic {
     static {
         try {
             Class.forName(Hats.class.getName());
-            // Backwear
+            Class.forName(Backwear.class.getName());
             Class.forName(Accessories.class.getName());
             // Pets
             // Emotes

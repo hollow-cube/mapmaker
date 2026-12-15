@@ -2,6 +2,13 @@ package net.hollowcube.common.math;
 
 public final class MathUtil {
 
+    public static float wrapDegrees(float degrees) {
+        float wrapped = degrees % 360f;
+        if (wrapped >= 180f) wrapped -= 360f;
+        if (wrapped < -180f) wrapped += 360f;
+        return wrapped;
+    }
+
     public static float invsqrt(float r) {
         return 1.0F / (float) java.lang.Math.sqrt((double) r);
     }

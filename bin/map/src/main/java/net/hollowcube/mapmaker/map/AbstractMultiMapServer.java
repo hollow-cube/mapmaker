@@ -197,7 +197,9 @@ public abstract class AbstractMultiMapServer extends AbstractMapServer {
 
             var runtime = ServerRuntime.getRuntime();
             var instanceId = runtime.isDevelopment() ? "devserver" : runtime.hostname();
-            var presence = new Presence(Presence.TYPE_MAPMAKER_MAP, joinInfo.state(), instanceId, joinInfo.mapId());
+            var presence = MapData.SPAWN_MAP_ID.equals(joinInfo.mapId())
+                ? new Presence(Presence.TYPE_MAPMAKER_HUB, "__hub_unused__", instanceId, "hub")
+                : new Presence(Presence.TYPE_MAPMAKER_MAP, joinInfo.state(), instanceId, joinInfo.mapId());
             transferPlayerSession(player, presence);
             logger.info("transfered session {}", joinInfo);
 

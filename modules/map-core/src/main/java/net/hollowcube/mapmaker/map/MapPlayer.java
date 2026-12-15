@@ -2,6 +2,7 @@ package net.hollowcube.mapmaker.map;
 
 import it.unimi.dsi.fastutil.ints.Int2IntArrayMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMap;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.LongPriorityQueue;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
@@ -16,6 +17,8 @@ import net.hollowcube.mapmaker.map.block.BlockTags;
 import net.hollowcube.mapmaker.map.block.CollidableBlock;
 import net.hollowcube.mapmaker.map.block.Trigger;
 import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.entity.BackpackRenderer;
+import net.hollowcube.mapmaker.map.entity.ClientBody;
 import net.hollowcube.mapmaker.map.entity.OwnedEntity;
 import net.hollowcube.mapmaker.map.entity.marker.MarkerEntity;
 import net.hollowcube.mapmaker.map.event.PlayerJumpEvent;
@@ -148,6 +151,9 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
 
     private int riptideTicks = 0;
 
+    private final ClientBody clientBody = new ClientBody(this);
+    private final BackpackRenderer backpack = new BackpackRenderer(this, clientBody);
+
     private double fallDistance = 0;
     private boolean extraParticlesOnLanding = false;
     private @Nullable Point impulsePosition = null;
@@ -203,6 +209,9 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
 
             case SetTimePacket timePacket -> super.sendPacket(rewriteTimePacket(timePacket));
 
+            case SetPassengersPacket(int vehicle, var _) when vehicle == getEntityId() ->
+                super.sendPacket(backpack.selfPassengersPacket());
+
             default -> super.sendPacket(packet);
         }
     }
@@ -231,8 +240,10 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         super.sendPacketToViewers(packet);
 
         if (packet instanceof SwingAnimationPacket(int entityId, PlayerHand hand, SwingAnimation animation)
-            && entityId == getEntityId())
+            && entityId == getEntityId()) {
+            clientBody.onSwing();
             EventDispatcher.call(new PlayerSwingEvent(this, hand, animation));
+        }
     }
 
     @Override
@@ -244,7 +255,31 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         fallTick();
         weatherTick();
         jumpTick();
+        clientBody.tick();
+        backpack.tick();
         AxiomPlayer.sendIgnoredEntitiesIfDirty(this);
+    }
+
+    @Override
+    public void spawn() {
+        super.spawn();
+        clientBody.resetSelf();
+        backpack.invalidateSelf();
+    }
+
+    @Override
+    public void respawn() {
+        super.respawn();
+        clientBody.resetSelf();
+        backpack.invalidateSelf();
+    }
+
+    @Override
+    public void setSkin(@Nullable PlayerSkin skin) {
+        super.setSkin(skin);
+        // Sends the client a respawn without going through spawn()
+        clientBody.resetSelf();
+        backpack.invalidateSelf();
     }
 
     @Override
@@ -268,6 +303,8 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         return super.teleport(position, velocity, chunks, flags, shouldConfirm)
             .thenRun(() -> {
                 pendingTeleports.decrementAndGet();
+                clientBody.onTeleport();
+                backpack.onTeleport();
                 // Fluid state is otherwise only refreshed by the next tick or move, so a reset that teleports the
                 // player out of water or lava would see them still in it on the next tick and reset them again.
                 updateBlockTouchState();
@@ -465,10 +502,14 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
 
         // Forward the original or new packet depending if we are invisible to them
         for (var viewer : getViewers()) {
-            boolean invisible = visibilityByEntity.get(viewer.getEntityId()) != PlayerVisibility.VISIBLE.ordinal();
+            boolean invisible = !isVisibleTo(viewer);
             viewer.sendPacket(invisible ? invisPacket : packet);
         }
         return true;
+    }
+
+    private boolean isVisibleTo(Player viewer) {
+        return visibilityByEntity.get(viewer.getEntityId()) == PlayerVisibility.VISIBLE.ordinal();
     }
 
     private void updateVisibility(@NotNull Player other) {
@@ -496,6 +537,8 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         }
 
         visibilityByEntity.put(other.getEntityId(), current.ordinal());
+        if (backpack.isActive())
+            other.sendPacket(backpack.viewerVisibilityPacket(current == PlayerVisibility.VISIBLE));
     }
 
     private void sendMetaInvisUpdate(@NotNull Player player, boolean invisible) {
@@ -1083,7 +1126,7 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
     private void createNameTagEntity(Player player) {
         var playerData = localPlayer(this);
         var displayName = playerData.info().displayName().render(NamedTextColor.WHITE);
-        player.sendPackets(List.of(
+        var packets = new ArrayList<SendablePacket>(List.of(
             new BundlePacket(),
             new SpawnEntityPacket(nameTagEntityId, nameTagEntityUuid, EntityType.ARMOR_STAND,
                 getPosition(), 0, 0, Vec.ZERO),
@@ -1100,15 +1143,57 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
                 MetadataDef.Interaction.WIDTH.index(), Metadata.Float(0f),
                 MetadataDef.Interaction.HEIGHT.index(), Metadata.Float(0f)
             )),
-            new SetPassengersPacket(getEntityId(), List.of(nameTagOffsetEntityId)),
-            new SetPassengersPacket(nameTagOffsetEntityId, List.of(nameTagEntityId)),
-            new BundlePacket()
+            new SetPassengersPacket(nameTagOffsetEntityId, List.of(nameTagEntityId))
         ));
-        AxiomPlayer.get(player).updateIgnoredEntities(ignored -> ignored.add(nameTagOffsetEntityUuid));
+        clientBody.addViewer(player);
+        packets.addAll(backpack.viewerSpawnPackets(player, isVisibleTo(player)));
+        packets.add(getPassengersPacket());
+        packets.add(new BundlePacket());
+        player.sendPackets(packets);
+        AxiomPlayer.get(player).updateIgnoredEntities(ignored -> {
+            ignored.add(nameTagOffsetEntityUuid);
+            if (backpack.isActive()) ignored.add(backpack.viewerDisplayUuid());
+        });
     }
 
     private void destroyNameTagEntity(Player player) {
-        player.sendPacket(new DestroyEntitiesPacket(nameTagEntityId));
+        clientBody.removeViewer(player);
+        backpack.removeViewer(player);
+        player.sendPacket(new DestroyEntitiesPacket(List.of(
+            nameTagEntityId, nameTagOffsetEntityId, backpack.viewerDisplayId())));
+        AxiomPlayer.get(player).updateIgnoredEntities(ignored -> {
+            ignored.remove(nameTagOffsetEntityUuid);
+            ignored.remove(backpack.viewerDisplayUuid());
+        });
+    }
+
+    @Override
+    protected @NotNull SetPassengersPacket getPassengersPacket() {
+        var passengers = new IntArrayList();
+        for (var passenger : getPassengers()) passengers.add(passenger.getEntityId());
+        passengers.add(nameTagOffsetEntityId);
+        if (backpack.isActive()) passengers.add(backpack.viewerDisplayId());
+        return new SetPassengersPacket(getEntityId(), passengers);
+    }
+
+    public void setBackpackModel(@Nullable ItemStack model) {
+        if (!backpack.setModel(model)) return;
+
+        AxiomPlayer.get(this).updateIgnoredEntities(ignored -> ignored.addAll(backpack.selfUuids()));
+        for (var viewer : getViewers()) {
+            var packets = new ArrayList<SendablePacket>(List.of(
+                new BundlePacket(),
+                new DestroyEntitiesPacket(backpack.viewerDisplayId())
+            ));
+            packets.addAll(backpack.viewerSpawnPackets(viewer, isVisibleTo(viewer)));
+            packets.add(getPassengersPacket());
+            packets.add(new BundlePacket());
+            viewer.sendPackets(packets);
+            AxiomPlayer.get(viewer).updateIgnoredEntities(ignored -> {
+                if (backpack.isActive()) ignored.add(backpack.viewerDisplayUuid());
+                else ignored.remove(backpack.viewerDisplayUuid());
+            });
+        }
     }
 
     private void updateNameTagForPose(@NotNull EntityPose pose) {
@@ -1120,11 +1205,14 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
 
     @Override
     public void onCosmeticChange(@NotNull CosmeticType type, @Nullable Cosmetic cosmetic) {
-        if (type != CosmeticType.HAT) return;
-
-        sendPacketToViewers(new EntityMetaDataPacket(nameTagOffsetEntityId, Map.of(
-            MetadataDef.Interaction.HEIGHT.index(), Metadata.Float(cosmetic != null ? 0.2f : 0f)
-        )));
+        switch (type) {
+            case BACKWEAR -> setBackpackModel(cosmetic == null ? null : cosmetic.impl().iconItem());
+            case HAT -> sendPacketToViewers(new EntityMetaDataPacket(nameTagOffsetEntityId, Map.of(
+                MetadataDef.Interaction.HEIGHT.index(), Metadata.Float(cosmetic != null ? 0.2f : 0f)
+            )));
+            default -> {
+            }
+        }
     }
 
     //endregion

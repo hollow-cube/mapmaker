@@ -1,10 +1,12 @@
 package net.hollowcube.common.extensions;
 
+import net.hollowcube.common.util.BlockUtil;
 import net.hollowcube.common.util.FluidUtil;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.entity.EntityPose;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.attribute.Attribute;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.player.GameProfile;
 import net.minestom.server.network.player.PlayerConnection;
 import org.jetbrains.annotations.NotNull;
@@ -12,8 +14,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Objects;
 
 // Extension of Player that handles certain things minestom doesnt.
-// TODO handle setting of swimming
 public class ExtendedPlayer extends Player {
+    private static final BoundingBox EYE_BOX = new BoundingBox(0.01, 0.01, 0.01);
 
     private boolean isInWater = false;
     private boolean isInLava = false;
@@ -46,6 +48,7 @@ public class ExtendedPlayer extends Player {
         var result = FluidUtil.scan(instance, getBoundingBox(), getPosition());
         isInWater = result.inWater();
         isInLava = result.inLava();
+        updateSwimming(instance);
 
         var meta = this.getPlayerMeta();
         var ticks = meta.getTickFrozen();
@@ -56,6 +59,23 @@ public class ExtendedPlayer extends Player {
         } else if (ticks > 0) {
             meta.setTickFrozen(Math.max(ticks - 2, 0));
         }
+    }
+
+    /// `Player#updateSwimming`. The client decides this for itself, but the server's pose (and so what viewers see)
+    /// follows the flag.
+    private void updateSwimming(@NotNull Block.Getter instance) {
+        var meta = getEntityMeta();
+        boolean swimming;
+        if (isFlying() || getVehicle() != null || !isSprinting()) {
+            swimming = false;
+        } else if (meta.isSwimming()) {
+            swimming = isInWater;
+        } else {
+            var feet = instance.getBlock(getPosition(), Block.Getter.Condition.TYPE);
+            swimming = (feet.id() == Block.WATER.id() || BlockUtil.isWaterlogged(feet))
+                && FluidUtil.scan(instance, EYE_BOX, getPosition().add(0, getEyeHeight(), 0)).inWater();
+        }
+        if (swimming != meta.isSwimming()) meta.setSwimming(swimming);
     }
 
     //endregion

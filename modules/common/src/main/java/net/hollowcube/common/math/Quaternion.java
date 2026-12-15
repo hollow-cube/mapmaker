@@ -170,6 +170,14 @@ public final class Quaternion {
         return x == q.x && y == q.y && z == q.z && w == q.w;
     }
 
+    /// @return `v` rotated by this (unit) quaternion, leaving this unchanged
+    public Vec rotate(Point v) {
+        // v + 2w(q×v) + 2q×(q×v)
+        double cx = y * v.z() - z * v.y(), cy = z * v.x() - x * v.z(), cz = x * v.y() - y * v.x();
+        double ccx = y * cz - z * cy, ccy = z * cx - x * cz, ccz = x * cy - y * cx;
+        return new Vec(v.x() + 2 * (w * cx + ccx), v.y() + 2 * (w * cy + ccy), v.z() + 2 * (w * cz + ccz));
+    }
+
     public float[] into() {
         return new float[]{(float) x, (float) y, (float) z, (float) w};
     }

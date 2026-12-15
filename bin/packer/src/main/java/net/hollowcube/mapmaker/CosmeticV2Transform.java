@@ -23,6 +23,7 @@ public class CosmeticV2Transform {
     private static final Map<String, List<String>> COSMETIC_TYPES = Map.ofEntries(
             Map.entry("hat", List.of("model.json", "model.png", "icon.png")),
             Map.entry("accessory", List.of("model.json", "model.png", "icon.png")),
+            Map.entry("backwear", List.of("model.json", "model.png", "icon.png")),
             Map.entry("particle", List.of("icon.png")),
             Map.entry("victory_effect", List.of("icon.png")),
             Map.entry("emoji", List.of("icon.png"))
