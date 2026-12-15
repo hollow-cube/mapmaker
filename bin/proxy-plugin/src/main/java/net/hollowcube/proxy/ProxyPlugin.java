@@ -87,10 +87,11 @@ public class ProxyPlugin {
         ProtocolVersion.MINECRAFT_1_21_11,
         ProtocolVersion.MINECRAFT_26_1,
         ProtocolVersion.MINECRAFT_26_2,
-        ProtocolVersion.MINECRAFT_26_3
+        ProtocolVersion.MINECRAFT_26_3,
+        ProtocolVersion.MINECRAFT_26_4
     );
     private static final ProtocolVersion RECOMMEND_VERSION = ProtocolVersion.MINECRAFT_26_3;
-    private static final String PROTOCOL_VERSION_STRING = "1.21.7-26.3";
+    private static final String PROTOCOL_VERSION_STRING = "1.21.7-26.4";
     private static final Component NO_HUB_MESSAGE = Component.text("No hub is available right now, please try again in a moment.");
     private static final int MAX_HUB_REROUTES = 5;
     // Lands in every capture trace header and store row, so a trace can be tied back to the build
@@ -371,7 +372,8 @@ public class ProxyPlugin {
                     player.getUsername(),
                     player.getRemoteAddress().getAddress().getHostAddress(),
                     new SessionCreateRequest.Skin(skinTexture, skinSignature),
-                    player.getRawVirtualHost().orElse(null),
+                    // drop query params (`?_o=...&_id=...`) for now.
+                    player.getRawVirtualHost().map(host -> host.split("\\?", 2)[0]).orElse(null),
                     protocolVersion.getProtocol(), protocolVersion.getMostRecentSupportedVersion()
                 )
             );
