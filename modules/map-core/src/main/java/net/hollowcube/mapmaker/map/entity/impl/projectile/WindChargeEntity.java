@@ -112,7 +112,7 @@ public class WindChargeEntity extends AbstractProjectileEntity {
 
                 float kbMult = player.isFlying() ? 0 : knockbackMultiplier;
                 float $$16 = kbMult != 0.0f ? getSeenPercent(hitPos, player) : 0.0f;
-                double $$17 = (1.0 - distance) * (double) $$16 * (double) kbMult;
+                double $$17 = (1.0 - distance / diameter) * (double) $$16 * (double) kbMult;
 
                 double $$20 = useLegacyWindChargeLogic ? 1 : $$17 * (1.0 - player.getAttributeValue(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE));
                 motion = new Vec($$10 * $$20, $$11 * $$20, $$12 * $$20);

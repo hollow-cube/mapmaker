@@ -11,7 +11,6 @@ public final class MapFeatureFlags {
     public static final FeatureFlag MARKER_TOOL = FeatureFlag.of("map.marker_tool");
 
     // WIP Features
-    public static final FeatureFlag MACE_ITEM = FeatureFlag.of("map.mace_item");
     public static final FeatureFlag REPLAY_RECORDING = FeatureFlag.of("map.replay_recording");
 
     // Internal

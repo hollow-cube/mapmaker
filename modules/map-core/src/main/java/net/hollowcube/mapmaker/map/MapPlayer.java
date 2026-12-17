@@ -62,6 +62,7 @@ import net.minestom.server.network.packet.server.common.PingPacket;
 import net.minestom.server.network.packet.server.play.*;
 import net.minestom.server.network.player.GameProfile;
 import net.minestom.server.network.player.PlayerConnection;
+import net.minestom.server.particle.Particle;
 import net.minestom.server.potion.PotionEffect;
 import net.minestom.server.registry.RegistryKey;
 import net.minestom.server.registry.RegistryTag;
@@ -705,6 +706,10 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         fallDistance = 0;
     }
 
+    public void spawnExtraParticlesOnLanding() {
+        this.extraParticlesOnLanding = true;
+    }
+
     public void trackImpulsePosition(Point position, boolean ignoreFallDamage) {
         this.impulsePosition = position;
         this.ignoreFallDamageFromImpulse = ignoreFallDamage;
@@ -727,14 +732,12 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
             fallDistance -= delta.y();
 
         if (event.isOnGround() && fallDistance > 0) {
-//            var blockFallingOn = getSupportingBlockPosition(event.getNewPosition());
-//            if (!blockFallingOn.isAir())
-//                sendMessage("falling on " + blockFallingOn.name());
             // todo other block types deal different damage
+            if (extraParticlesOnLanding) sendExtraLandingParticles(event.getNewPosition());
 
             applyFallDamage(fallDistance, 1);
             resetFallDistance();
-        } else if (event.isOnGround() && delta.y() > 0) {
+        } else if (delta.y() > 0) {
             resetFallDistance();
         }
 
@@ -746,6 +749,28 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         }
         if (shouldResetImpulse && impulseGraceTicks == 0)
             resetImpulsePosition();
+    }
+
+    private void sendExtraLandingParticles(Pos position) {
+        extraParticlesOnLanding = false;
+        if (instance == null) return;
+
+        var blockPosition = Objects.requireNonNullElseGet(
+            getSupportingBlockPosition(position),
+            () -> position.sub(0, 0.2, 0).asBlockVec()
+        );
+        var blocks = Objects.requireNonNullElse(GhostBlockHolder.forPlayerOptional(this), instance);
+        var block = blocks.getBlock(blockPosition, Block.Getter.Condition.TYPE);
+        if (block.air()) return;
+
+        int count = (int) Math.clamp(50.0 * fallDistance, 0.0, 200.0);
+        sendPacket(new ParticlePacket(
+            Particle.BLOCK.withBlock(block),
+            blockPosition.add(0.5, 1, 0.5),
+            new Vec(0.3, 0.3, 0.3),
+            0.15f,
+            count
+        ));
     }
 
     private void fallTick() {
