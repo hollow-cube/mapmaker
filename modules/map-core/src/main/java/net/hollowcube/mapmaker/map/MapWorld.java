@@ -128,7 +128,7 @@ public sealed interface MapWorld extends TagReadable permits AbstractMapWorld {
     /// it is being added in the phase of the map rework branch where it really just needs
     /// to be done and we can come back to figure out a better mechanism here later.
     @Deprecated
-    default boolean shouldTriggerDripleaf(Player player) {
+    default boolean shouldTriggerTimedBlocks(Player player) {
         return false;
     }
 

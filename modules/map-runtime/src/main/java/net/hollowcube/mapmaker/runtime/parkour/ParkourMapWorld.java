@@ -6,6 +6,7 @@ import net.hollowcube.common.events.PlayerMoveVehicleEvent;
 import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.common.util.OpUtils;
 import net.hollowcube.common.util.ProtocolVersions;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.common.util.dfu.DFU;
 import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.map.MapLeaderboard;
@@ -403,7 +404,7 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
 
     @Override
     @Deprecated
-    public boolean shouldTriggerDripleaf(Player player) {
+    public boolean shouldTriggerTimedBlocks(Player player) {
         return switch (getPlayerState(player)) {
             case ParkourState.Spectating _, ParkourState.Finished _ -> false;
             case ParkourState.Playing2 _, ParkourState.Testing _ -> true;
@@ -463,6 +464,11 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
 
     private void handlePlayerTick(PlayerTickEvent event) {
         final var player = event.getPlayer();
+
+        if (getPlayerState(player) instanceof ParkourState.AnyPlaying) {
+            var timers = PlayerTimers.forPlayerOptional(player);
+            if (timers != null) timers.tick();
+        }
 
         var countdownEnd = player.getTag(EditTimerAction.COUNTDOWN_END);
         if (countdownEnd != -1 && countdownEnd < System.nanoTime() / 1_000_000) {

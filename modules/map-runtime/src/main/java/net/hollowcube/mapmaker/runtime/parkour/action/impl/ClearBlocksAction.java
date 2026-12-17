@@ -1,5 +1,6 @@
 package net.hollowcube.mapmaker.runtime.parkour.action.impl;
 
+import net.hollowcube.mapmaker.map.timer.PlayerTimer;
 import net.hollowcube.mapmaker.panels.Sprite;
 import net.hollowcube.mapmaker.runtime.PlayState;
 import net.hollowcube.mapmaker.runtime.parkour.action.Action;
@@ -37,6 +38,7 @@ public record ClearBlocksAction() implements Action {
         // The holder is reloaded from the play state right after actions are applied, so clearing
         // it directly would immediately be undone. Clear the state and let the reload do the work.
         state.setGhostBlocks(Map.of());
+        state.setTimers(state.timers().without(timer -> timer instanceof PlayerTimer.GhostBlock));
     }
 
     private static TranslatableComponent makeThumbnail(@Nullable ClearBlocksAction action) {

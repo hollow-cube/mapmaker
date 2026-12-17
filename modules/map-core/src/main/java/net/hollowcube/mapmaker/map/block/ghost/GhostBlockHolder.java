@@ -11,15 +11,12 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.packet.server.play.BlockChangePacket;
 import net.minestom.server.tag.Tag;
-import net.minestom.server.timer.Task;
-import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnknownNullability;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * <p>Handles per-player block states. Can be reset at will (eg on reset of a map). One manager exists per
@@ -67,7 +64,6 @@ public class GhostBlockHolder implements Block.Getter, Block.Setter {
     private final Instance instance;
 
     private Long2ObjectMap<Block> blocks = new Long2ObjectArrayMap<>();
-    private Long2ObjectMap<TaskWrapper> tasks = new Long2ObjectArrayMap<>();
 
     private GhostBlockHolder(@NotNull Player player) {
         this.player = player;
@@ -117,12 +113,9 @@ public class GhostBlockHolder implements Block.Getter, Block.Setter {
     }
 
     public void clear() {
-        var oldTasks = this.tasks;
-        this.tasks = new Long2ObjectArrayMap<>();
         var oldBlocks = this.blocks;
         this.blocks = new Long2ObjectArrayMap<>();
 
-        oldTasks.values().forEach(TaskWrapper::cancel);
         for (var entry : oldBlocks.long2ObjectEntrySet()) {
             var blockPosition = PositionUtil.unpackPosition(entry.getLongKey());
             if (!instance.isChunkLoaded(blockPosition)) continue;
@@ -135,7 +128,6 @@ public class GhostBlockHolder implements Block.Getter, Block.Setter {
     public @NotNull Map<Long, Block> save() {
         var map = new HashMap<Long, Block>(blocks.size());
         for (var entry : blocks.long2ObjectEntrySet()) {
-            if (isBlockTransient(entry.getValue())) continue;
             map.put(entry.getLongKey(), entry.getValue());
         }
         return map;
@@ -147,59 +139,6 @@ public class GhostBlockHolder implements Block.Getter, Block.Setter {
             var blockPosition = PositionUtil.unpackPosition(entry.getKey());
             setBlock(blockPosition, entry.getValue());
         }
-    }
-
-    public void submitTask(@NotNull Point blockPosition, @NotNull BlockUpdateTask task, boolean replace) {
-        long blockIndex = PositionUtil.packPosition(blockPosition);
-        var existing = tasks.get(blockIndex);
-        if (existing != null) {
-            if (!replace) return;
-
-            tasks.remove(blockIndex);
-            existing.cancel();
-        }
-
-        var wrapper = new TaskWrapper(blockPosition, task);
-        wrapper.handle = player.scheduler().submitTask(wrapper);
-        tasks.put(blockIndex, wrapper);
-    }
-
-    private static boolean isBlockTransient(@NotNull Block block) {
-        return block.id() == Block.BIG_DRIPLEAF.id();
-    }
-
-    private class TaskWrapper implements Supplier<TaskSchedule> {
-        private final Point blockPosition;
-        private final BlockUpdateTask task;
-        private Task handle;
-
-        private TaskWrapper(@NotNull Point blockPosition, @NotNull BlockUpdateTask task) {
-            this.blockPosition = blockPosition;
-            this.task = task;
-        }
-
-        public void cancel() {
-            var handle = this.handle;
-            this.handle = null;
-            if (handle == null) return;
-            tasks.remove(PositionUtil.packPosition(blockPosition));
-            setBlock(blockPosition, null);
-            handle.cancel();
-        }
-
-        @Override
-        public TaskSchedule get() {
-            var result = task.execute(getBlock(blockPosition, Condition.TYPE));
-            var schedule = result.getKey();
-            if (schedule <= 0) {
-                cancel();
-                return TaskSchedule.stop();
-            }
-
-            setBlock(blockPosition, result.getValue());
-            return TaskSchedule.tick(schedule);
-        }
-
     }
 
 }

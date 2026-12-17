@@ -12,6 +12,7 @@ import net.hollowcube.mapmaker.map.*;
 import net.hollowcube.mapmaker.map.LeaderboardFormatting;
 import net.hollowcube.mapmaker.map.MapSettings;
 import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.map.util.MapCompletionAnimation;
 import net.hollowcube.mapmaker.map.util.MapWorldHelpers;
 import net.hollowcube.mapmaker.runtime.PlayState;
@@ -196,6 +197,7 @@ public sealed interface ParkourState extends PlayerState<ParkourState, ParkourMa
                 )
             );
             GhostBlockHolder.clear(player, true);
+            PlayerTimers.clear(player, true);
             ResetHeightDisplay.clear(player);
         }
 

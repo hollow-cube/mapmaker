@@ -16,6 +16,18 @@ public final class TestMapWorld extends AbstractMapWorld<TestMapWorld.State, Tes
         super(null, map, makeMapInstance(map, 't'), State.class);
     }
 
+    private boolean triggersTimedBlocks = false;
+
+    public void setTriggersTimedBlocks(boolean triggersTimedBlocks) {
+        this.triggersTimedBlocks = triggersTimedBlocks;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public boolean shouldTriggerTimedBlocks(Player player) {
+        return triggersTimedBlocks;
+    }
+
     @Override
     protected State configurePlayer(Player player) {
         return new State.Active();
