@@ -22,7 +22,7 @@ dependencies {
     annotationProcessor(libs.velocity.api)
     compileOnly(libs.velocity.api)
     // The api of the very jar the proxy image ships, so what compiles is what runs.
-    compileOnly(files("proxy/plugins/ViaVersion-5.13.1-SNAPSHOT.jar"))
+    compileOnly(files("proxy/plugins/ViaVersion-5.13.2.jar"))
 
     // The session count on the server list ping and the trace store the shipper puts to are ipc
     // services, so the generated SessionClient and AnticheatClient ride along. They drag in
@@ -113,8 +113,8 @@ tasks.assemble {
 // (https://fill.papermc.io/v3/projects/velocity/versions/<version>/builds/latest); bump the three
 // together. libs.versions.toml's velocity is the api the plugin compiles against, which is this
 // build's version line.
-val velocityBuild = "4.4.1-SNAPSHOT-1"
-val velocitySha256 = "e3dd76c89e8dfa6a12dc5dd3429ea550fbdca3feb05e1dc3e4c4d063dd1a0b86"
+val velocityBuild = "4.4.1-1"
+val velocitySha256 = "b42e65870c967e066c4ec464fcebfa115658facb676e0cce6077116b094e0b78"
 val velocityUrl = "https://fill-data.papermc.io/v1/objects/$velocitySha256/velocity-$velocityBuild.jar"
 
 val velocityJar = layout.buildDirectory.file("proxy/velocity-$velocityBuild.jar")
