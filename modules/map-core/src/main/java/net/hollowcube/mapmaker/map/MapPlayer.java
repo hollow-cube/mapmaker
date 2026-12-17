@@ -17,6 +17,7 @@ import net.hollowcube.mapmaker.map.block.BlockTags;
 import net.hollowcube.mapmaker.map.block.CollidableBlock;
 import net.hollowcube.mapmaker.map.block.Trigger;
 import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.block.vanilla.BrittleIceBlock;
 import net.hollowcube.mapmaker.map.entity.BackpackRenderer;
 import net.hollowcube.mapmaker.map.entity.ClientBody;
 import net.hollowcube.mapmaker.map.entity.OwnedEntity;
@@ -253,6 +254,7 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         physicsTick();
         riptideTick();
         fallTick();
+        stepOnTick();
         weatherTick();
         jumpTick();
         clientBody.tick();
@@ -725,7 +727,7 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
             fallDistance -= delta.y();
 
         if (event.isOnGround() && fallDistance > 0) {
-//            var blockFallingOn = getSupportingBlock(event.getNewPosition());
+//            var blockFallingOn = getSupportingBlockPosition(event.getNewPosition());
 //            if (!blockFallingOn.isAir())
 //                sendMessage("falling on " + blockFallingOn.name());
             // todo other block types deal different damage
@@ -856,7 +858,19 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
         return belowBlock.id() == Block.LADDER.id() && Objects.equals(belowBlock.getProperty("facing"), block.getProperty("facing"));
     }
 
-    private Block getSupportingBlock(Point selfPos) {
+    private void stepOnTick() {
+        if (!isOnGround() || instance == null) return;
+        var blockPosition = getSupportingBlockPosition(getPosition());
+        if (blockPosition == null) return;
+
+        var blocks = Objects.requireNonNullElse(GhostBlockHolder.forPlayerOptional(this), instance);
+        if (blocks.getBlock(blockPosition, Block.Getter.Condition.TYPE).id() != Block.BRITTLE_ICE.id()) return;
+
+        var world = MapWorld.forPlayer(this);
+        if (world != null) BrittleIceBlock.stepOn(world, this, blockPosition.asBlockVec());
+    }
+
+    private @Nullable Point getSupportingBlockPosition(Point selfPos) {
         var bb = getBoundingBox().grow(0, 1e-6, 0);
 
         Point closestPosition = null;
@@ -882,8 +896,7 @@ public abstract class MapPlayer extends CommandHandlingPlayer implements MiscFun
             }
         }
 
-        if (closestPosition == null) return Block.AIR;
-        return blocks.getBlock(closestPosition, Block.Getter.Condition.TYPE);
+        return closestPosition;
     }
 
     //endregion

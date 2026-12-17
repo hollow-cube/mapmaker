@@ -1,6 +1,7 @@
 package net.hollowcube.mapmaker.map.timer;
 
 import net.hollowcube.common.util.dfu.ExtraCodecs;
+import net.hollowcube.mapmaker.map.block.vanilla.BrittleIceBlock;
 import net.hollowcube.mapmaker.map.block.vanilla.DripleafBlock;
 import net.kyori.adventure.key.Key;
 import net.minestom.server.codec.Codec;
@@ -33,6 +34,7 @@ public final class PlayerTimers {
 
     static {
         REGISTRY.register("mapmaker:dripleaf_tilt", DripleafBlock.TiltTimer.CODEC);
+        REGISTRY.register("mapmaker:brittle_ice_cooldown", BrittleIceBlock.Cooldown.CODEC);
     }
 
     private static final Tag<PlayerTimers> TAG = Tag.Transient("mapmaker:player_timers");
