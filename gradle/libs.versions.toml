@@ -1,10 +1,10 @@
 [versions]
-minecraft = "26.4"
+minecraft = "26.4.1"
 annotations = "26.1.0"
 fastutil = "8.5.19"
 gson = "2.14.0"
 adventure = "5.2.0"
-minestom = "2026.12.14a-26.4"
+minestom = "2026.12.17a-26.4.1"
 posthog = "0.1.12"
 slf4j = "2.0.20"
 junit = "6.1.3"

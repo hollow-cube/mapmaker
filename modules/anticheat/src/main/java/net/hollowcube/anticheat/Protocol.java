@@ -26,12 +26,16 @@ public record Protocol(
     public static final int PVN_777 = 777;
     /// 26.4.
     public static final int PVN_778 = 778;
+    /// 26.4.1, the same packets as 26.4.
+    public static final int PVN_779 = 779;
 
     public static final Protocol V776 = new Protocol(PVN_776, Protocol776.PACKETS, EntityTypes.V776,
         S2CLevelChunkWithLight.V776.DIRECT_BLOCK_BITS, Section.Biomes.NOISE, S2CEntityPositionSync.V776::atRest);
     public static final Protocol V777 = new Protocol(PVN_777, Protocol777.PACKETS, EntityTypes.V777,
         S2CLevelChunkWithLight.V777.DIRECT_BLOCK_BITS, Section.Biomes.NOISE, S2CEntityPositionSync.V777::atRest);
     public static final Protocol V778 = new Protocol(PVN_778, Protocol778.PACKETS, EntityTypes.V778,
+        S2CLevelChunkWithLight.V778.DIRECT_BLOCK_BITS, Section.Biomes.PER_BLOCK, S2CEntityPositionSync.V778::atRest);
+    public static final Protocol V779 = new Protocol(PVN_779, Protocol778.PACKETS, EntityTypes.V778,
         S2CLevelChunkWithLight.V778.DIRECT_BLOCK_BITS, Section.Biomes.PER_BLOCK, S2CEntityPositionSync.V778::atRest);
 
     public static boolean isSupported(int pvn) {
@@ -43,6 +47,7 @@ public record Protocol(
             case PVN_776 -> V776;
             case PVN_777 -> V777;
             case PVN_778 -> V778;
+            case PVN_779 -> V779;
             default -> null;
         };
     }
