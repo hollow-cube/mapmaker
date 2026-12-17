@@ -124,7 +124,8 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
         EnderPearlItem.INSTANCE,
         WindChargeItem.INSTANCE,
         TridentItem.INSTANCE,
-        MaceItem.INSTANCE
+        MaceItem.INSTANCE,
+        SpearItem.INSTANCE
     );
 
     // Holds the CheckpointEffectData applied to the player on first spawn.

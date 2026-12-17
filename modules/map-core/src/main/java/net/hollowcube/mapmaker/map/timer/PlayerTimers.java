@@ -37,6 +37,10 @@ public final class PlayerTimers {
         REGISTRY.register("mapmaker:brittle_ice_cooldown", BrittleIceBlock.Cooldown.CODEC);
     }
 
+    public static void init() {
+        // this exists just for the class load since minestom freezes registries
+    }
+
     private static final Tag<PlayerTimers> TAG = Tag.Transient("mapmaker:player_timers");
 
     public static @Nullable PlayerTimers forPlayerOptional(Player player) {

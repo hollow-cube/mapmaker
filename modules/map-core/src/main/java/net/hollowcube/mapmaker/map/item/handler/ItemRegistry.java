@@ -92,6 +92,7 @@ public class ItemRegistry {
             .addListener(PlayerBlockPlaceEvent.class, this::handlePlaceBlock)
             .addListener(PlayerBlockBreakEvent.class, this::handleBreakBlock)
             .addListener(PlayerEntityInteractEvent.class, this::handleUseItemOnEntity)
+            .addListener(PlayerStabEvent.class, this::handleStab)
             .addChild(attackEventNode)
             .addListener(InstanceTickEvent.class, this::handleInstanceTick)
             .addListener(PlayerBeginItemUseEvent.class, this::handleBeginItemUse)
@@ -386,6 +387,14 @@ public class ItemRegistry {
 
         player.setTag(TRIGGER_TAG, true);
         handler.leftClicked(new ItemHandler.Click(handler, player, itemStack, PlayerHand.MAIN, event.getTarget()));
+    }
+
+    private void handleStab(@NotNull PlayerStabEvent event) {
+        var itemStack = event.getItemStack();
+        var handler = getHandlerFromItemStack(itemStack);
+        if (handler == null) return;
+
+        handler.stabbed(new ItemHandler.Click(handler, event.getPlayer(), itemStack, PlayerHand.MAIN, null));
     }
 
     private void handleLeftClickGui(@NotNull InventoryPreClickEvent event) {

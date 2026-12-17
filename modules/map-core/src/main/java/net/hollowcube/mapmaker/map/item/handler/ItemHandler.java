@@ -105,6 +105,10 @@ public abstract class ItemHandler {
     protected void rightClicked(@NotNull Click click) {
     }
 
+    /// Called when the player stabs (left clicks) with an item that has the `piercing_weapon` component.
+    protected void stabbed(@NotNull Click click) {
+    }
+
     protected int beginConsume(@NotNull Click click) {
         return -1;
     }
