@@ -42,9 +42,16 @@ public final class HeartbeatConsumer implements AutoCloseable {
             case STARTING -> ServerStatus.STARTING;
             case READY -> ServerStatus.READY;
             case DRAINING -> ServerStatus.DRAINING;
-            case UNKNOWN -> throw new IllegalArgumentException("unknown server status from " + heartbeat.server());
+            case UNKNOWN -> throw new IllegalArgumentException(
+                "unknown server status from " + heartbeat.server()
+            );
         };
-        db.servers.upsertHeartbeat(heartbeat.server(), status, heartbeat.protocolVersion(), heartbeat.lastTickAgeMs());
+        db.servers.upsertHeartbeat(
+            heartbeat.server(),
+            status,
+            heartbeat.protocolVersion(),
+            heartbeat.lastTickAgeMs()
+        );
         if (!heartbeat.players().isEmpty())
             db.sessions.touchPlayerSessions(heartbeat.server(), heartbeat.players());
     }
