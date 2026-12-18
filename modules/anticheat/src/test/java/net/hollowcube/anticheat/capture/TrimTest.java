@@ -16,35 +16,21 @@ import static org.junit.jupiter.api.Assertions.*;
 class TrimTest {
 
     @Test
-    void testChunksAreNotedAgainstTheTimeTheyWereSeen() {
+    void testChunksAreNotedAgainstTheLastTimeTheyWereSeenAndPrunedOnceUnreachable() {
         var trim = new Trim();
         trim.add(1 * SECOND, 0, 0);
         trim.add(5 * SECOND, 40, -40);
-
         assertEquals(Set.of(chunk(0, 0), chunk(2, -3)), trim.since(0));
         assertEquals(Set.of(chunk(2, -3)), trim.since(2 * SECOND));
         assertEquals(Set.of(), trim.since(6 * SECOND));
-    }
 
-    @Test
-    void testANoteAtANewerTimeKeepsTheChunkAlive() {
-        var trim = new Trim();
-        trim.add(1 * SECOND, 0, 0);
         trim.add(9 * SECOND, 0, 0);
+        assertEquals(2, trim.size());
+        assertEquals(Set.of(chunk(0, 0)), trim.since(6 * SECOND));
 
+        trim.prune(6 * SECOND);
         assertEquals(1, trim.size());
-        assertEquals(Set.of(chunk(0, 0)), trim.since(5 * SECOND));
-    }
-
-    @Test
-    void testPruningForgetsWhatNoTraceCanStartFrom() {
-        var trim = new Trim();
-        trim.add(1 * SECOND, 0, 0);
-        trim.add(9 * SECOND, 100, 100);
-        trim.prune(5 * SECOND);
-
-        assertEquals(1, trim.size());
-        assertEquals(Set.of(chunk(6, 6)), trim.since(0));
+        assertEquals(Set.of(chunk(0, 0)), trim.since(0));
     }
 
     @Test

@@ -5,6 +5,7 @@ import java.lang.String;
 import java.lang.foreign.Arena;
 import net.hollowcube.luau.LuaFunc;
 import net.hollowcube.luau.LuaState;
+import net.hollowcube.luau.gen.runtime.LuaStringAtoms;
 import org.jetbrains.annotations.NotNull;
 
 public final class LibMethods$luau {
@@ -41,12 +42,12 @@ public final class LibMethods$luau {
         LibMethods.Thing self = checkThingArg(state, 1);
         short atom = state.nameCallAtomRaw();
         return switch (atom) {
-            case 1/*poke*/ ->  {
+            case LuaStringAtoms.A_poke/*poke*/ ->  {
                 state.remove(1);
                 self.poke(state);
                 yield 0;
             }
-            case 2/*compute*/ ->  {
+            case LuaStringAtoms.A_compute/*compute*/ ->  {
                 state.remove(1);
                 yield self.compute(state);
             }

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,8 +21,10 @@ class IpcRetryTest {
             new IpcException(0, "/map/get", "refused", new IOException()),
             IpcException.unavailable("draining")
         );
-        IpcRetry.run(calls::next);
+        var delays = new ArrayList<Long>();
+        IpcRetry.run(calls::next, delays::add);
         assertEquals(3, calls.count);
+        assertEquals(List.of(250L, 1000L), delays);
     }
 
     @Test
@@ -30,7 +33,7 @@ class IpcRetryTest {
             IpcException.internal("lost the answer"),
             IpcException.conflict("already done")
         );
-        IpcRetry.run(calls::next);
+        IpcRetry.run(calls::next, _ -> {});
         assertEquals(2, calls.count);
     }
 
@@ -38,7 +41,10 @@ class IpcRetryTest {
     void run_givesUpOnARefusalAtOnce() {
         var refused = IpcException.conflict("already done");
         var calls = failing(refused);
-        assertSame(refused, assertThrows(IpcException.class, () -> IpcRetry.run(calls::next)));
+        assertSame(
+            refused,
+            assertThrows(IpcException.class, () -> IpcRetry.run(calls::next, _ -> {}))
+        );
         assertEquals(1, calls.count);
     }
 

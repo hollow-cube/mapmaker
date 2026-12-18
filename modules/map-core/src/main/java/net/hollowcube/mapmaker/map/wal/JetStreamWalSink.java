@@ -29,12 +29,18 @@ public final class JetStreamWalSink implements Consumer<WalWriter.Batch> {
     private final MapClient maps;
     private final String mapId;
     private final String worldId;
+    private final long[] retryDelaysMillis;
 
     public JetStreamWalSink(JetStreamPublisher jetStream, MapClient maps, String mapId, String worldId) {
+        this(jetStream, maps, mapId, worldId, RETRY_DELAYS_MILLIS);
+    }
+
+    JetStreamWalSink(JetStreamPublisher jetStream, MapClient maps, String mapId, String worldId, long[] retryDelaysMillis) {
         this.jetStream = jetStream;
         this.maps = maps;
         this.mapId = mapId;
         this.worldId = worldId;
+        this.retryDelaysMillis = retryDelaysMillis;
     }
 
     @Override
@@ -44,10 +50,10 @@ public final class JetStreamWalSink implements Consumer<WalWriter.Batch> {
                 publish(batch);
                 return;
             } catch (RuntimeException e) {
-                if (attempt == RETRY_DELAYS_MILLIS.length) throw e;
+                if (attempt == retryDelaysMillis.length) throw e;
             }
             try {
-                Thread.sleep(RETRY_DELAYS_MILLIS[attempt]);
+                Thread.sleep(retryDelaysMillis[attempt]);
             } catch (InterruptedException e) {
                 HttpClientWrapper.sneakyThrow(e);
             }

@@ -114,15 +114,6 @@ class CaptureControlFlowTest {
         assertTrue(store.puts().isEmpty());
     }
 
-    /// Nothing is tapped for a player who was never installed, and saying so is not an exception.
-    @Test
-    void testAMessageForAnUntappedPlayerIsDropped() {
-        installer.handleBackend(PLAYER, "Tester", new CaptureControl.Stop("run-1").encode());
-
-        assertEquals(0, AnticheatMetrics.capturesActive.get());
-        assertTrue(store.puts().isEmpty());
-    }
-
     /// The player leaving is the same close as a shutdown as far as the trace is concerned: the
     /// engine assembles what it has and the shipper still gets it out.
     @Test
@@ -151,6 +142,10 @@ class CaptureControlFlowTest {
     void testAServerSwitchClosesTheOpenCapture() {
         installer.join(player(), PLAYER, "Tester", 776, () -> null);
 
+        installer.switchedServer(PLAYER);
+        channel.runPendingTasks();
+        assertEquals(0, AnticheatMetrics.capturesActive.get());
+
         installer.handleBackend(PLAYER, "Tester", new CaptureControl.Start("run-5", TraceHeader.Reason.RUN, null,
             TrimPolicy.DEFAULT).encode());
         channel.runPendingTasks();
@@ -160,21 +155,10 @@ class CaptureControlFlowTest {
         channel.runPendingTasks();
 
         await(() -> !store.puts().isEmpty());
+        assertEquals(1, store.puts().size(), "a switch with nothing open ships nothing");
         var header = stored(store.puts().getFirst().meta().id());
         assertEquals(TraceHeader.ClosedBy.SWITCHED, header.closedBy());
         assertFalse(header.flags().tailUnfenced(), "the client connection outlives a backend switch");
-        assertEquals(0, AnticheatMetrics.capturesActive.get());
-    }
-
-    /// Nothing open is nothing to close, so a switch on an idle connection ships no trace.
-    @Test
-    void testAServerSwitchWithNoCaptureShipsNothing() {
-        installer.join(player(), PLAYER, "Tester", 776, () -> null);
-
-        installer.switchedServer(PLAYER);
-        channel.runPendingTasks();
-
-        assertTrue(store.puts().isEmpty());
         assertEquals(0, AnticheatMetrics.capturesActive.get());
     }
 

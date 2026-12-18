@@ -20,22 +20,13 @@ class V4189_01_Chest extends AbstractBlockEntityUpgradeTest {
     }
 
     @Test
-    void upgradeCustomNameFromString() {
+    void upgrade() {
         var result = upgradeC(4189, CURRENT);
 
         var customNameTag = result.getCompound("CustomName");
         var customName = assertDoesNotThrow(() -> NbtComponentSerializer.nbt().deserialize(customNameTag));
         assertEquals(NamedTextColor.GREEN, customName.color());
         assertEquals("Custom Chest", ((TextComponent) customName).content());
+        assertEquals(1, assertInstanceOf(ByteBinaryTag.class, customNameTag.get("bold")).value());
     }
-
-    @Test
-    void upgradeFlagStringToBool() {
-        var result = upgradeC(4189, CURRENT);
-
-        var customNameTag = result.getCompound("CustomName").get("bold");
-        assertEquals(1, assertInstanceOf(ByteBinaryTag.class, customNameTag).value());
-    }
-
-
 }

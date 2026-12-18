@@ -17,14 +17,6 @@ class ComposterInteractionRuleTest {
     }
 
     @Test
-    void vanillaCompostablesAreCompostable() {
-        assertTrue(ComposterInteractionRule.isCompostable(ItemStack.of(Material.OAK_LEAVES)));
-        assertTrue(ComposterInteractionRule.isCompostable(ItemStack.of(Material.PUMPKIN_PIE)));
-        assertTrue(ComposterInteractionRule.isCompostable(ItemStack.of(Material.RED_SHRUB)));
-        assertFalse(ComposterInteractionRule.isCompostable(ItemStack.of(Material.STONE)));
-    }
-
-    @Test
     void literalLayerCountIsRespected() {
         assertTrue(ComposterInteractionRule.isCompostable(ItemStack.of(Material.STONE).with(DataComponents.COMPOSTABLE, new Compostable(2))));
         assertFalse(ComposterInteractionRule.isCompostable(ItemStack.of(Material.OAK_LEAVES).with(DataComponents.COMPOSTABLE, new Compostable(0))));

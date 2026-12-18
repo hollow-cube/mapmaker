@@ -5,6 +5,7 @@ import java.lang.String;
 import java.lang.foreign.Arena;
 import net.hollowcube.luau.LuaFunc;
 import net.hollowcube.luau.LuaState;
+import net.hollowcube.luau.gen.runtime.LuaStringAtoms;
 import org.jetbrains.annotations.NotNull;
 
 public final class LibTree$luau {
@@ -53,7 +54,7 @@ public final class LibTree$luau {
 
     private static int a$index$dispatch(LuaState state, LibTree.A self, int atom) {
         return switch (atom) {
-            case 1/*x*/ -> self.getX(state);
+            case LuaStringAtoms.A_x/*x*/ -> self.getX(state);
             case LuaState.NO_ATOM -> 0;
             default -> 0;
         };

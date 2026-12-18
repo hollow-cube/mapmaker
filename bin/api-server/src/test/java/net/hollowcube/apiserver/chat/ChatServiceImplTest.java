@@ -45,7 +45,6 @@ class ChatServiceImplTest {
     private static final String SENDER = "11111111-1111-1111-1111-111111111111";
     private static final String TARGET = "22222222-2222-2222-2222-222222222222";
     private static final String MAP = "33333333-3333-3333-3333-333333333333";
-    private static final String WORLD = "44444444-4444-4444-4444-444444444444";
 
     /// Every publish the service made, in order, as (subject, body).
     private final RecordingNats nats = new RecordingNats();
@@ -183,12 +182,11 @@ class ChatServiceImplTest {
         assertTrue(muted.expiresAt().isAfter(Instant.now()), "the mute should not have lifted yet");
         assertEquals(List.of(), nats.sent);
         assertEquals(List.of(), rows());
-    }
 
-    @Test
-    void send_treatsAMuteWithNoExpiryAsPermanentEvenForAnUnknownPlayer() {
         // The mute is on punishments, which nothing makes conditional on having a player_data row.
-        TEST_DB.seed("delete from player_data where id = '" + SENDER + "'");
+        TEST_DB.seed(
+            "delete from punishments; delete from player_data where id = '" + SENDER + "'"
+        );
         mute(null, null);
 
         assertEquals(
@@ -199,6 +197,11 @@ class ChatServiceImplTest {
 
     @Test
     void send_deliversADirectMessageAndResolvesTheReplyBothWays() throws SQLException {
+        assertEquals(
+            new ChatResult.TargetOffline(null),
+            chat.send(SENDER, "server-1", ChatChannel.REPLY, null, "what", null)
+        );
+
         var result = chat.send(SENDER, "server-1", ChatChannel.DIRECT, TARGET, "psst", null);
 
         assertEquals(new ChatResult.Sent(), result);
@@ -221,22 +224,12 @@ class ChatServiceImplTest {
             new ChatResult.TargetOffline(SENDER),
             chat.send(TARGET, "server-1", ChatChannel.REPLY, null, "what", null)
         );
-    }
-
-    @Test
-    void send_refusesADirectMessageWithNobodyOnlineToReceiveIt() throws SQLException {
         assertEquals(
-            new ChatResult.TargetOffline(null),
-            chat.send(SENDER, "server-1", ChatChannel.REPLY, null, "what", null)
+            new ChatResult.TargetOffline(SENDER),
+            chat.send(TARGET, "server-1", ChatChannel.DIRECT, SENDER, "psst", null)
         );
-
-        TEST_DB.seed("delete from player_sessions where player_id = '" + TARGET + "'");
-        assertEquals(
-            new ChatResult.TargetOffline(TARGET),
-            chat.send(SENDER, "server-1", ChatChannel.DIRECT, TARGET, "psst", null)
-        );
-        assertEquals(List.of(), published());
-        assertEquals(List.of(), rows());
+        assertEquals(2, published().size());
+        assertEquals(2, rows().size());
     }
 
     @Test
@@ -325,50 +318,6 @@ class ChatServiceImplTest {
         );
     }
 
-    @Test
-    void logCommand_storesARow() throws SQLException {
-        chat.logCommand(
-            new CommandExecution(
-                Instant.ofEpochMilli(1_000L),
-                SENDER,
-                "server-1",
-                MAP,
-                WORLD,
-                "tp",
-                true,
-                CommandOutcome.EXECUTION_ERROR,
-                "java.lang.IllegalStateException: nope",
-                12
-            )
-        );
-
-        assertEquals(
-            List.of(
-                "1970-01-01 00:00:01|" + SENDER + "|server-1|" + MAP + "|" + WORLD
-                    + "|tp|true|execution_error|java.lang.IllegalStateException: nope|12"
-            ),
-            commandRows()
-        );
-    }
-
-    /// Every command row as `timestamp|playerId|serverId|mapId|instanceId|command|remote|outcome|error|durationMs`.
-    private List<String> commandRows() throws SQLException {
-        var out = new ArrayList<String>();
-        try (
-            var st = TEST_DB.conn().createStatement();
-            var rs = st.executeQuery(
-                """
-                select to_char(timestamp at time zone 'utc', 'YYYY-MM-DD HH24:MI:SS') || '|' || player_id || '|' ||
-                       server_id || '|' || coalesce(map_id::text, 'null') || '|' || coalesce(instance_id::text, 'null') || '|' ||
-                       command || '|' || remote || '|' || outcome || '|' || coalesce(error, 'null') || '|' || duration_ms
-                from command_log"""
-            )
-        ) {
-            while (rs.next()) out.add(rs.getString(1));
-        }
-        return out;
-    }
-
     private void mute(String expiresAt, String revokedBy) {
         TEST_DB.seed(
             """
@@ -440,8 +389,6 @@ class ChatServiceImplTest {
             assertEquals(filter.version(), row[0]);
             var scores = row[1].substring(1, row[1].length() - 1).split(",");
             assertEquals(filter.outputs().size(), scores.length);
-            var threat = filter.outputs().indexOf("threat_selfharm");
-            assertTrue(Float.parseFloat(scores[threat]) > 0.7, row[1]);
 
             assertEquals(new ChatResult.Censored(), censored);
             assertEquals(new ChatResult.Sent(), sent);

@@ -48,12 +48,9 @@ final class ApiSegmentedReplayStorageTest {
     private final ApiSegmentedReplayStorage storage = new ApiSegmentedReplayStorage(service);
 
     @Test
-    void load_isNullForOneNothingHasCommitted() {
-        assertNull(storage.load(ID));
-    }
-
-    @Test
     void load_readsThePreambleAtTheRevisionTheStateCameFrom() {
+        assertNull(storage.load(ID));
+
         service.info = info(ReplayState.RECORDING, ReplayRepresentation.SEGMENTED, 0);
 
         var loaded = storage.load(ID);
@@ -101,37 +98,18 @@ final class ApiSegmentedReplayStorageTest {
         assertNull(sent.meta().outcome());
         assertArrayEquals(concat(PREAMBLE, SEGMENT), sent.body());
         assertEquals(digest(concat(PREAMBLE, SEGMENT)), sent.meta().contentDigest());
-    }
 
-    /// The one thing the api cannot work out for itself. A completed run and the hard reset that
-    /// superseded one are the same shape of commit and ~95% of them are resets.
-    @Test
-    void commit_carriesWhyTheRecordingIsBeingFinished() {
-        var writer = storage.writer(ID, null);
-
+        // The one thing the api cannot work out for itself. A completed run and the hard reset
+        // that superseded one are the same shape of commit and ~95% of them are resets.
         writer.commit(
-            new SegmentedReplayCommit(
-                UUID.randomUUID(),
-                PREAMBLE,
-                0,
-                SEGMENT,
-                true,
-                RunOutcome.COMPLETED
-            )
+            new SegmentedReplayCommit(UUID.randomUUID(), PREAMBLE, 1, SEGMENT, true, RunOutcome.COMPLETED)
         );
         writer.commit(
-            new SegmentedReplayCommit(
-                UUID.randomUUID(),
-                PREAMBLE,
-                1,
-                SEGMENT,
-                true,
-                RunOutcome.RESET
-            )
+            new SegmentedReplayCommit(UUID.randomUUID(), PREAMBLE, 2, SEGMENT, true, RunOutcome.RESET)
         );
-
-        assertEquals(ReplayOutcome.FINISHED, service.commits.get(0).meta().outcome());
-        assertEquals(ReplayOutcome.RESET, service.commits.get(1).meta().outcome());
+        assertTrue(service.commits.get(1).meta().finished());
+        assertEquals(ReplayOutcome.FINISHED, service.commits.get(1).meta().outcome());
+        assertEquals(ReplayOutcome.RESET, service.commits.get(2).meta().outcome());
     }
 
     @Test

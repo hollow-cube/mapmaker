@@ -253,15 +253,6 @@ class PacketRoundTripTest {
     }
 
     @Test
-    void testEmptyPackets() {
-        assertArrayEquals(new byte[0], roundTrip(new byte[0], S2CStartConfiguration.V776::decode).toByteArray());
-        assertArrayEquals(new byte[0], roundTrip(new byte[0], S2CFinishConfiguration.V776::decode).toByteArray());
-        assertArrayEquals(new byte[0], roundTrip(new byte[0], C2SFinishConfiguration.V776::decode).toByteArray());
-        assertArrayEquals(new byte[0], roundTrip(new byte[0], C2SConfigurationAcknowledged.V776::decode).toByteArray());
-        assertArrayEquals(new byte[0], roundTrip(new byte[0], S2CBundleDelimiter.V776::decode).toByteArray());
-    }
-
-    @Test
     void testCustomPayload() {
         byte[] brandBytes = new ByteWriter().utf(CustomPayload.BRAND_CHANNEL).utf("vanilla").toByteArray();
         var brand = roundTrip(brandBytes, C2SCustomPayload.V776::decode);

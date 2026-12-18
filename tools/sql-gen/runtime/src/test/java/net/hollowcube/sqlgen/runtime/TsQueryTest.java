@@ -11,6 +11,7 @@ class TsQueryTest {
     void everyWordHasToMatchAndTheLastOneIsLeftOpen() {
         assertEquals("creeper:*", TsQuery.of("creeper"));
         assertEquals("green & creep:*", TsQuery.of("green creep"));
+        assertEquals("head2:*", TsQuery.of("head2"));
     }
 
     @Test
@@ -33,10 +34,5 @@ class TsQueryTest {
         assertNull(TsQuery.of(""));
         assertNull(TsQuery.of("   "));
         assertNull(TsQuery.of("!!!"));
-    }
-
-    @Test
-    void digitsStayWithTheWordTheyWereTypedAgainst() {
-        assertEquals("head2:*", TsQuery.of("head2"));
     }
 }

@@ -106,7 +106,8 @@ class ChunkMapTest {
     @Test
     void testChunksOutsideTheRingAreNeverLoaded() {
         var map = new ChunkMap();
-        map.apply(TestPackets.login(TestPackets.OVERWORLD, 0, 2)); // storage radius max(2, 2) + 3 = 5
+        // calculateStorageRange is max(2, viewRange) + 3, so a zero view distance is still 5.
+        map.apply(TestPackets.login(TestPackets.OVERWORLD, 0, 0));
 
         assertEquals(5, map.storageRadius());
         map.apply(TestPackets.chunk(5, 0, 24));
@@ -146,15 +147,6 @@ class ChunkMapTest {
         assertEquals(11, map.chunkCount());
         assertNull(map.chunk(6, 0));
         assertNotNull(map.chunk(5, 0));
-    }
-
-    @Test
-    void testRadiusBelowTheMinimumStillStoresFiveChunks() {
-        var map = new ChunkMap();
-        map.apply(TestPackets.login(TestPackets.OVERWORLD, 0, 0));
-
-        // calculateStorageRange is max(2, viewRange) + 3, so a zero view distance is still 5.
-        assertEquals(5, map.storageRadius());
     }
 
     @Test

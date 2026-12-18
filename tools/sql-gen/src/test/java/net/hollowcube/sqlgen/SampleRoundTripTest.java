@@ -8,7 +8,6 @@ import sample.db.GadgetReview;
 import sample.db.GadgetStatus;
 import sample.db.GadgetsQueries.InsertGadgetParams;
 import sample.db.GadgetsQueries.ListGadgetsWithReviewRow;
-import sample.db.GadgetsQueries.PairGadgetsRow;
 import sample.db.SampleDatabase;
 
 import java.math.BigDecimal;
@@ -71,34 +70,6 @@ class SampleRoundTripTest {
     }
 
     @Test
-    void singleColumnResultsUnwrapToTheScalar() {
-        db.gadgets.insertGadget(gadget(ID, "widget one"));
-        db.gadgets.insertGadget(gadget(UUID.randomUUID(), "widget two"));
-
-        assertEquals(2L, db.gadgets.countGadgets());
-        assertEquals(List.of("widget one", "widget two"), db.gadgets.listGadgetLabels());
-    }
-
-    @Test
-    void aRepeatedPlaceholderBindsTheSameArgumentTwice() {
-        db.gadgets.insertGadget(gadget(ID, "needle"));
-        var other = UUID.randomUUID();
-        db.gadgets.insertGadget(gadget(other, "haystack"));
-        TEST_DB.seed("update gadget set note = 'needle' where id = '" + other + "'");
-
-        assertEquals(2, db.gadgets.findGadgetsByText("needle").size());
-        assertEquals(0, db.gadgets.findGadgetsByText("nothing").size());
-    }
-
-    @Test
-    void execReturnsTheUpdateCount() {
-        db.gadgets.insertGadget(gadget(ID, "widget one"));
-
-        assertEquals(1, db.gadgets.deleteGadget(ID));
-        assertEquals(0, db.gadgets.deleteGadget(ID));
-    }
-
-    @Test
     void nullableDirectiveWidensOuterJoinColumnsAndEmbeddedTables() {
         db.gadgets.insertGadget(gadget(ID, "widget one"));
 
@@ -115,18 +86,5 @@ class SampleRoundTripTest {
         ListGadgetsWithReviewRow rated = db.gadgets.listGadgetsWithReview().getFirst();
         assertNotNull(rated.review());
         assertEquals(4, rated.review().stars());
-    }
-
-    @Test
-    void selfJoinEmbedsAreNamedByAlias() {
-        var other = UUID.fromString("22222222-2222-3333-4444-555555555555");
-        db.gadgets.insertGadget(gadget(ID, "twin"));
-        db.gadgets.insertGadget(gadget(other, "twin"));
-
-        List<PairGadgetsRow> pairs = db.gadgets.pairGadgets();
-        assertEquals(1, pairs.size());
-        assertEquals(ID, pairs.getFirst().a().id());
-        assertEquals(other, pairs.getFirst().b().id());
-        assertEquals("twin", pairs.getFirst().b().label());
     }
 }

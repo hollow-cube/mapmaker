@@ -6,55 +6,35 @@ import org.junit.jupiter.api.Test;
 class TestValidExecution extends BaseCommandTest {
 
     @Test
-    void rootSyntaxNoChildren() {
-        var executor = mockExecutor();
+    void executesMatchedNode() {
+        var root = mockExecutor();
+        var a = mockExecutor();
+        var ab = mockExecutor();
+        var c = mockExecutor();
         manager.register("test", new CommandBuilder()
-                .executes(executor)
+                .executes(root)
+                .child("a", node -> node
+                        .executes(a)
+                        .child("b", b -> b.executes(ab)))
+                .child("c", node -> node.executes(c))
                 .node());
 
         manager.execute(sender, "test");
-        assertExecuted(executor);
-    }
-
-    @Test
-    void singleChild() {
-        var executor = mockExecutor();
-        manager.register("test", new CommandBuilder()
-                .child("a", a -> a.executes(executor))
-                .node());
+        assertExecuted(root);
+        assertNotExecuted(a);
 
         manager.execute(sender, "test a");
-        assertExecuted(executor);
-    }
-
-    @Test
-    void twoLevelsChildren() {
-        var executor = mockExecutor();
-        manager.register("test", new CommandBuilder()
-                .child("a", a -> a
-                        .child("b", b -> b.executes(executor)))
-                .node());
+        assertNotExecuted(root);
+        assertExecuted(a);
+        assertNotExecuted(c);
 
         manager.execute(sender, "test a b");
-        assertExecuted(executor);
-    }
+        assertNotExecuted(a);
+        assertExecuted(ab);
 
-    @Test
-    void twoChildren() {
-        var executor1 = mockExecutor();
-        var executor2 = mockExecutor();
-        manager.register("test", new CommandBuilder()
-                .child("a", a -> a.executes(executor1))
-                .child("b", b -> b.executes(executor2))
-                .node());
-
-        manager.execute(sender, "test a");
-        assertExecuted(executor1);
-        assertNotExecuted(executor2);
-
-        manager.execute(sender, "test b");
-        assertNotExecuted(executor1);
-        assertExecuted(executor2);
+        manager.execute(sender, "test c");
+        assertNotExecuted(a);
+        assertExecuted(c);
     }
 
 }

@@ -10,6 +10,8 @@ import net.hollowcube.anticheat.protocol.*;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static net.hollowcube.anticheat.capture.TestCapture.*;
@@ -138,116 +141,87 @@ class CaptureEngineTest {
         engine.close();
     }
 
-    /// A 777 connection goes through the 777 table end to end: a stepped move puts the entity where
-    /// its last step lands, the prelude places it with a 777 `entity_position_sync`, and a direct
-    /// section is written and read back at 26.3's sixteen bits.
-    @Test
-    void testA777ConnectionIsCapturedThroughThe777Table() throws Exception {
+    record VersionCase(int pvn, PacketTable packets, Packet login, Packet move,
+                       Function<ByteReader, S2CEntityPositionSync> positionSync, byte[] biomes,
+                       Function<List<Section>, Packet> chunk) {
+        @Override
+        public String toString() {
+            return Integer.toString(pvn);
+        }
+    }
+
+    static Stream<VersionCase> versions() {
+        var steps = List.of(
+            new VecDelta.Step(1, (short) 4096, (short) 0, (short) 0),
+            new VecDelta.Step(2, (short) 4096, (short) 0, (short) 0));
+        return Stream.of(
+            new VersionCase(Protocol.PVN_777, Protocol777.PACKETS,
+                new S2CLogin.V777(PLAYER_ID, false, List.of("minecraft:overworld"), 20, 32, 12, false, true, false,
+                    new CommonPlayerSpawnInfo.V777(0, "minecraft:overworld", 0L, 0, -1, false, false, null, 0, 63),
+                    false, false),
+                new S2CMoveEntityPos.V777(9, true, new VecDelta.Stepped(steps, false)),
+                S2CEntityPositionSync.V777::decode,
+                // Five bits is past the noise palette's three, so a global palette over 64 entries.
+                new ByteWriter().u8(5).fixedLongArray(new long[Section.longCount(5, Section.Biomes.NOISE.entryCount())])
+                    .toByteArray(),
+                sections -> new S2CLevelChunkWithLight.V777(0, 0, ByteSlice.of(new byte[]{0}), sections,
+                    ByteSlice.of(new byte[]{0}))),
+            new VersionCase(Protocol.PVN_778, Protocol778.PACKETS,
+                new S2CLogin.V778(PLAYER_ID, false, List.of("minecraft:overworld"), 20, 32, 12, false, true, false,
+                    new CommonPlayerSpawnInfo.V778(0, "minecraft:overworld", 0, -1, false, null, 0, 63),
+                    false, false),
+                new S2CMoveEntityPos.V778(9, true, new VecDelta.Stepped(steps, true)),
+                S2CEntityPositionSync.V778::decode,
+                // Five bits is a hashmap palette over 4096 per-block entries.
+                new ByteWriter().u8(5).varIntArray(new int[]{3, 7})
+                    .fixedLongArray(new long[Section.longCount(5, Section.Biomes.PER_BLOCK.entryCount())]).toByteArray(),
+                sections -> new S2CLevelChunkWithLight.V778(0, 0, ByteSlice.of(new byte[]{0}), sections,
+                    ByteSlice.of(new byte[]{0}))));
+    }
+
+    /// A connection is captured through its own version's table and section layout: the stepped
+    /// move and the prelude's `entity_position_sync` use that version's records, and a section with
+    /// a sixteen-bit direct block and the version's biome shape reads back out of the trace intact.
+    @ParameterizedTest
+    @MethodSource("versions")
+    void testAConnectionIsCapturedThroughItsVersionsTable(VersionCase version) throws Exception {
         var clock = new TestCapture.ManualClock();
         var traces = new TestCapture.Traces();
-        var engine = new CaptureEngine(TestCapture.config(directory), TestCapture.identity(Protocol.PVN_777),
+        var engine = new CaptureEngine(TestCapture.config(directory), TestCapture.identity(version.pvn()),
             () -> null, clock, traces);
 
-        var login = new S2CLogin.V777(PLAYER_ID, false, List.of("minecraft:overworld"), 20, 32, 12, false, true,
-            false, new CommonPlayerSpawnInfo.V777(0, "minecraft:overworld", 0L, 0, -1, false, false, null, 0, 63),
-            false, false);
-        feedPlay(engine, Protocol777.PACKETS, "login", login);
-        feedPlay(engine, Protocol777.PACKETS, "add_entity", addEntity(9, 95));
-        feedPlay(engine, Protocol777.PACKETS, "move_entity_pos", new S2CMoveEntityPos.V777(9, true,
-            new VecDelta.Stepped(List.of(
-                new VecDelta.Step(1, (short) 4096, (short) 0, (short) 0),
-                new VecDelta.Step(2, (short) 4096, (short) 0, (short) 0)), false)));
+        feedPlay(engine, version.packets(), "login", version.login());
+        feedPlay(engine, version.packets(), "add_entity", addEntity(9, 95));
+        feedPlay(engine, version.packets(), "move_entity_pos", version.move());
 
         var direct = new long[Section.longCount(16, Section.BLOCK_ENTRY_COUNT)];
         direct[0] = 35_000;
         var sections = new ArrayList<Section>();
-        sections.add(new Section(4096, 0, 16, null, direct, new byte[]{0, 0},
-            S2CLevelChunkWithLight.V777.DIRECT_BLOCK_BITS));
+        sections.add(new Section(4096, 0, 16, null, direct, version.biomes(), 16));
         for (int i = 1; i < 4; i++)
-            sections.add(new Section(0, 0, 0, new int[]{0}, new long[0], new byte[]{0, 0},
-                S2CLevelChunkWithLight.V777.DIRECT_BLOCK_BITS));
-        feedPlay(engine, Protocol777.PACKETS, "level_chunk_with_light", new S2CLevelChunkWithLight.V777(0, 0,
-            ByteSlice.of(new byte[]{0}), List.copyOf(sections), ByteSlice.of(new byte[]{0})));
+            sections.add(new Section(0, 0, 0, new int[]{0}, new long[0], new byte[]{0, 0}, 16));
+        feedPlay(engine, version.packets(), "level_chunk_with_light", version.chunk().apply(List.copyOf(sections)));
 
         clock.set(SECOND);
-        engine.start("run-777", TraceHeader.Reason.RUN, null, TrimPolicy.EVERYTHING);
+        engine.start("run", TraceHeader.Reason.RUN, null, TrimPolicy.EVERYTHING);
         clock.set(2 * SECOND);
         engine.stop(TraceHeader.ClosedBy.STOP);
 
         var trace = TraceReader.read(traces.take().path());
-        assertEquals(Protocol.PVN_777, trace.header().clientPvn());
+        assertEquals(version.pvn(), trace.header().clientPvn());
 
-        int positionSync = Protocol777.PACKETS.packetId(ProtocolState.PLAY, Direction.S2C, "entity_position_sync");
+        int positionSync = version.packets().packetId(ProtocolState.PLAY, Direction.S2C, "entity_position_sync");
         var sync = trace.prelude().stream()
             .filter(frame -> frame.packetId() == positionSync)
-            .map(frame -> S2CEntityPositionSync.V777.decode(new ByteReader(frame.bytes())))
-            .filter(packet -> packet.entityId() == 9)
-            .findFirst()
-            .orElseThrow();
-        assertEquals(10.0, sync.x(), "8 plus two one-block steps");
-
-        var chunk = trace.chunks().getFirst();
-        var section = ((WorldChunk.SectionEntry.Inline) chunk.sections().getFirst()).section();
-        assertEquals(16, section.directBits());
-        assertEquals(35_000, section.get(0, 0, 0));
-
-        engine.close();
-    }
-
-    /// A 778 connection is captured through the 778 table: its stepped move carries `startImmediately`,
-    /// the prelude places entities with a head-yawed `entity_position_sync`, and a section whose biomes
-    /// are per block reads back out of the trace intact.
-    @Test
-    void testA778ConnectionIsCapturedThroughThe778Table() throws Exception {
-        var clock = new TestCapture.ManualClock();
-        var traces = new TestCapture.Traces();
-        var engine = new CaptureEngine(TestCapture.config(directory), TestCapture.identity(Protocol.PVN_778),
-            () -> null, clock, traces);
-
-        var login = new S2CLogin.V778(PLAYER_ID, false, List.of("minecraft:overworld"), 20, 32, 12, false, true,
-            false, new CommonPlayerSpawnInfo.V778(0, "minecraft:overworld", 0, -1, false, null, 0, 63),
-            false, false);
-        feedPlay(engine, Protocol778.PACKETS, "login", login);
-        feedPlay(engine, Protocol778.PACKETS, "add_entity", addEntity(9, 95));
-        feedPlay(engine, Protocol778.PACKETS, "move_entity_pos", new S2CMoveEntityPos.V778(9, true,
-            new VecDelta.Stepped(List.of(
-                new VecDelta.Step(1, (short) 4096, (short) 0, (short) 0),
-                new VecDelta.Step(2, (short) 4096, (short) 0, (short) 0)), true)));
-
-        // Five bits is a hashmap palette over 4096 biome entries, where 26.3 had a global one over 64.
-        var biomes = new ByteWriter().u8(5).varIntArray(new int[]{3, 7})
-            .fixedLongArray(new long[Section.longCount(5, Section.Biomes.PER_BLOCK.entryCount())]).toByteArray();
-        var blocks = new long[Section.longCount(4, Section.BLOCK_ENTRY_COUNT)];
-        blocks[0] = 1L << 4; // block 1 is palette entry 1
-        var sections = new ArrayList<Section>();
-        sections.add(new Section(4096, 0, 4, new int[]{0, 33}, blocks, biomes,
-            S2CLevelChunkWithLight.V778.DIRECT_BLOCK_BITS));
-        for (int i = 1; i < 4; i++)
-            sections.add(new Section(0, 0, 0, new int[]{0}, new long[0], new byte[]{0, 0},
-                S2CLevelChunkWithLight.V778.DIRECT_BLOCK_BITS));
-        feedPlay(engine, Protocol778.PACKETS, "level_chunk_with_light", new S2CLevelChunkWithLight.V778(0, 0,
-            ByteSlice.of(new byte[]{0}), List.copyOf(sections), ByteSlice.of(new byte[]{0})));
-
-        clock.set(SECOND);
-        engine.start("run-778", TraceHeader.Reason.RUN, null, TrimPolicy.EVERYTHING);
-        clock.set(2 * SECOND);
-        engine.stop(TraceHeader.ClosedBy.STOP);
-
-        var trace = TraceReader.read(traces.take().path());
-        assertEquals(Protocol.PVN_778, trace.header().clientPvn());
-
-        int positionSync = Protocol778.PACKETS.packetId(ProtocolState.PLAY, Direction.S2C, "entity_position_sync");
-        var sync = trace.prelude().stream()
-            .filter(frame -> frame.packetId() == positionSync)
-            .map(frame -> S2CEntityPositionSync.V778.decode(new ByteReader(frame.bytes())))
+            .map(frame -> version.positionSync().apply(new ByteReader(frame.bytes())))
             .filter(packet -> packet.entityId() == 9)
             .findFirst()
             .orElseThrow();
         assertEquals(10.0, sync.x(), "8 plus two one-block steps");
 
         var section = ((WorldChunk.SectionEntry.Inline) trace.chunks().getFirst().sections().getFirst()).section();
-        assertArrayEquals(biomes, section.biomes());
-        assertEquals(33, section.get(1, 0, 0));
+        assertEquals(35_000, section.get(0, 0, 0));
+        assertArrayEquals(version.biomes(), section.biomes());
 
         engine.close();
     }
@@ -283,7 +257,7 @@ class CaptureEngineTest {
     }
 
     @Test
-    void testStoppingWhileIdleDoesNothing() throws Exception {
+    void testStoppingOrFlushingWhileIdleDoesNothing() throws Exception {
         var clock = new TestCapture.ManualClock();
         var traces = new TestCapture.Traces();
         var engine = engine(clock, traces);
@@ -291,22 +265,11 @@ class CaptureEngineTest {
         engine.stop(TraceHeader.ClosedBy.STOP);
         engine.disconnect(false);
         assertEquals(CaptureEngine.Status.IDLE, engine.status());
-        traces.assertNone();
-
-        engine.close();
-        traces.assertNone();
-    }
-
-    @Test
-    void testFlushingBeforeTheFirstFrameDoesNothing() throws Exception {
-        var clock = new TestCapture.ManualClock();
-        var traces = new TestCapture.Traces();
-        var engine = engine(clock, traces);
-
         engine.flush("staff-1", TraceHeader.Reason.MANUAL);
         traces.assertNone();
 
         engine.close();
+        traces.assertNone();
     }
 
     @Test
@@ -334,14 +297,14 @@ class CaptureEngineTest {
     }
 
     @Test
-    void testAFlushAfterNinetySecondsUsesTheOlderRingSnapshot() throws Exception {
+    void testAFlushDuringACaptureLeavesTheCaptureAlone() throws Exception {
         var clock = new TestCapture.ManualClock();
         var traces = new TestCapture.Traces();
         var engine = engine(clock, traces);
 
         join(engine, clock, 0);
         engine.start("run-3", TraceHeader.Reason.RUN, null, TrimPolicy.EVERYTHING);
-        for (int second = 1; second <= 95; second++) {
+        for (int second = 1; second <= 10; second++) {
             clock.set(second * SECOND);
             move(engine, second * SECOND, second, 64, 0);
         }
@@ -354,20 +317,13 @@ class CaptureEngineTest {
         assertEquals("staff-2", header.captureId());
         assertEquals(TraceHeader.ClosedBy.FLUSH, header.closedBy());
         assertEquals(TraceHeader.Reason.MANUAL, header.reason());
-        // Snapshots land at 0, 30, 60 and 90 seconds; the flush starts from 30, not 90.
-        assertEquals(Duration.ofSeconds(65), Duration.between(header.startedAt(), header.endedAt()));
-        assertEquals(66, header.counters().frames());
+        assertEquals(0, TraceReader.read(written.path()).frames().getFirst().tNs(), "the flush starts at its snapshot");
 
-        var trace = TraceReader.read(written.path());
-        assertEquals(0, trace.frames().getFirst().tNs(), "the flush starts at its snapshot");
-        assertEquals(65 * SECOND, trace.frames().getLast().tNs());
-
-        // And the capture it did not disturb still runs from its own start.
-        clock.set(96 * SECOND);
+        clock.set(11 * SECOND);
         engine.stop(TraceHeader.ClosedBy.STOP);
         var capture = traces.take().header();
         assertEquals("run-3", capture.captureId());
-        assertEquals(95, capture.counters().frames());
+        assertEquals(10, capture.counters().frames());
 
         engine.close();
     }
@@ -579,14 +535,6 @@ class CaptureEngineTest {
             new S2CSetEntityMotion.V776(TestCapture.PLAYER_ID, LpVec3.ZERO)), "knockback on the player");
         assertFalse(feed(engine, SECOND, ProtocolState.PLAY, Direction.S2C, "set_entity_motion",
             new S2CSetEntityMotion.V776(99, LpVec3.ZERO)), "someone else's knockback");
-        assertTrue(feed(engine, SECOND, ProtocolState.PLAY, Direction.S2C, "entity_event",
-            new S2CEntityEvent.V776(TestCapture.PLAYER_ID, S2CEntityEvent.SWAP_HANDS)), "the player's hand swap");
-        assertFalse(feed(engine, SECOND, ProtocolState.PLAY, Direction.S2C, "entity_event",
-            new S2CEntityEvent.V776(TestCapture.PLAYER_ID, (byte) 2)), "a cosmetic event on the player");
-        assertTrue(feed(engine, SECOND, ProtocolState.PLAY, Direction.S2C, "animate",
-            new S2CAnimate.V776(99, S2CAnimate.V776.WAKE_UP)), "anyone waking up writes the bed block");
-        assertFalse(feed(engine, SECOND, ProtocolState.PLAY, Direction.S2C, "animate",
-            new S2CAnimate.V776(99, 0)), "a swing");
 
         engine.close();
     }

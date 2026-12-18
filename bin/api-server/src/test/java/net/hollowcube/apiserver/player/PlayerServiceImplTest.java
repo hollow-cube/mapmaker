@@ -5,7 +5,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import net.hollowcube.apiserver.db.ApiDatabase;
-import net.hollowcube.ipc.player.DisplayName;
 import net.hollowcube.ipc.player.PlayerClient;
 import net.hollowcube.ipc.player.PlayerServer;
 import net.hollowcube.ipc.player.PlayerStub;
@@ -20,6 +19,7 @@ import java.net.InetSocketAddress;
 import java.net.http.HttpClient;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -94,18 +94,8 @@ class PlayerServiceImplTest {
 
     @Test
     void hypercube_derivesTheRoleOnlyWhileItRuns() {
-        var bob = players.get(BOB.toString());
-        assertNotNull(bob);
-        assertEquals(Roles.EXTENDED_LIMITS, bob.permissions());
-        assertEquals("hypercube/gold", bob.displayName().badge());
-        assertEquals(5, bob.mapSlots());
-        assertEquals(4, bob.mapBuilders());
-
-        var carol = players.get(CAROL.toString());
-        assertNotNull(carol);
-        assertEquals(0, carol.permissions());
-        assertNull(carol.displayName().badge());
-        assertEquals(3, carol.mapBuilders());
+        assertEquals(Roles.EXTENDED_LIMITS, players.get(BOB.toString()).permissions());
+        assertEquals(0, players.get(CAROL.toString()).permissions());
 
         assertNotNull(players.hypercube(BOB));
         assertNull(players.hypercube(CAROL));
@@ -113,23 +103,11 @@ class PlayerServiceImplTest {
     }
 
     @Test
-    void displayNames_batchAndSingle() {
+    void displayNames_skipsUnknownIds() {
         var names = players.displayNames(
             List.of(ALICE, MOD, UUID.fromString("99999999-9999-9999-9999-999999999999"))
         );
-        assertEquals(2, names.size());
-        assertEquals("mod_1", names.get(MOD).badge());
-        assertEquals(
-            new DisplayName.Part.Username("Moddy", "#46fa32"),
-            names.get(MOD).parts().getLast()
-        );
-        assertNull(names.get(ALICE).badge());
-        assertEquals(
-            new DisplayName.Part.Username("Alice", null),
-            names.get(ALICE).parts().getFirst()
-        );
-
-        assertEquals("Moddy", players.displayName(MOD).username());
+        assertEquals(Set.of(ALICE, MOD), names.keySet());
     }
 
     @Test

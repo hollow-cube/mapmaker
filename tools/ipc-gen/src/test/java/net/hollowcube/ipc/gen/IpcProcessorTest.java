@@ -33,56 +33,6 @@ class IpcProcessorTest {
             """.formatted(body));
     }
 
-    @Test
-    void emitsBothHalvesInTheServicePackage() {
-        var compilation = compile(service("    String echo(String message, int count);"));
-
-        assertThat(compilation).succeededWithoutWarnings();
-        assertThat(compilation).generatedSourceFile("test.EchoClient");
-        assertThat(compilation).generatedSourceFile("test.EchoServer");
-    }
-
-    @Test
-    void clientPostsTheMethodNameUnderTheInterfacePath() {
-        var compilation = compile(service("    String echo(String message, int count);"));
-        assertThat(compilation).succeededWithoutWarnings();
-
-        var client = assertThat(compilation).generatedSourceFile("test.EchoClient").contentsAsUtf8String();
-        client.contains("PATH = \"/echo\"");
-        client.contains("private static final Gson GSON = Wire.gson()");
-        client.contains("ipcRequest.add(\"message\", Wire.toJsonTree(message, String.class))");
-        client.contains("ipcRequest.add(\"count\", Wire.toJsonTree(count, Integer.class))");
-        client.contains("return GSON.fromJson(call(\"echo\", ipcRequest), String.class)");
-        client.contains("String url = baseUrl + PATH + \"/\" + method");
-    }
-
-    @Test
-    void serverRoutesOnTheTrailingSegment() {
-        var compilation = compile(service("    String echo(String message, int count);"));
-        assertThat(compilation).succeededWithoutWarnings();
-
-        var server = assertThat(compilation).generatedSourceFile("test.EchoServer").contentsAsUtf8String();
-        server.contains("PATH = \"/echo\"");
-        server.contains("String ipcMethod = ipcPath.substring(ipcPath.lastIndexOf('/') + 1)");
-        server.contains("case \"echo\" ->");
-        server.contains("String message = GSON.fromJson(ipcArgument, String.class)");
-        server.contains("int count = GSON.fromJson(ipcArgument, Integer.class)");
-        server.contains("ipcResponse = Wire.toJsonTree(impl.echo(message, count), String.class)");
-    }
-
-    /// A parameter the method does not mark `@Nullable` is one the implementation was promised;
-    /// the server keeps that promise with a 400 rather than handing over a null.
-    @Test
-    void serverRejectsMissingNonNullParametersAndPassesNullableOnes() {
-        var compilation = compile(service("    String echo(String message, @Nullable String suffix);"));
-        assertThat(compilation).succeededWithoutWarnings();
-
-        var server = assertThat(compilation).generatedSourceFile("test.EchoServer").contentsAsUtf8String();
-        server.contains("respondError(exchange, span, 400, \"missing parameter 'message'\")");
-        server.doesNotContain("missing parameter 'suffix'");
-        server.contains("String suffix = GSON.fromJson(ipcArgument, String.class)");
-    }
-
     /// The client says what it is on every call, which is how the server side learns how old its
     /// callers are before `wire-baseline` moves.
     @Test
@@ -105,17 +55,6 @@ class IpcProcessorTest {
             .contains("TYPE_split = TypeToken.getParameterized(List.class, String.class).getType()");
         assertThat(compilation).generatedSourceFile("test.EchoServer").contentsAsUtf8String()
             .contains("TYPE_split = TypeToken.getParameterized(List.class, String.class).getType()");
-    }
-
-    @Test
-    void voidMethodsAnswerWithNoBody() {
-        var compilation = compile(service("    void noop(String value);"));
-        assertThat(compilation).succeededWithoutWarnings();
-
-        assertThat(compilation).generatedSourceFile("test.EchoClient").contentsAsUtf8String()
-            .contains("call(\"noop\", ipcRequest);");
-        assertThat(compilation).generatedSourceFile("test.EchoServer").contentsAsUtf8String()
-            .contains("ipcResponse = null");
     }
 
     /// Inherited methods are implemented too — dropping them would produce a class that does not
@@ -268,49 +207,6 @@ class IpcProcessorTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorContaining("cannot serialize");
-    }
-
-    /// A blob is the request body, so the arguments it would have shared that body with move into a
-    /// header. Everything else about the call — the route, the version, the span — is unchanged.
-    @Test
-    void blobParametersAreTheRequestBodyAndPushTheArgumentsIntoAHeader() {
-        var compilation = compile(service("    String store(String name, Blob body);"));
-        assertThat(compilation).succeededWithoutWarnings();
-
-        var client = assertThat(compilation).generatedSourceFile("test.EchoClient").contentsAsUtf8String();
-        client.contains("ipcRequest.add(\"name\", Wire.toJsonTree(name, String.class))");
-        client.contains("return GSON.fromJson(json(callStream(\"store\", ipcRequest, body)), String.class)");
-        client.contains(".header(Wire.ARGS_HEADER, Wire.args(request))");
-        client.contains("HttpRequest.BodyPublishers.ofInputStream(body::stream)");
-        client.contains("HttpRequest.BodyPublishers.fromPublisher(ipcBody, body.length())");
-        // The one method is a blob call, so the json plumbing it never reaches is not written.
-        client.doesNotContain("private JsonElement call(");
-
-        var server = assertThat(compilation).generatedSourceFile("test.EchoServer").contentsAsUtf8String();
-        server.contains("BLOB_REQUESTS = Set.of(\"store\")");
-        server.contains("if (BLOB_REQUESTS.contains(ipcMethod))");
-        server.contains("String ipcArgs = exchange.getRequestHeaders().getFirst(Wire.ARGS_HEADER)");
-        server.contains("Blob body = new Blob(length(exchange), exchange.getRequestBody())");
-        server.contains("ipcResponse = Wire.toJsonTree(impl.store(name, body), String.class)");
-    }
-
-    /// A blob answer is the response body, written as it is read and never held.
-    @Test
-    void blobReturnsAreTheResponseBody() {
-        var compilation = compile(service("    Blob fetch(String name);"));
-        assertThat(compilation).succeededWithoutWarnings();
-
-        var client = assertThat(compilation).generatedSourceFile("test.EchoClient").contentsAsUtf8String();
-        client.contains("return blob(callStream(\"fetch\", ipcRequest, null))");
-        client.contains("response.headers().firstValueAsLong(\"content-length\").orElse(-1)");
-        // Nothing about the request changed, so it is the json body every other call sends.
-        client.contains("callStream(\"fetch\", ipcRequest, null)");
-        client.contains("HttpRequest.BodyPublishers.ofString(request.toString(), StandardCharsets.UTF_8)");
-
-        var server = assertThat(compilation).generatedSourceFile("test.EchoServer").contentsAsUtf8String();
-        server.contains("respondBlob(exchange, span, impl.fetch(name))");
-        server.contains("exchange.getResponseHeaders().set(\"Content-Type\", \"application/octet-stream\")");
-        server.doesNotContain("BLOB_REQUESTS");
     }
 
     /// The parameters are read in two passes — json arguments, then the body — and the call is

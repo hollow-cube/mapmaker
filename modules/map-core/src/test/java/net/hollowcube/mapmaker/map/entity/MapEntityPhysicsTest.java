@@ -80,18 +80,10 @@ class MapEntityPhysicsTest {
     // computeModifiedFriction
 
     @Test
-    void modifiedFrictionIdentityAtDefaultModifier() {
+    void modifiedFrictionScalesGripBetweenNoneAndFull() {
         assertEquals(0.6, MapEntity.computeModifiedFriction(0.6, 1.0), 1e-12);
         assertEquals(0.98, MapEntity.computeModifiedFriction(0.98, 1.0), 1e-12);
-    }
-
-    @Test
-    void modifiedFrictionZeroModifierRemovesAllGrip() {
         assertEquals(1.0, MapEntity.computeModifiedFriction(0.6, 0.0), 1e-12);
-    }
-
-    @Test
-    void modifiedFrictionClampsAtFullGrip() {
         assertEquals(0.0, MapEntity.computeModifiedFriction(0.6, 2048.0), 1e-12);
         assertEquals(0.0, MapEntity.computeModifiedFriction(0.05, 2.0), 1e-12);
     }

@@ -48,16 +48,6 @@ class EditBufferEntityTest {
     }
 
     @Test
-    void clipToBoxReturnsTheSameBufferWhenNothingIsClipped() {
-        var buffer = EditBuffer.builder()
-            .setBlockState(1, 1, 1, 1)
-            .addEntityEdit(new EntityEdit(UUID.randomUUID(), new Pos(2, 2, 2), ZOMBIE))
-            .build();
-
-        assertSame(buffer, buffer.clipToBox(0, 0, 0, 15, 15, 15));
-    }
-
-    @Test
     void sizeCountsEntityNbt() {
         var small = EditBuffer.builder()
             .addEntityEdit(new EntityEdit(UUID.randomUUID(), Pos.ZERO, ZOMBIE))

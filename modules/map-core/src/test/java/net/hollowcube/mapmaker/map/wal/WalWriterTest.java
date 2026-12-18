@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,9 +27,9 @@ class WalWriterTest {
     private static NetworkBuffer.Type<EditBuffer> edits;
 
     private final List<MapInstance> instances = new ArrayList<>();
-    private final List<WalWriter.Batch> delivered = new CopyOnWriteArrayList<>();
+    private final List<WalWriter.Batch> delivered = new ArrayList<>();
     private final AtomicInteger gaps = new AtomicInteger();
-    private volatile boolean failing;
+    private boolean failing;
 
     @BeforeAll
     static void init() {
@@ -100,24 +99,15 @@ class WalWriterTest {
     }
 
     @Test
-    void aChangeLargerThanOneTickIsOneBatch() throws Exception {
-        // 24 sections a chunk: three ticks' worth and a part of a fourth
-        int chunks = WalWriter.SECTION_BUDGET * 3 / 24 + 1;
-        int total = chunks * 24;
-        var instance = createInstance(chunks);
-        var writer = writer(instance);
+    void aChangeLargerThanOneTickIsOneBatch() {
+        // three ticks' worth and a part of a fourth
+        var instance = createInstance(1);
+        var writer = writer(instance, 3, 100);
+        fillSections(instance, 10);
         writer.start();
-        var box = Area.cuboid(new BlockVec(0, -64, 0), new BlockVec(chunks * 16 - 1, 319, 15));
-        ApplyEngine.DEFAULT.apply(instance, EditBuffer.builder().fill(box, Block.STONE.stateId()).build());
 
-        for (int i = 0; i < 400 && delivered.isEmpty(); i++) {
-            instance.scheduler().processTick();
-            instance.scheduler().processTickEnd();
-            Thread.sleep(5);
-        }
-        writer.close();
+        tickUntilDelivered(instance, writer, 1);
 
-        assertEquals(1, delivered.size());
         var records = decode(delivered.getFirst()).records();
         assertEquals(4, records.size());
         assertEquals(HEAD_SEQ + 1, delivered.getFirst().firstSeq());
@@ -125,45 +115,37 @@ class WalWriterTest {
         int sections = 0;
         for (var record : records) {
             int count = ((WalRecord.Edit) record).buffer().sectionCount();
-            assertTrue(count <= WalWriter.SECTION_BUDGET);
+            assertTrue(count <= 3);
             sections += count;
         }
-        assertEquals(total, sections);
+        assertEquals(10, sections);
     }
 
     @Test
-    void aBatchIsCutBeforeItHoldsTooMuch() throws Exception {
-        int chunks = (WalWriter.BATCH_SECTIONS + WalWriter.SECTION_BUDGET) / 24 + 1;
-        var instance = createInstance(chunks);
-        var writer = writer(instance);
+    void aBatchIsCutBeforeItHoldsTooMuch() {
+        var instance = createInstance(1);
+        var writer = writer(instance, 2, 4);
+        fillSections(instance, 7);
         writer.start();
-        var box = Area.cuboid(new BlockVec(0, -64, 0), new BlockVec(chunks * 16 - 1, 319, 15));
-        ApplyEngine.DEFAULT.apply(instance, EditBuffer.builder().fill(box, Block.STONE.stateId()).build());
 
-        for (int i = 0; i < 400 && delivered.size() < 2; i++) {
-            instance.scheduler().processTick();
-            instance.scheduler().processTickEnd();
-            Thread.sleep(5);
-        }
-        writer.close();
+        tickUntilDelivered(instance, writer, 2);
 
-        assertEquals(2, delivered.size());
         int first = 0;
         for (var record : decode(delivered.getFirst()).records())
             first += ((WalRecord.Edit) record).buffer().sectionCount();
-        assertEquals(WalWriter.BATCH_SECTIONS, first);
+        assertEquals(4, first);
         assertEquals(delivered.getFirst().lastSeq() + 1, delivered.get(1).firstSeq());
     }
 
     @Test
-    void anUndeliveredBatchDropsWhatIsQueuedAndReportsTheGapTwice() throws Exception {
+    void anUndeliveredBatchDropsWhatIsQueuedAndReportsTheGapTwice() {
         var instance = createInstance(1);
         var writer = writer(instance);
 
         failing = true;
         instance.setBlock(1, 41, 2, Block.STONE);
         writer.flush();
-        awaitGaps(1);
+        assertEquals(1, gaps.get());
         assertTrue(delivered.isEmpty());
 
         failing = false;
@@ -194,21 +176,29 @@ class WalWriterTest {
     }
 
     private WalWriter writer(MapInstance instance) {
+        return writer(instance, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    }
+
+    /// Delivers on the flushing thread, so every batch has been through the sink when flush returns.
+    private WalWriter writer(MapInstance instance, int sectionBudget, int batchSections) {
         return new WalWriter(instance, null, edits, HEAD_SEQ, batch -> {
             if (failing) throw new IllegalStateException("not delivered");
             delivered.add(batch);
-        }, gaps::incrementAndGet);
+        }, gaps::incrementAndGet, sectionBudget, batchSections, Runnable::run);
     }
 
-    private void awaitGaps(int count) throws InterruptedException {
-        for (int i = 0; i < 400 && gaps.get() < count; i++) Thread.sleep(5);
-        assertEquals(count, gaps.get());
+    private static void fillSections(MapInstance instance, int sections) {
+        var box = Area.cuboid(new BlockVec(0, -64, 0), new BlockVec(15, -64 + sections * 16 - 1, 15));
+        ApplyEngine.DEFAULT.apply(instance, EditBuffer.builder().fill(box, Block.STONE.stateId()).build());
     }
 
-    private int sections() {
-        int total = 0;
-        for (var batch : delivered) total += edit(batch).sectionCount();
-        return total;
+    private void tickUntilDelivered(MapInstance instance, WalWriter writer, int batches) {
+        for (int i = 0; i < 10 && delivered.size() < batches; i++) {
+            instance.scheduler().processTick();
+            instance.scheduler().processTickEnd();
+        }
+        assertEquals(batches, delivered.size());
+        writer.close();
     }
 
     private static WalBatch decode(WalWriter.Batch batch) {

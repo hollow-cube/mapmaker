@@ -29,6 +29,12 @@ class TraceRoundTripTest {
         assertFalse(trace.truncated());
         assertEquals(written, trace.header());
         TraceFixture.assertMatches(trace);
+
+        var layoutPath = directory.resolve("layout.trace");
+        var frame = new Frame(1234567890123L, Direction.C2S, ProtocolState.PLAY, 0x1D, 3, new byte[]{1, 2, 3});
+        TraceWriter.assemble(layoutPath, TraceFixture.header(), List.of(), TraceWorld.EMPTY,
+            FrameSource.of(List.of(frame)));
+        TraceFixture.assertFramesEqual(List.of(frame), TraceReader.read(layoutPath).frames());
     }
 
     @Test
@@ -171,17 +177,6 @@ class TraceRoundTripTest {
         assertTrue(trace.prelude().isEmpty());
         assertTrue(trace.chunks().isEmpty());
         assertTrue(trace.frames().isEmpty());
-    }
-
-    @Test
-    void testFrameLayout() {
-        var path = directory.resolve("layout.trace");
-        Frame frame = new Frame(1234567890123L, Direction.C2S, ProtocolState.PLAY, 0x1D, 3,
-            new byte[]{1, 2, 3});
-        TraceWriter.assemble(path, TraceFixture.header(), List.of(), TraceWorld.EMPTY,
-            FrameSource.of(List.of(frame)));
-
-        TraceFixture.assertFramesEqual(List.of(frame), TraceReader.read(path).frames());
     }
 
     private static TraceHeader bloated() {

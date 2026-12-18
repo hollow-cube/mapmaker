@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
@@ -30,8 +31,8 @@ public final class WalWriter {
     private static final Logger logger = LoggerFactory.getLogger(WalWriter.class);
 
     private static final int FLUSH_INTERVAL_TICKS = 20;
-    static final int SECTION_BUDGET = 512; // max captured per tick
-    static final int BATCH_SECTIONS = 4096; // max held while a change is still being captured
+    private static final int SECTION_BUDGET = 512; // max captured per tick
+    private static final int BATCH_SECTIONS = 4096; // max held while a change is still being captured
     private static final int MAX_QUEUED = 2;
     private static final long CLOSE_TIMEOUT_MILLIS = 10_000;
 
@@ -43,6 +44,9 @@ public final class WalWriter {
     private final NetworkBuffer.Type<EditBuffer> edits;
     private final Consumer<Batch> sink;
     private final Runnable onGap;
+    private final int sectionBudget;
+    private final int batchSections;
+    private final Executor deliveryExecutor;
 
     // flush runs on the instance's tick thread and on whichever thread is saving the world
     private final ReentrantLock lock = new ReentrantLock();
@@ -70,12 +74,29 @@ public final class WalWriter {
         Consumer<Batch> sink,
         Runnable onGap
     ) {
+        this(instance, entities, edits, headSeq, sink, onGap, SECTION_BUDGET, BATCH_SECTIONS, FutureUtil.VIRUTAL_EXECUTOR);
+    }
+
+    WalWriter(
+        Instance instance,
+        @Nullable EntityAccessor entities,
+        NetworkBuffer.Type<EditBuffer> edits,
+        long headSeq,
+        Consumer<Batch> sink,
+        Runnable onGap,
+        int sectionBudget,
+        int batchSections,
+        Executor deliveryExecutor
+    ) {
         this.instance = instance;
         this.tracker = ChangeTracker.attach(instance, entities);
         this.edits = edits;
         this.lastSeq = headSeq;
         this.sink = sink;
         this.onGap = onGap;
+        this.sectionBudget = sectionBudget;
+        this.batchSections = batchSections;
+        this.deliveryExecutor = deliveryExecutor;
     }
 
     public void start() {
@@ -83,7 +104,7 @@ public final class WalWriter {
     }
 
     private TaskSchedule tick() {
-        flush(SECTION_BUDGET);
+        flush(sectionBudget);
         // A flush the budget cut short carries on next tick, so a large change is not a second per batch.
         return backlog ? TaskSchedule.nextTick() : TaskSchedule.tick(FLUSH_INTERVAL_TICKS);
     }
@@ -119,7 +140,7 @@ public final class WalWriter {
             }
             if (pending.isEmpty()) return lastSeq;
             // A change too large for one tick goes out as one batch once it is all captured, not one a tick.
-            if (backlog && pendingSections < BATCH_SECTIONS) return lastSeq;
+            if (backlog && pendingSections < batchSections) return lastSeq;
 
             var batch = new WalBatch(lastSeq + 1, pending);
             pending.clear();
@@ -129,7 +150,7 @@ public final class WalWriter {
             delivery = delivery.handleAsync((_, _) -> {
                 deliver(batch);
                 return null;
-            }, FutureUtil.VIRUTAL_EXECUTOR);
+            }, deliveryExecutor);
             return lastSeq;
         } finally {
             lock.unlock();

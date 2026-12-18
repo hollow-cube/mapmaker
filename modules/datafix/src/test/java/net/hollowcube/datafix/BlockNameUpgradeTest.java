@@ -24,20 +24,15 @@ public class BlockNameUpgradeTest extends AbstractDataFixTest {
 
     @Test
     void testGrassToShortGrassUpgrade() {
-        var actual = upgrade(DataTypes.BLOCK_NAME, Value.wrap("minecraft:grass"), 2000, SHORT_GRASS_VERSION);
         // Starting post flattening results in short_grass correctly
+        var actual = upgrade(DataTypes.BLOCK_NAME, Value.wrap("minecraft:grass"), 2000, SHORT_GRASS_VERSION);
         assertEquals("minecraft:short_grass", actual.value());
-    }
 
-    @Test
-    void testShortGrassUpgradeToOneBefore() { // Should NOT be upgraded
-        var actual = upgrade(DataTypes.BLOCK_NAME, Value.wrap("minecraft:grass"), 2000, SHORT_GRASS_VERSION - 1);
+        actual = upgrade(DataTypes.BLOCK_NAME, Value.wrap("minecraft:grass"), 2000, SHORT_GRASS_VERSION - 1);
         assertEquals("minecraft:grass", actual.value());
-    }
 
-    @Test
-    void testShortGrassUpgradeAfterToAfter() { // Should NOT be upgraded since we already claim to be past the fix version
-        var actual = upgrade(DataTypes.BLOCK_NAME, Value.wrap("minecraft:grass"), SHORT_GRASS_VERSION, Integer.MAX_VALUE);
+        // Already past the fix version, so not upgraded
+        actual = upgrade(DataTypes.BLOCK_NAME, Value.wrap("minecraft:grass"), SHORT_GRASS_VERSION, Integer.MAX_VALUE);
         assertEquals("minecraft:grass", actual.value());
     }
 }

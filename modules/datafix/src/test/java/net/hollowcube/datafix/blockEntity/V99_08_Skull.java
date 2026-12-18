@@ -10,15 +10,10 @@ class V99_08_Skull extends AbstractBlockEntityUpgradeTest {
     private static final int CURRENT = 4314;
 
     @Test
-    void upgradeId() {
+    void upgrade() {
         var result = upgradeC(0, CURRENT);
         assertEquals("minecraft:skull", result.getString("id"));
-    }
 
-    @Test
-    void noProfileBecauseNoTexture() {
-        var result = upgradeC(0, CURRENT);
         assertNull(result.get("profile"));
     }
-
 }

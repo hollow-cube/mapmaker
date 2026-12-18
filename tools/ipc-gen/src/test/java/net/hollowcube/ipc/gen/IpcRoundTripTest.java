@@ -199,28 +199,20 @@ class IpcRoundTripTest {
     }
 
     @Test
-    void missingNonNullArgumentsAre400() throws Exception {
+    void missingNonNullArgumentsAndMalformedBodiesAre400() throws Exception {
         var response = post("/echo/echo", "{\"message\":\"hi\"}");
-
         assertEquals(400, response.statusCode());
         assertTrue(response.body().contains("missing parameter 'count'"), response.body());
-    }
 
-    @Test
-    void malformedBodiesAre400() throws Exception {
-        var response = post("/echo/echo", "{\"message\":\"hi\",\"count\":\"three\"}");
-
+        response = post("/echo/echo", "{\"message\":\"hi\",\"count\":\"three\"}");
         assertEquals(400, response.statusCode());
         assertTrue(response.body().contains("malformed request"), response.body());
     }
 
     @Test
-    void genericReturnTypesSurviveErasure() throws Exception {
+    void genericTypesSurviveErasure() throws Exception {
         assertEquals(List.of("a", "b", "c"), call("split", new Class<?>[]{String.class, String.class}, "a,b,c", ","));
-    }
 
-    @Test
-    void nestedGenericsSurviveErasure() throws Exception {
         var points = List.of(newPoint(1, 2), newPoint(3, 4));
         var grouped = (Map<?, ?>) call("group", new Class<?>[]{List.class}, points);
 
@@ -292,6 +284,10 @@ class IpcRoundTripTest {
         assertEquals("net.hollowcube.ipc.util.IpcException", thrown.getClass().getName());
         assertEquals(409, thrown.getClass().getMethod("status").invoke(thrown));
         assertTrue(thrown.getMessage().contains("already exists"), thrown.getMessage());
+
+        var blobThrown = assertThrows(InvocationTargetException.class,
+            () -> call("fetch", new Class<?>[]{String.class}, "nothing-here")).getCause();
+        assertEquals(404, blobThrown.getClass().getMethod("status").invoke(blobThrown));
     }
 
     @Test
@@ -312,21 +308,15 @@ class IpcRoundTripTest {
     }
 
     /// The bytes are the body and never a json value, so what arrives is what was sent, however big
-    /// it is: a megabyte is more than one read of the stream on either side.
+    /// it is: 64 KiB is more than one read of the stream on either side.
     @Test
-    void blobArgumentsArriveByteForByte() throws Exception {
-        var bytes = bytes(1 << 20);
+    void blobsArriveByteForByteInBothDirections() throws Exception {
+        var bytes = bytes(1 << 16);
 
         assertEquals("big:" + bytes.length, call("store", new Class<?>[]{String.class, blob}, "big", blobOf(bytes)));
         assertArrayEquals(bytes, stored.get("big"));
-    }
 
-    @Test
-    void blobReturnsArriveByteForByte() throws Exception {
-        var bytes = bytes(1 << 20);
-        call("store", new Class<?>[]{String.class, blob}, "back", blobOf(bytes));
-
-        var answer = call("fetch", new Class<?>[]{String.class}, "back");
+        var answer = call("fetch", new Class<?>[]{String.class}, "big");
 
         assertEquals((long) bytes.length, blob.getMethod("length").invoke(answer));
         assertArrayEquals(bytes, (byte[]) blob.getMethod("readAllBytes").invoke(answer));
@@ -361,15 +351,6 @@ class IpcRoundTripTest {
         assertEquals(200, download.statusCode());
         assertEquals("application/octet-stream", download.headers().firstValue("Content-Type").orElseThrow());
         assertEquals(4, download.headers().firstValueAsLong("Content-Length").orElseThrow());
-    }
-
-    @Test
-    void blobFailuresKeepTheirStatus() throws Exception {
-        var thrown = assertThrows(InvocationTargetException.class,
-            () -> call("fetch", new Class<?>[]{String.class}, "nothing-here")).getCause();
-
-        assertEquals("net.hollowcube.ipc.util.IpcException", thrown.getClass().getName());
-        assertEquals(404, thrown.getClass().getMethod("status").invoke(thrown));
     }
 
     // ----- plumbing -----

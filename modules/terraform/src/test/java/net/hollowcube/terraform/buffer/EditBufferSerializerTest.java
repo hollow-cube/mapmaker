@@ -79,6 +79,11 @@ class EditBufferSerializerTest {
         assertEquals(buffer.blockBounds(), read.blockBounds());
         assertEquals(buffer.entities(), read.entities());
         assertEquals(chest, read.getBlock(-2, 70, 5));
+
+        var empty = roundTrip(EditBuffer.empty(), GameDataProvider.NOOP, GameDataProvider.NOOP);
+        assertEquals(0, empty.sectionCount());
+        assertNull(empty.blockBounds());
+        assertTrue(empty.entities().isEmpty());
     }
 
     @Test
@@ -104,15 +109,6 @@ class EditBufferSerializerTest {
             "three sections, one name"
         );
         assertSameContent(buffer, roundTrip(buffer, GameDataProvider.NOOP, GameDataProvider.NOOP));
-    }
-
-    @Test
-    void anEmptyBufferRoundTrips() {
-        var read = roundTrip(EditBuffer.empty(), GameDataProvider.NOOP, GameDataProvider.NOOP);
-
-        assertEquals(0, read.sectionCount());
-        assertNull(read.blockBounds());
-        assertTrue(read.entities().isEmpty());
     }
 
     @Test

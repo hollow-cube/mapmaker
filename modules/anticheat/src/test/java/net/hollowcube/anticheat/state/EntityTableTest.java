@@ -158,13 +158,6 @@ class EntityTableTest {
     }
 
     @Test
-    void testMovesForUnknownEntitiesAreIgnored() {
-        var table = new EntityTable(EntityTypes.V776);
-        table.apply(new S2CMoveEntityPos.V776(99, (short) 4096, (short) 0, (short) 0, true));
-        assertEquals(0, table.size());
-    }
-
-    @Test
     void testRemoveEntitiesDropsTheEntries() {
         var table = new EntityTable(EntityTypes.V776);
         table.apply(add(7, ZOMBIE, 0, 0, 0, (byte) 0, (byte) 0));
@@ -189,13 +182,13 @@ class EntityTableTest {
         assertNotNull(table.promote(7));
         assertFalse(table.isDropped(7));
         assertNull(table.promote(7), "promoting twice does nothing");
-    }
 
-    @Test
-    void testInteractionEntitiesAreKept() {
-        var table = new EntityTable(EntityTypes.V776);
-        table.apply(add(7, EntityTypes.V776.interaction(), 0, 0, 0, (byte) 0, (byte) 0));
-        assertFalse(table.isDropped(7));
+        table.apply(add(8, EntityTypes.V776.interaction(), 0, 0, 0, (byte) 0, (byte) 0));
+        assertFalse(table.isDropped(8), "interaction entities are kept");
+
+        table.apply(new S2CMoveEntityPos.V776(99, (short) 4096, (short) 0, (short) 0, true));
+        assertNull(table.get(99), "a move for an unknown entity is ignored");
+        assertEquals(2, table.size());
     }
 
     @Test

@@ -1,8 +1,11 @@
 package net.hollowcube.scripting;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,14 +43,6 @@ class IdentsTest {
     }
 
     @Test
-    void isEmptyReflectsAtomState() {
-        var ids = new Idents();
-        assertTrue(ids.isEmpty());
-        ids.atomFor("x");
-        assertFalse(ids.isEmpty());
-    }
-
-    @Test
     void atomOverflowAtShortMaxValue() {
         var ids = new Idents();
         for (int i = 1; i < Short.MAX_VALUE; i++)
@@ -55,32 +50,12 @@ class IdentsTest {
         assertThrows(IllegalStateException.class, () -> ids.atomFor("overflow"));
     }
 
-    @Test
-    void userDataTagsAllocateSequentiallyStartingAtOne() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void userDataTagsAllocateFromOneUntil255(boolean light) {
         var ids = new Idents();
-        assertEquals(1, ids.allocUserDataTag());
-        assertEquals(2, ids.allocUserDataTag());
-        assertEquals(3, ids.allocUserDataTag());
-    }
-
-    @Test
-    void userDataTagOverflowAt255() {
-        var ids = new Idents();
-        for (int i = 1; i < 255; i++) ids.allocUserDataTag();
-        assertThrows(IllegalStateException.class, ids::allocUserDataTag);
-    }
-
-    @Test
-    void lightUserDataTagsAllocateSequentiallyStartingAtOne() {
-        var ids = new Idents();
-        assertEquals(1, ids.allocLightUserDataTag());
-        assertEquals(2, ids.allocLightUserDataTag());
-    }
-
-    @Test
-    void lightUserDataTagOverflowAt255() {
-        var ids = new Idents();
-        for (int i = 1; i < 255; i++) ids.allocLightUserDataTag();
-        assertThrows(IllegalStateException.class, ids::allocLightUserDataTag);
+        ToIntFunction<Idents> alloc = light ? Idents::allocLightUserDataTag : Idents::allocUserDataTag;
+        for (int i = 1; i < 255; i++) assertEquals(i, alloc.applyAsInt(ids));
+        assertThrows(IllegalStateException.class, () -> alloc.applyAsInt(ids));
     }
 }

@@ -721,36 +721,30 @@ class MapServiceImplTest {
         );
         assertEquals(2, filtered.count());
         assertEquals(List.of(good), ids(filtered));
-        assertThrows(
-            IpcException.class,
-            () -> service.search(MapSearch.builder().sort(MapSearch.Sort.UNKNOWN).build())
-        );
-    }
 
-    @Test
-    void search_filtersByDifficulty() {
-        var easy = published("Easy", MapVariant.PARKOUR, 0, 0, "2026-01-01");
-        var hard = published("Hard", MapVariant.PARKOUR, 0, 0, "2026-01-02");
-        var fresh = published("Fresh", MapVariant.PARKOUR, 0, 0, "2026-01-03");
         TEST_DB.seed(
             """
             insert into map_stats (map_id, play_count, win_count)
             values ('%s', 100, 90), ('%s', 100, 30), ('%s', 5, 5)
             on conflict (map_id) do update set play_count = excluded.play_count, win_count = excluded.win_count
             """
-                .formatted(easy, hard, fresh)
+                .formatted(good, best, liked)
         );
         assertEquals(
-            List.of(easy),
+            List.of(good),
             ids(client.search(MapSearch.builder().difficulties(MapDifficulty.EASY).build()))
         );
         assertEquals(
-            List.of(hard),
+            List.of(best),
             ids(client.search(MapSearch.builder().difficulties(MapDifficulty.HARD).build()))
         );
         assertEquals(
-            List.of(fresh),
+            List.of(liked),
             ids(client.search(MapSearch.builder().difficulties(MapDifficulty.UNRATED).build()))
+        );
+        assertThrows(
+            IpcException.class,
+            () -> service.search(MapSearch.builder().sort(MapSearch.Sort.UNKNOWN).build())
         );
     }
 

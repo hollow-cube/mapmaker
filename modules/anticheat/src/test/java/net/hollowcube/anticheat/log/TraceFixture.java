@@ -2,6 +2,8 @@ package net.hollowcube.anticheat.log;
 
 import net.hollowcube.anticheat.protocol.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,6 +27,14 @@ final class TraceFixture {
     static final Instant ENDED_AT = Instant.parse("2026-08-29T12:01:30Z");
 
     private TraceFixture() {
+    }
+
+    /// Rewrites the checked-in fixture for the current format version, which is only ever wanted
+    /// right after a version bump: `./gradlew :modules:anticheat:writeTraceFixture`.
+    public static void main(String[] args) throws IOException {
+        var path = Path.of("src/test/resources/traces/v" + TraceFormat.VERSION_LATEST + "/basic.trace");
+        Files.createDirectories(path.getParent());
+        write(path);
     }
 
     static TraceHeader header() {

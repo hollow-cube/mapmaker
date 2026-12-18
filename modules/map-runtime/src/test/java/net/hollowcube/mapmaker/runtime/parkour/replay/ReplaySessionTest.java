@@ -83,28 +83,21 @@ final class ReplaySessionTest {
     }
 
     @Test
-    void aRunTooShortToBeWorthKeepingIsNeverSent() {
-        var writer = new TestWriter();
-        var session = new ReplaySession(snapshot -> newRecorder(writer, snapshot));
+    void aRunShorterThanTheMinimumIsNeverSent() {
+        var tooShort = new TestWriter();
+        var session = new ReplaySession(snapshot -> newRecorder(tooShort, snapshot));
         for (var tick = 0; tick < 19; tick++) session.advance();
-
         session.complete(RunOutcome.COMPLETED, 20).join();
-
         // Not an empty commit, and not a finished one: nothing about this run reaches storage at
         // all, so nothing has to be cleaned up later either.
-        assertEquals(List.of("close"), writer.operations);
-    }
+        assertEquals(List.of("close"), tooShort.operations);
 
-    @Test
-    void aRunLongEnoughToKeepIsFinishedAsUsual() {
-        var writer = new TestWriter();
-        var session = new ReplaySession(snapshot -> newRecorder(writer, snapshot));
+        var longEnough = new TestWriter();
+        session = new ReplaySession(snapshot -> newRecorder(longEnough, snapshot));
         for (var tick = 0; tick < 20; tick++) session.advance();
-
         session.complete(RunOutcome.COMPLETED, 20).join();
-
-        assertTrue(writer.commits.getLast().finished());
-        assertEquals(20, headerOf(writer.commits.getLast()).tickCount());
+        assertTrue(longEnough.commits.getLast().finished());
+        assertEquals(20, headerOf(longEnough.commits.getLast()).tickCount());
     }
 
     @Test

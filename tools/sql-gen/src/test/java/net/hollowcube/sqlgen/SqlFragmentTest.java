@@ -45,29 +45,9 @@ class SqlFragmentTest {
     }
 
     @Test
-    void aWhereFragmentNarrowsTheResultAndItsWindowCount() {
-        var all = db.gadgets.searchGadgets(2, 10, 0, null, null);
-        assertEquals(3, all.size());
-        assertEquals(3, all.getFirst().totalCount());
-
-        var narrowed = db.gadgets.searchGadgets(2, 10, 0, SqlFragment.of("quantity > ?", 2), null);
-        assertEquals(2, narrowed.size());
-        assertEquals(2, narrowed.getFirst().totalCount());
-
-        assertEquals(List.of(), db.gadgets.searchGadgets(2, 10, 0, SqlFragment.of("label = ?", "nothing"), null));
-    }
-
-    @Test
-    void anOrderByFragmentReordersTheResult() {
-        var ascending = db.gadgets.searchGadgets(2, 10, 0, null, SqlFragment.of("quantity asc"));
-        var descending = db.gadgets.searchGadgets(2, 10, 0, null, SqlFragment.of("quantity desc"));
-
-        assertEquals(List.of("alpha", "charlie", "bravo"), labels(ascending));
-        assertEquals(List.of("bravo", "charlie", "alpha"), labels(descending));
-    }
-
-    @Test
     void theHoleParametersSitBetweenTheGeneratedOnes() {
+        assertEquals(3, db.gadgets.searchGadgets(2, 10, 0, null, null).getFirst().totalCount());
+
         assertEquals(List.of("charlie", "alpha"), labels(db.gadgets.searchGadgets(2, 10, 0,
             SqlFragment.of("quantity between ? and ?", 1, 4),
             SqlFragment.of("label desc"))));

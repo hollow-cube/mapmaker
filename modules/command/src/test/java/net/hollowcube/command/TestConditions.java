@@ -5,59 +5,23 @@ import org.junit.jupiter.api.Test;
 class TestConditions extends BaseCommandTest {
 
     @Test
-    void allowSuggest() {
-        manager.register("test", test -> test
-                .condition(condAllow)
-                .child("a", a -> {
-                }));
-
+    void allow() {
+        registerWithCondition(condAllow);
         assertSuggestions("test ", "a");
-    }
-
-    @Test
-    void allowExecute() {
-        manager.register("test", test -> test
-                .condition(condAllow)
-                .executes(mockExecutor()));
-
         assertSuccess("test");
     }
 
     @Test
-    void denySuggest() {
-        manager.register("test", test -> test
-                .condition(condDeny)
-                .child("a", a -> {
-                }));
-
+    void denyStillSuggests() {
+        registerWithCondition(condDeny);
         assertSuggestions("test ", "a");
-    }
-
-    @Test
-    void denyExecute() {
-        manager.register("test", test -> test
-                .condition(condDeny)
-                .executes(mockExecutor()));
-
         assertDenied("test");
     }
 
     @Test
-    void hideSuggest() {
-        manager.register("test", test -> test
-                .condition(condHide)
-                .child("a", a -> {
-                }));
-
+    void hide() {
+        registerWithCondition(condHide);
         assertSuggestions("test ");
-    }
-
-    @Test
-    void hideExecute() {
-        manager.register("test", test -> test
-                .condition(condHide)
-                .executes(mockExecutor()));
-
         assertNotFound("test");
     }
 
@@ -71,5 +35,13 @@ class TestConditions extends BaseCommandTest {
                 ));
 
         assertSuggestions("map ", "list");
+    }
+
+    private void registerWithCondition(CommandCondition condition) {
+        manager.register("test", test -> test
+                .condition(condition)
+                .executes(mockExecutor())
+                .child("a", a -> {
+                }));
     }
 }

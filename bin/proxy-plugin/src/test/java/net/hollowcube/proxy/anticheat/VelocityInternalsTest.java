@@ -40,6 +40,7 @@ public class VelocityInternalsTest {
     public record FakeProxy(boolean isShuttingDown) {
     }
 
+    /// A velocity whose internals moved reads as having no channel rather than failing the tap.
     @Test
     void testResolvesChannel() {
         var channel = new EmbeddedChannel();
@@ -47,39 +48,20 @@ public class VelocityInternalsTest {
 
         assertSame(channel, VelocityInternals.channelOf(player));
         assertSame(channel, VelocityInternals.channelOf(player)); // cached handles
-    }
 
-    @Test
-    void testShuttingDown() {
-        assertTrue(VelocityInternals.isShuttingDown(new FakeProxy(true)));
-        assertFalse(VelocityInternals.isShuttingDown(new FakeProxy(false)));
+        assertNull(VelocityInternals.channelOf(new Object()));
+        assertNull(VelocityInternals.channelOf(new FakePlayer(null)));
+        assertNull(VelocityInternals.channelOf(new ChannellessPlayer(new Channelless())));
+        assertNull(VelocityInternals.channelOf(new OtherChannelPlayer(new OtherChannel("nope"))));
     }
 
     /// A velocity without the method is not a proxy that is shutting down: every disconnect then
     /// reads the way it did before, rather than every one of them reading as a shutdown.
     @Test
-    void testMissingIsShuttingDown() {
+    void testShuttingDown() {
+        assertTrue(VelocityInternals.isShuttingDown(new FakeProxy(true)));
+        assertFalse(VelocityInternals.isShuttingDown(new FakeProxy(false)));
         assertFalse(VelocityInternals.isShuttingDown(new Object()));
-    }
-
-    @Test
-    void testMissingGetConnection() {
-        assertNull(VelocityInternals.channelOf(new Object()));
-    }
-
-    @Test
-    void testNullConnection() {
-        assertNull(VelocityInternals.channelOf(new FakePlayer(null)));
-    }
-
-    @Test
-    void testMissingGetChannel() {
-        assertNull(VelocityInternals.channelOf(new ChannellessPlayer(new Channelless())));
-    }
-
-    @Test
-    void testWrongChannelType() {
-        assertNull(VelocityInternals.channelOf(new OtherChannelPlayer(new OtherChannel("nope"))));
     }
 
     public record ChannelledPlayer(FakeConnection getConnection, Collection<ChannelIdentifier> getClientsideChannels) {
