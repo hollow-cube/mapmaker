@@ -6,6 +6,7 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.item.component.TooltipDisplay;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,6 +15,10 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class ItemUtils {
+
+    /// 26.4+ clients wrap tooltip lines wider than 170px unless `split_lines` is off.
+    public static final TooltipDisplay UNSPLIT_TOOLTIP = new TooltipDisplay(false, false, Set.of());
+    public static final TooltipDisplay HIDDEN_TOOLTIP = new TooltipDisplay(false, true, Set.of());
 
     private static final Set<Block> EXCLUDED_BLOCKS = Set.of(
             Block.STRUCTURE_BLOCK, Block.JIGSAW, Block.BARRIER,

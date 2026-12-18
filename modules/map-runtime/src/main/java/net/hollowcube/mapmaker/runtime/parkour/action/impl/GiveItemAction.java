@@ -2,7 +2,6 @@ package net.hollowcube.mapmaker.runtime.parkour.action.impl;
 
 import net.hollowcube.common.lang.LanguageProviderV2;
 import net.hollowcube.common.util.dfu.ExtraCodecs;
-import net.hollowcube.mapmaker.map.MapFeatureFlags;
 import net.hollowcube.mapmaker.panels.Button;
 import net.hollowcube.mapmaker.panels.InventoryHost;
 import net.hollowcube.mapmaker.panels.Sprite;
@@ -17,7 +16,7 @@ import net.hollowcube.mapmaker.runtime.parkour.action.gui.ControlledTriStateInpu
 import net.hollowcube.mapmaker.runtime.parkour.item.checkpoint.BlockCheckpointItem;
 import net.hollowcube.mapmaker.runtime.parkour.item.checkpoint.CheckpointItem;
 import net.hollowcube.mapmaker.runtime.parkour.item.checkpoint.CheckpointItems;
-import net.hollowcube.mapmaker.runtime.parkour.item.checkpoint.MaceCheckpointItem;
+import net.hollowcube.mapmaker.runtime.parkour.item.checkpoint.SpearCheckpointItem;
 import net.hollowcube.mapmaker.util.NumberUtil;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -109,23 +108,13 @@ public record GiveItemAction(
 
             int i = 0;
             for (var itemType : CheckpointItems.keys()) {
-                if (MaceCheckpointItem.ID.equals(itemType)
-                    && !MapFeatureFlags.MACE_ITEM.test(host.player()))
-                    continue;
-
                 int x = i % 7, y = i / 7;
 
                 add(
                     x + 1,
                     y + 2,
                     new Button("gui.action.give_item." + itemType.value(), 1, 1)
-                        // TODO: generalize this handling rather than hardcoding to this specific behavior for block items
-                        .model(
-                            itemType.equals(BlockCheckpointItem.ID)
-                                ? "minecraft:stone"
-                                : itemType.asString(),
-                            null
-                        )
+                        .model(pickerModel(itemType), null)
                         .onLeftClick(() -> updateFunc.accept(itemType))
                 );
                 i++;
@@ -135,6 +124,13 @@ public record GiveItemAction(
         @Override
         protected void update(GiveItemAction data) {
             // Do nothing, we pop the view when selecting an item
+        }
+
+        // TODO: generalize this rather than hardcoding the items whose key is not an item model
+        private static String pickerModel(Key itemType) {
+            if (itemType.equals(BlockCheckpointItem.ID)) return "minecraft:stone";
+            if (itemType.equals(SpearCheckpointItem.ID)) return "minecraft:iron_spear";
+            return itemType.asString();
         }
     }
 

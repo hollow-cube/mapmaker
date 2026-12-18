@@ -5,6 +5,7 @@ import java.lang.String;
 import java.lang.foreign.Arena;
 import net.hollowcube.luau.LuaFunc;
 import net.hollowcube.luau.LuaState;
+import net.hollowcube.luau.gen.runtime.LuaStringAtoms;
 
 public final class LibStaticProp$luau {
     private static final String LIB_NAME = "@t/sp";
@@ -34,7 +35,7 @@ public final class LibStaticProp$luau {
     private static int index$meta(LuaState state) {
         short atom = state.toStringAtomRaw(2);
         return switch (atom) {
-            case 1/*version*/ -> LibStaticProp.getVersion(state);
+            case LuaStringAtoms.A_version/*version*/ -> LibStaticProp.getVersion(state);
             case LuaState.NO_ATOM -> 0;
             default -> 0;
         };

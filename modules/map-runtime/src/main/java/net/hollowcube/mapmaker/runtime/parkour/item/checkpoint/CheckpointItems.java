@@ -43,6 +43,7 @@ public final class CheckpointItems {
         register(FireworkRocketCheckpointItem.ID, FireworkRocketCheckpointItem.CODEC);
         register(TridentCheckpointItem.ID, TridentCheckpointItem.CODEC);
         register(MaceCheckpointItem.ID, MaceCheckpointItem.CODEC);
+        register(SpearCheckpointItem.ID, SpearCheckpointItem.CODEC);
         register(WindChargeCheckpointItem.ID, WindChargeCheckpointItem.CODEC);
         register(BlockCheckpointItem.ID, BlockCheckpointItem.CODEC);
     }

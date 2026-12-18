@@ -57,6 +57,11 @@ class EditBufferTest {
         // Untouched cells in a touched section report NONE.
         assertEquals(EditBuffer.NONE, buffer.getBlockState(1, 1, 1));
         assertEquals(4, buffer.sectionCount());
+
+        EditBuffer plain = EditBuffer.builder().setBlockState(0, 0, 0, Block.STONE).build();
+        assertEquals(Block.STONE.stateId(), plain.getBlockState(0, 0, 0));
+        // A plain set cell returns the plain block itself (no NBT/handler), not null.
+        assertEquals(Block.STONE, plain.getBlock(0, 0, 0));
     }
 
     @Test
@@ -140,18 +145,6 @@ class EditBufferTest {
     }
 
     @Test
-    void overwritingABlockEntityCellWithAPlainBlockDropsItsData() {
-        Block sign = Block.OAK_SIGN.withNbt(
-            CompoundBinaryTag.builder().putString("Text", "x").build()
-        );
-        EditBuffer buffer = EditBuffer.builder()
-            .setBlockState(1, 1, 1, sign)
-            .setBlockState(1, 1, 1, Block.STONE)
-            .build();
-        assertEquals(Block.STONE, buffer.getBlock(1, 1, 1));
-    }
-
-    @Test
     void overwritingABlockEntityCellWithAStateIdDropsItsData() {
         Block sign = Block.OAK_SIGN.withNbt(
             CompoundBinaryTag.builder().putString("Text", "x").build()
@@ -166,6 +159,7 @@ class EditBufferTest {
             .setBlockState(1, 1, 1, sign)
             .setBlockState(1, 1, 1, Block.STONE)
             .build();
+        assertEquals(Block.STONE, viaBlock.getBlock(1, 1, 1));
         assertEquals(
             viaBlock.sizeBytes(),
             buffer.sizeBytes(),
@@ -208,19 +202,6 @@ class EditBufferTest {
         assertEquals(9, buffer.getBiome(40, 8, 40));
         assertEquals(EditBuffer.NONE, buffer.getBiome(8, 0, 0)); // untouched cell
         assertEquals(EditBuffer.NONE, buffer.getBlockState(40, 8, 40)); // biome set, block untouched
-    }
-
-    @Test
-    void blockOverloadStoresStateId() {
-        EditBuffer buffer = EditBuffer.builder().setBlockState(0, 0, 0, Block.STONE).build();
-        assertEquals(Block.STONE.stateId(), buffer.getBlockState(0, 0, 0));
-    }
-
-    @Test
-    void plainBlockHasNoBlockEntity() {
-        EditBuffer buffer = EditBuffer.builder().setBlockState(0, 0, 0, Block.STONE).build();
-        // A plain set cell returns the plain block itself (no NBT/handler), not null.
-        assertEquals(Block.STONE, buffer.getBlock(0, 0, 0));
     }
 
     @Test
@@ -295,10 +276,7 @@ class EditBufferTest {
             Area.cuboid(new BlockVec(-3, 64, -16), new BlockVec(40, 95, 5)),
             buffer.blockBounds()
         );
-    }
 
-    @Test
-    void blockBoundsAreNullWithoutBlocks() {
         assertNull(EditBuffer.empty().blockBounds());
         assertNull(EditBuffer.builder().setBiome(0, 0, 0, 1).build().blockBounds());
     }

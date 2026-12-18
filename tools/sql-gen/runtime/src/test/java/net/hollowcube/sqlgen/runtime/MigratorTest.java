@@ -82,29 +82,19 @@ class MigratorTest {
     }
 
     @Test
-    void changedAppliedFileIsRefused() throws Exception {
-        write("0001_create.sql", "create table thing (a int);");
-        Migrator.migrate(conn, dir);
-        write("0001_create.sql", "create table thing (a bigint);");
-
-        assertThrows(IllegalStateException.class, () -> Migrator.migrate(conn, dir));
-    }
-
-    @Test
-    void renamedAppliedFileIsRefused() throws Exception {
-        write("0001_create.sql", "create table thing (a int);");
-        Migrator.migrate(conn, dir);
-        Files.move(dir.resolve("0001_create.sql"), dir.resolve("0001_make.sql"));
-
-        assertThrows(IllegalStateException.class, () -> Migrator.migrate(conn, dir));
-    }
-
-    @Test
-    void pendingFileOlderThanAppliedIsRefused() throws Exception {
+    void anAppliedFileThatChangedMovedOrWasOvertakenIsRefused() throws Exception {
         write("0002_create.sql", "create table thing (a int);");
         Migrator.migrate(conn, dir);
-        write("0001_late.sql", "create table late (a int);");
 
+        write("0002_create.sql", "create table thing (a bigint);");
+        assertThrows(IllegalStateException.class, () -> Migrator.migrate(conn, dir));
+        write("0002_create.sql", "create table thing (a int);");
+
+        Files.move(dir.resolve("0002_create.sql"), dir.resolve("0002_make.sql"));
+        assertThrows(IllegalStateException.class, () -> Migrator.migrate(conn, dir));
+        Files.move(dir.resolve("0002_make.sql"), dir.resolve("0002_create.sql"));
+
+        write("0001_late.sql", "create table late (a int);");
         assertThrows(IllegalStateException.class, () -> Migrator.migrate(conn, dir));
     }
 

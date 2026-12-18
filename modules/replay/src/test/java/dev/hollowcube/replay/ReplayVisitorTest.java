@@ -39,7 +39,7 @@ final class ReplayVisitorTest {
         var recorder = ReplayRecorder.create(ReplayEvents.builder().build(), storage.writer("run", null),
             UUID.randomUUID(), ReplayHeader.worldVersion(UUID.randomUUID()), () -> {
             });
-        for (var tick = 0; tick < 500; tick++) {
+        for (var tick = 0; tick < 401; tick++) {
             recorder.submit(new AbsoluteMoveEvent(0, new Pos(tick, 64, 0), Vec.ZERO));
             recorder.advance();
         }
@@ -63,8 +63,8 @@ final class ReplayVisitorTest {
         assertTrue(duringCompaction.boundaries.size() > overTheResult.boundaries.size(),
             "merging should have produced fewer frames than there were chunks");
         assertArrayEquals(duringCompaction.ticks.toByteArray(), overTheResult.ticks.toByteArray());
-        assertEquals(500, duringCompaction.tickCount());
-        assertEquals(500, overTheResult.tickCount());
+        assertEquals(401, duringCompaction.tickCount());
+        assertEquals(401, overTheResult.tickCount());
         assertEquals(0, overTheResult.boundaries.getFirst().startTick());
     }
 
@@ -76,7 +76,7 @@ final class ReplayVisitorTest {
         var recorder = ReplayRecorder.create(ReplayEvents.builder().build(), storage.writer("run", null),
             UUID.randomUUID(), ReplayHeader.worldVersion(UUID.randomUUID()), () -> {
             });
-        for (var tick = 0; tick < 500; tick++) {
+        for (var tick = 0; tick < 401; tick++) {
             recorder.submit(new AbsoluteMoveEvent(0, new Pos(tick, 64, 0), Vec.ZERO));
             recorder.advance();
         }

@@ -26,15 +26,6 @@ import static org.junit.jupiter.api.Assertions.fail;
 class LibraryEmitterTest {
 
     @Test
-    void libSampleLiteralForm() throws Exception {
-        // Pins LiteralResolver output for the snapshot fixture. SnapshotTest covers the symbolic
-        // form (used in production); this case ensures the literal resolver still works for any
-        // future caller that wants inlined atoms.
-        var actual = emit("fixtures.LibSample", readResource("/snapshot/LibSample.java"));
-        assertGolden("emit/lib_sample_literal.expected.java", actual);
-    }
-
-    @Test
     void emptyLibrary() throws Exception {
         var actual = emit("fixtures.LibEmpty", """
             package fixtures;
@@ -215,13 +206,6 @@ class LibraryEmitterTest {
         return generated.getCharContent(true).toString();
     }
 
-    private static String readResource(String resourcePath) throws IOException {
-        try (var is = LibraryEmitterTest.class.getResourceAsStream(resourcePath)) {
-            if (is == null) throw new IOException("Resource not found: " + resourcePath);
-            return new String(is.readAllBytes());
-        }
-    }
-
     private static void assertGolden(String resourceRelativePath, String actual) throws IOException {
         Path goldenPath = Path.of("src/test/resources", resourceRelativePath);
         boolean updateRequested = Boolean.getBoolean("slopgen.update_goldens");
@@ -252,18 +236,19 @@ class LibraryEmitterTest {
         public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
             var idents = new Idents();
             var builder = new LibraryModelBuilder(processingEnv, idents);
-            var emitter = new LibraryEmitter(idents, null);
-            for (var el : roundEnv.getElementsAnnotatedWith(LuaLibrary.class)) {
-                if (el instanceof TypeElement t) {
-                    var library = builder.build(t);
-                    if (library != null) {
-                        try {
-                            emitter.emit(library).writeTo(processingEnv.getFiler());
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
+            var emitter = new LibraryEmitter(idents, AtomTableEmitter.LUA_STRING_ATOMS);
+            var libraries = roundEnv.getElementsAnnotatedWith(LuaLibrary.class);
+            try {
+                for (var el : libraries) {
+                    if (el instanceof TypeElement t) {
+                        var library = builder.build(t);
+                        if (library != null) emitter.emit(library).writeTo(processingEnv.getFiler());
                     }
                 }
+                if (!libraries.isEmpty())
+                    new AtomTableEmitter().emitConstants(idents).writeTo(processingEnv.getFiler());
+            } catch (IOException e) {
+                throw new RuntimeException(e);
             }
             return true;
         }

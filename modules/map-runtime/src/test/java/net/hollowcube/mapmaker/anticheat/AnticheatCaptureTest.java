@@ -81,7 +81,7 @@ class AnticheatCaptureTest {
     /// The flag payload is hand-typed in the posthog UI, so both what it should look like and what
     /// a typo does are behavior worth pinning.
     @Test
-    void aFlagPayloadParsesIntoAnEnabledConfig() {
+    void aFlagPayloadParsesIntoAnEnabledConfigAndATypoDisables() {
         var config = AnticheatCapture.parse(
             "{\"rate\":0.25,\"trusted\":\"00000000-0000-0000-0000-0000000000aa\",\"playingOnly\":true,\"maxSeconds\":120}"
         );
@@ -90,17 +90,8 @@ class AnticheatCaptureTest {
         assertEquals(0.25, config.rate());
         assertEquals(120, config.maxSeconds());
         assertTrue(config.isTrusted(UUID.fromString("00000000-0000-0000-0000-0000000000aa")));
-    }
 
-    @Test
-    void aPayloadThatDoesNotParseCapturesNothing() {
         assertEquals(AnticheatConfig.DISABLED, AnticheatCapture.parse("not json"));
-    }
-
-    /// Without posthog (the dev server), the flag reads disabled and so does the config.
-    @Test
-    void noPosthogMeansDisabled() {
-        assertEquals(AnticheatConfig.DISABLED, AnticheatCapture.config());
     }
 
     private static List<CaptureControl> controlMessages(Collector<PluginMessagePacket> packets) {

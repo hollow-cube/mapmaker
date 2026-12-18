@@ -30,9 +30,9 @@ public final class TerraformBiomeChunk {
         if (biomes != null) {
             var section = chunk.getSectionAt(y);
             var palette = section.biomePalette();
-            var index = palette.get(globalToSectionRelative(x) / 4,
-                    globalToSectionRelative(y) / 4,
-                    globalToSectionRelative(z) / 4);
+            var index = palette.get(globalToSectionRelative(x),
+                    globalToSectionRelative(y),
+                    globalToSectionRelative(z));
             return Objects.requireNonNull(biomes.getKey(index), "no such biome for index: " + index);
         }
         return null;
@@ -53,12 +53,7 @@ public final class TerraformBiomeChunk {
             var index = biomes.getId(biome);
 
             if (index != -1) {
-                palette.set(
-                        globalToSectionRelative(x) / 4,
-                        globalToSectionRelative(y) / 4,
-                        globalToSectionRelative(z) / 4,
-                        index
-                );
+                palette.set(globalToSectionRelative(x), globalToSectionRelative(y), globalToSectionRelative(z), index);
                 var tracker = ChangeTracker.of(chunk.getInstance());
                 if (tracker != null) tracker.markBiome(
                         chunk.getChunkX() << 4 | globalToSectionRelative(x), y,
@@ -106,10 +101,6 @@ public final class TerraformBiomeChunk {
         for (Section section : chunk.getSections()) {
             final int index = i;
             section.biomePalette().replaceAll((x, y, z, old) -> {
-                x *= 4;
-                y *= 4;
-                z *= 4;
-
                 var oldBiome = biomes.getKey(old);
                 return predicate.test(x + xOffset, y + (index + yOffset) * 16, z + zOffset, oldBiome) ? id : old;
             });

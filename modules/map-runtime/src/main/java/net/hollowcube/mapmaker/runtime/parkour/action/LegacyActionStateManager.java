@@ -3,6 +3,7 @@ package net.hollowcube.mapmaker.runtime.parkour.action;
 import net.hollowcube.common.util.OpUtils;
 import net.hollowcube.mapmaker.map.MapPlayer;
 import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.map.entity.potion.PotionEffectList;
 import net.hollowcube.mapmaker.runtime.PlayState;
 import net.hollowcube.mapmaker.runtime.parkour.action.impl.*;
@@ -135,6 +136,7 @@ public class LegacyActionStateManager {
 
         var ghostBlocks = GhostBlockHolder.forPlayer(player);
         ghostBlocks.load(state.ghostBlocks());
+        PlayerTimers.forPlayer(player).load(state.timers());
 
         // Apply items to current state.
         var items = state.get(Attachments.HOTBAR_ITEMS, HotbarItems.EMPTY);
@@ -223,6 +225,8 @@ public class LegacyActionStateManager {
 
         var ghostBlocks = GhostBlockHolder.forPlayerOptional(player);
         playState.setGhostBlocks(ghostBlocks == null ? Map.of() : ghostBlocks.save());
+        var timers = PlayerTimers.forPlayerOptional(player);
+        playState.setTimers(timers == null ? PlayerTimers.Snapshot.EMPTY : timers.snapshot());
 
         var items = playState.get(Attachments.HOTBAR_ITEMS, HotbarItems.EMPTY);
         playState.set(

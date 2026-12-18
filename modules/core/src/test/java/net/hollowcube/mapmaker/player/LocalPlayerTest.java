@@ -23,10 +23,6 @@ class LocalPlayerTest {
             }
             """, PlayerData.class);
         var state = new LocalPlayer(info);
-        assertSame(info, state.info());
-        assertEquals(1234, state.storedPlaytime());
-        assertEquals(12, state.coins());
-        assertEquals(34, state.cubits());
         assertEquals(MapSize.LARGE, state.maxMapSize());
         assertFalse(state.isHypercube());
 

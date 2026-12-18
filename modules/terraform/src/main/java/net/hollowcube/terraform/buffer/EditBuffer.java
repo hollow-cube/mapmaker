@@ -358,13 +358,14 @@ public final class EditBuffer {
             return section;
         }
 
-        /// Copy the given world biome palette into this section biomes
+        /// Copy the given world biome palette into this section biomes. The world palette is per block, so
+        /// each 4³ cell takes the biome at its min corner.
         @ApiStatus.Internal
         public void captureBiomes(int sectionX, int sectionY, int sectionZ, Palette worldBiomes) {
             BufferSection section = section(sectionX << 4, sectionY << 4, sectionZ << 4);
             for (int y = 0; y < 4; y++) {
                 for (int z = 0; z < 4; z++) {
-                    for (int x = 0; x < 4; x++) section.setBiome(x, y, z, worldBiomes.get(x, y, z));
+                    for (int x = 0; x < 4; x++) section.setBiome(x, y, z, worldBiomes.get(x << 2, y << 2, z << 2));
                 }
             }
         }

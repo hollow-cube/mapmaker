@@ -53,15 +53,11 @@ class PlateTriggerTest extends AbstractMapWorldTest<TestMapWorld> {
 
         assertEquals("mapmaker:pressure_plate/3_41_-2", trigger.id());
         assertFalse(trigger.data().once());
-    }
 
-    @Test
-    void plateWithoutDataDoesNothing() {
-        var trigger = index(
+        var withoutData = index(
             Block.HEAVY_WEIGHTED_PRESSURE_PLATE.withHandler(PressurePlateBlock.INSTANCE)
         );
-
-        assertEquals(TriggerNodeData.EMPTY, trigger.data());
+        assertEquals(TriggerNodeData.EMPTY, withoutData.data());
     }
 
     private TriggerNode index(Block block) {

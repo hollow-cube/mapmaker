@@ -28,10 +28,7 @@ class PostgresUriTest {
         uri = PostgresUri.parse("jdbc:postgresql://localhost:5432/map-service");
         assertEquals("jdbc:postgresql://localhost:5432/map-service", uri.jdbcUrl());
         assertNull(uri.user());
-    }
 
-    @Test
-    void testRejectsOtherSchemes() {
         assertThrows(
             IllegalArgumentException.class,
             () -> PostgresUri.parse("mysql://localhost/map-service")

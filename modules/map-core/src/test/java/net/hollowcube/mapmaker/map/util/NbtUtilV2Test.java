@@ -9,34 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 class NbtUtilV2Test {
 
     @Test
-    void readsEmptyItemIdAsAir() {
-        var item = CompoundBinaryTag.builder()
-            .putString("id", "")
-            .build();
-
-        assertSame(ItemStack.AIR, NbtUtilV2.readItemStack(item));
-    }
-
-    @Test
-    void readsMalformedItemIdAsAir() {
-        var item = CompoundBinaryTag.builder()
-            .putString("id", "not an item")
-            .build();
-
-        assertSame(ItemStack.AIR, NbtUtilV2.readItemStack(item));
-    }
-
-    @Test
-    void readsUnknownItemIdAsAir() {
-        var item = CompoundBinaryTag.builder()
-            .putString("id", "minecraft:not_an_item")
-            .build();
-
-        assertSame(ItemStack.AIR, NbtUtilV2.readItemStack(item));
-    }
-
-    @Test
-    void readsMissingItemIdAsAir() {
+    void readsUnusableItemIdAsAir() {
+        for (var id : new String[]{"", "not an item", "minecraft:not_an_item"}) {
+            var item = CompoundBinaryTag.builder().putString("id", id).build();
+            assertSame(ItemStack.AIR, NbtUtilV2.readItemStack(item), id);
+        }
         assertSame(ItemStack.AIR, NbtUtilV2.readItemStack(CompoundBinaryTag.empty()));
     }
 }

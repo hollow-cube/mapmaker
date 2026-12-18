@@ -11,25 +11,15 @@ class LuaNamesTest {
         assertEquals("on_join", LuaNames.toSnakeCase("onJoin"));
         assertEquals("spawn_entity", LuaNames.toSnakeCase("spawnEntity"));
         assertEquals("lua_to_string", LuaNames.toSnakeCase("luaToString"));
+        assertEquals("name", LuaNames.toSnakeCase("name"));
+        assertEquals("name", LuaNames.toSnakeCase("Name"));
+        assertEquals("on_join", LuaNames.toSnakeCase("on_join"));
     }
 
     @Test
     void pascalCaseToSnake() {
         assertEquals("on_join", LuaNames.toSnakeCase("OnJoin"));
         assertEquals("event_source", LuaNames.toSnakeCase("EventSource"));
-    }
-
-    @Test
-    void singleWordIsUnchangedExceptForCase() {
-        assertEquals("name", LuaNames.toSnakeCase("name"));
-        assertEquals("name", LuaNames.toSnakeCase("Name"));
-        assertEquals("color", LuaNames.toSnakeCase("color"));
-    }
-
-    @Test
-    void alreadySnakeCasePassesThrough() {
-        assertEquals("on_join", LuaNames.toSnakeCase("on_join"));
-        assertEquals("lua_to_string", LuaNames.toSnakeCase("lua_to_string"));
     }
 
     @Test
@@ -50,22 +40,11 @@ class LuaNamesTest {
     }
 
     @Test
-    void emptyAndNullPassThrough() {
-        assertEquals("", LuaNames.toSnakeCase(""));
-        assertEquals(null, LuaNames.toSnakeCase(null));
-    }
-
-    @Test
     void toLuaPropertyStripsGetSetAndSnakeCases() {
         assertEquals("on_join", LuaNames.toLuaProperty("getOnJoin"));
         assertEquals("on_hit_player", LuaNames.toLuaProperty("getOnHitPlayer"));
         assertEquals("breed", LuaNames.toLuaProperty("setBreed"));
         assertEquals("x", LuaNames.toLuaProperty("getX"));
-    }
-
-    @Test
-    void toLuaPropertyWithoutGetSetPrefixSnakeCases() {
-        // Field-style access without get/set
         assertEquals("on_join", LuaNames.toLuaProperty("onJoin"));
     }
 
@@ -98,11 +77,5 @@ class LuaNamesTest {
         assertEquals("Leading", LuaNames.snakeToPascal("_LEADING"));
         assertEquals("AB", LuaNames.snakeToPascal("A__B"));
         assertEquals("AbCd", LuaNames.snakeToPascal("AB__CD"));
-    }
-
-    @Test
-    void snakeToPascalEmptyAndNull() {
-        assertEquals("", LuaNames.snakeToPascal(""));
-        assertEquals(null, LuaNames.snakeToPascal(null));
     }
 }

@@ -14,27 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /// opposite sides of a deploy boundary, so a change here is a change on both.
 class CaptureControlTest {
 
+    /// A missing cohort or capture id is left out rather than written as null.
     @Test
-    void testStartCarriesTheCaptureIdReasonCohortAndTrim() {
+    void testEachMessageEncodesByteForByte() {
         assertEncodes(new CaptureControl.Start("run-1", TraceHeader.Reason.RUN, TraceHeader.Cohort.TRUSTED,
                 TrimPolicy.DEFAULT), CaptureControl.KIND_START,
             "{\"captureId\":\"run-1\",\"reason\":\"run\",\"cohort\":\"trusted\",\"trim\":{\"chunkRadius\":2,\"entityRange\":8}}");
-    }
-
-    @Test
-    void testStartWithoutACohortLeavesItOut() {
         assertEncodes(new CaptureControl.Start("run-1", TraceHeader.Reason.MANUAL, null, TrimPolicy.EVERYTHING),
             CaptureControl.KIND_START,
             "{\"captureId\":\"run-1\",\"reason\":\"manual\",\"trim\":{\"chunkRadius\":-1,\"entityRange\":8}}");
-    }
-
-    @Test
-    void testStopIsNothingButTheCaptureId() {
         assertEncodes(new CaptureControl.Stop("run-1"), CaptureControl.KIND_STOP, "{\"captureId\":\"run-1\"}");
-    }
-
-    @Test
-    void testFlushWithNoCaptureOpenCarriesOnlyTheReason() {
         assertEncodes(new CaptureControl.Flush(null, TraceHeader.Reason.MANUAL), CaptureControl.KIND_FLUSH,
             "{\"reason\":\"manual\"}");
         assertEncodes(new CaptureControl.Flush("run-1", TraceHeader.Reason.FLAG), CaptureControl.KIND_FLUSH,

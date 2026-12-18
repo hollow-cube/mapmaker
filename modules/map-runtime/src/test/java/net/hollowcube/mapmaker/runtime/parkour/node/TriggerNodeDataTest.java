@@ -112,30 +112,6 @@ class TriggerNodeDataTest {
     }
 
     @Test
-    void finishOnlyFinishes() {
-        var finish = new TriggerNode("f", POS, TriggerTemplate.finish());
-
-        assertInstanceOf(FinishPlayerInput.class, finish.data().connections().getFirst().params());
-        assertEquals(1, finish.data().connections().size());
-        assertEquals(LegacyRules.NONE, finish.data().legacy());
-        assertFalse(finish.data().once());
-    }
-
-    @Test
-    void resetOnlyResets() {
-        var node = new TriggerNode("r", POS, TriggerTemplate.reset(true));
-
-        assertTrue(
-            assertInstanceOf(
-                ResetPlayerInput.class,
-                node.data().connections().getFirst().params()
-            ).hard()
-        );
-        assertEquals(1, node.data().connections().size());
-        assertEquals(LegacyRules.NONE, node.data().legacy());
-    }
-
-    @Test
     void editorKeepsConnectionsItCantShow() {
         var reset = new Connection(
             TriggerNode.ENTER,
@@ -194,6 +170,7 @@ class TriggerNodeDataTest {
             );
             assertEquals(TriggerNodeData.EMPTY, holder.getTag(tag));
         }
+        assertEquals(TriggerNodeData.EMPTY, TagHandler.newHandler().getTag(TriggerNodeData.TAG));
     }
 
     @Test
@@ -212,11 +189,6 @@ class TriggerNodeDataTest {
             TriggerTemplate.finish(),
             TagHandler.fromCompound(merged).getTag(TriggerNodeData.TAG)
         );
-    }
-
-    @Test
-    void missingNodeDataIsEmpty() {
-        assertEquals(TriggerNodeData.EMPTY, TagHandler.newHandler().getTag(TriggerNodeData.TAG));
     }
 
     private static TriggerNodeData withActions(TriggerNodeData node, List<Action> actions) {

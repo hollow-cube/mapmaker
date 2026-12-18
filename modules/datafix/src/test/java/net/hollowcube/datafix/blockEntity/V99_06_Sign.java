@@ -19,34 +19,22 @@ class V99_06_Sign extends AbstractBlockEntityUpgradeTest {
     }
 
     @Test
-    void upgradeId() {
+    void upgrade() {
         var result = upgradeC(0, CURRENT);
         assertEquals("minecraft:sign", result.getString("id"));
-    }
 
-    @Test
-    void defaultWaxedValue() {
-        var result = upgradeC(0, CURRENT);
         assertEquals(0, result.getByte("is_waxed"));
-    }
 
-    @Test
-    void defaultBackText() {
-        var result = upgradeC(0, CURRENT);
         var backText = result.getCompound("back_text");
         assertEquals(0, backText.getByte("has_glowing_text"));
         assertEquals("black", backText.getString("color"));
-        var messages = backText.getList("messages");
-        assertEquals(4, messages.size());
-        for (var message : messages) {
+        var backMessages = backText.getList("messages");
+        assertEquals(4, backMessages.size());
+        for (var message : backMessages) {
             var component = assertDoesNotThrow(() -> NbtComponentSerializer.nbt().deserialize(message));
             assertEquals("", PlainTextComponentSerializer.plainText().serialize(component));
         }
-    }
 
-    @Test
-    void frontText() {
-        var result = upgradeC(0, CURRENT);
         var frontText = result.getCompound("front_text");
         assertEquals(0, frontText.getByte("has_glowing_text"));
         assertEquals("black", frontText.getString("color"));
@@ -62,5 +50,4 @@ class V99_06_Sign extends AbstractBlockEntityUpgradeTest {
             }, PlainTextComponentSerializer.plainText().serialize(component));
         }
     }
-
 }

@@ -2,9 +2,11 @@ package net.hollowcube.datafix.versions.v5xxx;
 
 import net.hollowcube.datafix.DataTypes;
 import net.hollowcube.datafix.DataVersion;
+import net.hollowcube.datafix.util.DataFixUtils;
 import net.hollowcube.datafix.util.Value;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Map;
 
 import static net.hollowcube.datafix.util.DataFixUtils.namespaced;
@@ -52,6 +54,7 @@ public class V5008 extends DataVersion {
 
     private static Value fixRemoveMapColorComponent(Value dataComponents) {
         dataComponents.remove("minecraft:map_color");
+        DataFixUtils.fixComponentIdReferences(dataComponents, "minecraft:map_color", List.of(), true);
         return null;
     }
 

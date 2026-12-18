@@ -65,11 +65,19 @@ final class Backends {
 
     // Server name to hub pod id, so a player kicked off a hub is sent to any hub but that one.
     private final Map<String, String> hubIds = new ConcurrentHashMap<>();
+    private final Duration lookupBudget;
+    private final Duration lookupRetryDelay;
 
     Backends(Logger logger, ProxyServer proxy, SessionService sessions) {
+        this(logger, proxy, sessions, LOOKUP_BUDGET, LOOKUP_RETRY_DELAY);
+    }
+
+    Backends(Logger logger, ProxyServer proxy, SessionService sessions, Duration lookupBudget, Duration lookupRetryDelay) {
         this.logger = logger;
         this.proxy = proxy;
         this.sessions = sessions;
+        this.lookupBudget = lookupBudget;
+        this.lookupRetryDelay = lookupRetryDelay;
         this.via = proxy.getPluginManager().isLoaded("viaversion");
         if (!via) logger.warn("viaversion is not loaded, backends are connected to in the player's protocol");
     }
@@ -106,7 +114,7 @@ final class Backends {
     /// @param retryNull whether null means "not yet" rather than an answer
     private CompletableFuture<@Nullable GameServer> lookup(String what, Callable<@Nullable GameServer> call, boolean retryNull) {
         return CompletableFuture.supplyAsync(() -> {
-            long deadline = System.nanoTime() + LOOKUP_BUDGET.toNanos();
+            long deadline = System.nanoTime() + lookupBudget.toNanos();
             while (true) {
                 try {
                     var found = executor.submit(call).get(LOOKUP_ATTEMPT_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
@@ -123,9 +131,9 @@ final class Backends {
                     throw new IllegalStateException("interrupted finding " + what, e);
                 }
 
-                if (System.nanoTime() + LOOKUP_RETRY_DELAY.toNanos() - deadline >= 0) return null;
+                if (System.nanoTime() + lookupRetryDelay.toNanos() - deadline >= 0) return null;
                 try {
-                    Thread.sleep(LOOKUP_RETRY_DELAY);
+                    Thread.sleep(lookupRetryDelay);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new IllegalStateException("interrupted finding " + what, e);

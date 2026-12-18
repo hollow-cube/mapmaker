@@ -34,12 +34,11 @@ public class MessageArgument extends Argument<String> {
 
     @Override
     public @NotNull ArgumentParserType argumentType() {
-        return ArgumentParserType.STRING;
+        return ArgumentParserType.GREEDY_STRING;
     }
 
     @Override
     public void properties(@NotNull NetworkBuffer buffer) {
-        buffer.write(NetworkBuffer.VAR_INT, 2);
     }
 
     @Override

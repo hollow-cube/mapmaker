@@ -27,3 +27,13 @@ tasks.register<JavaExec>("dumpTrace") {
         if (providers.gradleProperty("frames").isPresent) "--frames" else "",
     )
 }
+
+// Regenerates the golden trace for the current format version after a bump.
+tasks.register<JavaExec>("writeTraceFixture") {
+    group = "anticheat"
+    description = "Rewrites src/test/resources/traces/v<latest>/basic.trace from TraceFixture."
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "net.hollowcube.anticheat.log.TraceFixture"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    workingDir = projectDir
+}

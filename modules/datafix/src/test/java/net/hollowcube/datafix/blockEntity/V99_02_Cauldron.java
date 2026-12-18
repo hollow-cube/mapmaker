@@ -10,15 +10,10 @@ class V99_02_Cauldron extends AbstractBlockEntityUpgradeTest {
     private static final int CURRENT = 4314;
 
     @Test
-    void upgradeId() {
+    void upgrade() {
         var result = upgradeC(0, CURRENT);
         assertEquals("minecraft:brewing_stand", result.getString("id"));
-    }
 
-    @Test
-    void expectedKeys() {
-        var result = upgradeC(0, CURRENT);
         assertEquals(Set.of("x", "y", "z", "id", "Items", "Lock", "BrewTime"), result.keySet());
     }
-
 }

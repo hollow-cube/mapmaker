@@ -26,7 +26,7 @@ public class CommandNodeBuilder {
 
     public CommandNodeBuilder(@NotNull String name, @NotNull CommandNode node) {
         this.name = name;
-        this.flags = DeclareCommandsPacket.getFlag(DeclareCommandsPacket.NodeType.LITERAL, node.isExecutable(), node.redirect() != null, false);
+        this.flags = flags(true, node.isExecutable(), node.redirect() != null, false);
         if (node.redirect() != null) {
             this.redirectedNode = node.redirect();
         }
@@ -39,7 +39,7 @@ public class CommandNodeBuilder {
     public CommandNodeBuilder(@NotNull CommandNode.ArgumentPair argumentPair) {
         var argument = argumentPair.argument();
         var node = argumentPair.node();
-        this.flags = DeclareCommandsPacket.getFlag(argumentPair.argument().getType(), node.isExecutable(), node.redirect() != null, argumentPair.argument().getType() == DeclareCommandsPacket.NodeType.ARGUMENT && node.shouldSuggest() && argumentPair.argument().shouldSuggest());
+        this.flags = flags(argument.isLiteral(), node.isExecutable(), node.redirect() != null, !argument.isLiteral() && node.shouldSuggest() && argument.shouldSuggest());
 
         this.name = argument.id();
 
@@ -48,7 +48,7 @@ public class CommandNodeBuilder {
             return;
         }
 
-        if (argument.getType() == DeclareCommandsPacket.NodeType.ARGUMENT) {
+        if (!argument.isLiteral()) {
             if (node.shouldSuggest()) {
                 this.suggestionsType = "minecraft:ask_server";
             }
@@ -63,7 +63,7 @@ public class CommandNodeBuilder {
     }
 
     private static void ensureOneSuggestion(@NotNull List<CommandNode.ArgumentPair> children, @NotNull  String name) {
-        var suggestingArgumentChildren = children.stream().filter(node -> node.argument().getType() == DeclareCommandsPacket.NodeType.ARGUMENT && node.argument().shouldSuggest()).toList();
+        var suggestingArgumentChildren = children.stream().filter(node -> !node.argument().isLiteral() && node.argument().shouldSuggest()).toList();
         final long count = suggestingArgumentChildren.size();
         if (count > 1) {
             log.debug("More then two argument children for node {}: [{}]", name, suggestingArgumentChildren.stream().map(pair -> pair.argument().id()).collect(Collectors.joining(", ")));
@@ -74,6 +74,14 @@ public class CommandNodeBuilder {
         }
     }
 
+    private static byte flags(boolean literal, boolean executable, boolean redirect, boolean suggestionType) {
+        int flags = literal ? DeclareCommandsPacket.TYPE_LITERAL : DeclareCommandsPacket.TYPE_ARGUMENT;
+        if (executable) flags |= DeclareCommandsPacket.IS_EXECUTABLE;
+        if (redirect) flags |= DeclareCommandsPacket.HAS_REDIRECT;
+        if (suggestionType) flags |= DeclareCommandsPacket.HAS_SUGGESTION_TYPE;
+        return (byte) flags;
+    }
+
     private static int priority(@NotNull ArgumentParserType type) {
         if (type == ArgumentParserType.SCORE_HOLDER) {
             return 10;
@@ -81,24 +89,19 @@ public class CommandNodeBuilder {
         return 0;
     }
 
-    public @NotNull  DeclareCommandsPacket.Node toNode(@NotNull CommandEvaluationContext context) {
-        var packetNode = new DeclareCommandsPacket.Node();
-
-        packetNode.flags = this.flags;
-        packetNode.name = this.name;
-        packetNode.parser = this.parser;
-        packetNode.properties = this.properties;
-        packetNode.suggestionsType = this.suggestionsType;
+    public @NotNull DeclareCommandsPacket.Node toNode(@NotNull CommandEvaluationContext context) {
+        int redirectedNode = 0;
         if (this.redirectedNode != null) {
             var redirect = context.getId(this.redirectedNode);
             if (redirect != null)
-                packetNode.redirectedNode = redirect;
+                redirectedNode = redirect;
         }
-        packetNode.children = this.children.stream()
+        var children = this.children.stream()
                 .map(context::getId)
                 .filter(Objects::nonNull)
                 .mapToInt(i -> i).toArray();
 
-        return packetNode;
+        return new DeclareCommandsPacket.Node(this.flags, children, redirectedNode, this.name,
+                this.parser, this.properties, this.suggestionsType);
     }
 }

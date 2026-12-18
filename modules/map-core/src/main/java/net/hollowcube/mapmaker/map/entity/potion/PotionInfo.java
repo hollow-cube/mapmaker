@@ -3,6 +3,7 @@ package net.hollowcube.mapmaker.map.entity.potion;
 import it.unimi.dsi.fastutil.ints.Int2DoubleFunction;
 import net.hollowcube.common.lang.LanguageProviderV2;
 import net.hollowcube.mapmaker.to_be_refactored.BadSprite;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.codec.Codec;
@@ -138,6 +139,7 @@ public record PotionInfo(
             this.icon = icon
                     .set(DataComponents.CUSTOM_NAME, Component.translatable("gui.effect.potion.type." + id + ".name"))
                     .set(DataComponents.LORE, LanguageProviderV2.translateMulti("gui.effect.potion.type." + id + ".lore", List.of()))
+                    .set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP)
                     .build();
             return this;
         }

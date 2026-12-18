@@ -153,14 +153,7 @@ class ClipboardRemapTest {
 
         EditBuffer air = EditBuffer.builder().fillSection(0, 4, 0, Block.AIR.stateId()).build();
         assertEquals(0, countSet(Clipboard.remap(air, Transform.rotateY(90), true)));
-    }
-
-    @Test
-    void emptyBufferStaysEmpty() {
-        assertEquals(
-            0,
-            Clipboard.remap(EditBuffer.empty(), Transform.rotateY(90), false).sectionCount()
-        );
+        assertEquals(0, Clipboard.remap(EditBuffer.empty(), Transform.rotateY(90), false).sectionCount());
     }
 
     @Test

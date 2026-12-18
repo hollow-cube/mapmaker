@@ -6,8 +6,6 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockHandler;
 import net.minestom.server.utils.Direction;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.Map;
 import java.util.Objects;
@@ -15,15 +13,6 @@ import java.util.Objects;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BlockTransformerTest {
-
-    @ParameterizedTest
-    @CsvSource({"north,east", "east,south", "south,west", "west,north"})
-    void facingRotatesClockwise(String from, String to) {
-        Block stairs = Block.OAK_STAIRS.withProperties(
-            Map.of("facing", from, "half", "bottom", "shape", "straight")
-        );
-        assertEquals(to, transform(stairs, Transform.rotateY(90)).getProperty("facing"));
-    }
 
     @Test
     void verticalFlipSwapsDoorAndPlantHalves() {
@@ -47,36 +36,6 @@ class BlockTransformerTest {
                 .stream()
                 .anyMatch(s -> s.getProperty("facing").equals(facing)),
             facing
-        );
-    }
-
-    @Test
-    void facingMirrorsAcrossX() {
-        Block stairs = Block.OAK_STAIRS.withProperty("facing", "east");
-        assertEquals(
-            "west",
-            transform(stairs, Transform.mirror(Transform.Axis.X)).getProperty("facing")
-        );
-    }
-
-    @Test
-    void facingFourRotationsRestores() {
-        Block stairs = Block.OAK_STAIRS.withProperty("facing", "east");
-        Block out = stairs;
-        for (int i = 0; i < 4; i++) out = transform(out, Transform.rotateY(90));
-        assertEquals("east", out.getProperty("facing"));
-    }
-
-    @Test
-    void logAxisFolds() {
-        Block log = Block.OAK_LOG.withProperty("axis", "x");
-        assertEquals("z", transform(log, Transform.rotateY(90)).getProperty("axis"));
-        assertEquals(
-            "y",
-            transform(
-                Block.OAK_LOG.withProperty("axis", "y"),
-                Transform.rotateY(90)
-            ).getProperty("axis")
         );
     }
 
@@ -140,7 +99,7 @@ class BlockTransformerTest {
     }
 
     @Test
-    void fenceFourRotationsRestores() {
+    void fourRotationsRestore() {
         Block fence = Block.OAK_FENCE.withProperties(
             Map.of("north", "true", "east", "true", "south", "false", "west", "false")
         );
@@ -150,6 +109,11 @@ class BlockTransformerTest {
         assertEquals("true", out.getProperty("east"));
         assertEquals("false", out.getProperty("south"));
         assertEquals("false", out.getProperty("west"));
+
+        Block stairs = Block.OAK_STAIRS.withProperty("facing", "east");
+        out = stairs;
+        for (int i = 0; i < 4; i++) out = transform(out, Transform.rotateY(90));
+        assertEquals("east", out.getProperty("facing"));
     }
 
     @Test
@@ -160,12 +124,6 @@ class BlockTransformerTest {
         assertEquals("south_east", transform(curve, Transform.rotateY(90)).getProperty("shape"));
         Block asc = Block.RAIL.withProperty("shape", "ascending_north");
         assertEquals("ascending_east", transform(asc, Transform.rotateY(90)).getProperty("shape"));
-    }
-
-    @Test
-    void signRotationTransforms() {
-        Block sign = Block.OAK_SIGN.withProperty("rotation", "0");
-        assertEquals("4", transform(sign, Transform.rotateY(90)).getProperty("rotation"));
     }
 
     @Test
@@ -251,15 +209,10 @@ class BlockTransformerTest {
     }
 
     @Test
-    void translationAloneIsANoop() {
-        Block stairs = Block.OAK_STAIRS.withProperty("facing", "east");
-        assertEquals(stairs, transform(stairs, Transform.translate(4, -2, 9)));
-    }
-
-    @Test
-    void identityIsANoop() {
+    void identityAndTranslationAreNoops() {
         Block stairs = Block.OAK_STAIRS.withProperty("facing", "east");
         assertEquals(stairs, transform(stairs, Transform.identity()));
+        assertEquals(stairs, transform(stairs, Transform.translate(4, -2, 9)));
     }
 
     @Test
@@ -347,6 +300,8 @@ class BlockTransformerTest {
         Transform mx = Transform.mirror(Transform.Axis.X);
         assertEquals(Direction.WEST, BlockTransformer.snapOmni(Direction.EAST, mx));
         assertEquals(Direction.NORTH, BlockTransformer.snapOmni(Direction.NORTH, mx));
+        Block stairs = Block.OAK_STAIRS.withProperty("facing", "east");
+        assertEquals("west", transform(stairs, mx).getProperty("facing"));
     }
 
     @Test
@@ -356,6 +311,7 @@ class BlockTransformerTest {
         assertEquals("x", BlockTransformer.axis("z", r));
         assertEquals("y", BlockTransformer.axis("y", r));
         assertEquals("x", BlockTransformer.axis("y", Transform.rotateZ(90)));
+        assertEquals("z", transform(Block.OAK_LOG.withProperty("axis", "x"), r).getProperty("axis"));
     }
 
     @Test

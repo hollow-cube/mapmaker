@@ -44,7 +44,7 @@ public final class AnticheatTap {
     /// Outbound entry, before `via-encoder` when via is installed.
     public static final String ENCODER_NAME = "hc-anticheat-encoder";
 
-    /// Pipeline handler names from ViaVersion 5.12.0 (ViaDecodeHandler, ViaEncodeHandler,
+    /// Pipeline handler names from ViaVersion 5.13 (ViaDecodeHandler, ViaEncodeHandler,
     /// VelocityChannelInitializer).
     static final String VIA_DECODER = "via-decoder";
     static final String VIA_ENCODER = "via-encoder";

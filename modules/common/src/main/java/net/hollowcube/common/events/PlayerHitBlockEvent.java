@@ -65,7 +65,8 @@ public final class PlayerHitBlockEvent implements PlayerInstanceEvent, BlockEven
 
     @ApiStatus.Internal
     public static void post(ClientPlayerActionPacket packet, Player player) {
-        if (packet.status() == ClientPlayerActionPacket.Status.CHANGED_DIGGING_DIRECTION) {
+        if (packet.status() == ClientPlayerActionPacket.Status.CHANGED_DIGGING_DIRECTION
+            || packet.status() == ClientPlayerActionPacket.Status.CANCEL_USE_ITEM) {
             PlayerActionListener.playerActionListener(packet, player);
             return;
         }

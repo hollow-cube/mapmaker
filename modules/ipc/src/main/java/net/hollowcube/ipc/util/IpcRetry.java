@@ -13,6 +13,14 @@ public final class IpcRetry {
     private IpcRetry() {}
 
     public static void run(Runnable call) {
+        run(call, Thread::sleep);
+    }
+
+    interface Sleep {
+        void sleep(long millis) throws InterruptedException;
+    }
+
+    static void run(Runnable call, Sleep sleep) {
         for (int attempt = 0;; attempt++) {
             try {
                 call.run();
@@ -23,7 +31,7 @@ public final class IpcRetry {
                 logger.warn("{} failed, retrying: {}", e.call(), e.getMessage());
             }
             try {
-                Thread.sleep(DELAYS_MILLIS[attempt]);
+                sleep.sleep(DELAYS_MILLIS[attempt]);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IllegalStateException("interrupted while retrying", e);

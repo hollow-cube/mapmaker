@@ -8,7 +8,6 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /// Drives the generated head_db queries against a real Postgres built from the same migrations the
 /// generator described them against. The search case pins what `head_db_search` makes findable,
@@ -53,21 +52,16 @@ class HeadsQueriesTest {
     }
 
     @Test
-    void getHeadsWithSearch_pagesWithTheWindowCount() {
-        HeadsQueries.GetHeadsWithSearchRow first = db.heads.getHeadsWithSearch("head:*", 0, 1).getFirst();
-        HeadsQueries.GetHeadsWithSearchRow second = db.heads.getHeadsWithSearch("head:*", 1, 1).getFirst();
-
-        assertEquals(2, first.totalCount());
-        assertEquals(2, second.totalCount());
-        assertNotEquals(first.headDb().id(), second.headDb().id());
-    }
-
-    @Test
-    void getHeadsWithCategory_filtersCountsAndPagesByName() {
+    void pagesCountTheWholeMatchNotThePage() {
         List<HeadsQueries.GetHeadsWithCategoryRow> page = db.heads.getHeadsWithCategory("mob", 0, 10);
         assertEquals(List.of("Creeper Head", "Zombie Head"), page.stream().map(row -> row.headDb().name()).toList());
         for (HeadsQueries.GetHeadsWithCategoryRow row : page) assertEquals(2, row.totalCount());
 
-        assertEquals("Zombie Head", db.heads.getHeadsWithCategory("mob", 1, 1).getFirst().headDb().name());
+        var second = db.heads.getHeadsWithCategory("mob", 1, 1).getFirst();
+        assertEquals("Zombie Head", second.headDb().name());
+        assertEquals(2, second.totalCount());
+
+        var searched = db.heads.getHeadsWithSearch("head:*", 1, 1).getFirst();
+        assertEquals(2, searched.totalCount());
     }
 }

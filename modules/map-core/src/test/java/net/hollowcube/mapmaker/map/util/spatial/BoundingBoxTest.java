@@ -7,94 +7,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BoundingBoxTest {
 
+    private static final BoundingBox BOX = new BoundingBox(0, 0, 0, 10, 10, 10);
+
     @Test
-    void containsPointInside() {
-        BoundingBox box = new BoundingBox(0, 0, 0, 10, 10, 10);
-        assertTrue(box.contains(5, 5, 5));
+    void containsIsInclusiveOfEdges() {
+        assertTrue(BOX.contains(5, 5, 5));
+        assertTrue(BOX.contains(10, 5, 5));
+        assertTrue(BOX.contains(5, 0, 5));
+        assertTrue(BOX.contains(5, 5, 10));
+        assertTrue(BOX.contains(0, 0, 0));
+        assertFalse(BOX.contains(-1, 5, 5));
+        assertFalse(BOX.contains(5, 11, 5));
+        assertFalse(BOX.contains(5, 5, -1));
+
+        assertTrue(BOX.contains(new BoundingBox(1, 1, 1, 9, 9, 9)));
+        assertFalse(BOX.contains(new BoundingBox(-1, -1, -1, 5, 5, 5)));
+        assertFalse(BOX.contains(new BoundingBox(5, 5, 5, 15, 15, 15)));
     }
 
     @Test
-    void containsPointOnEdge() {
-        BoundingBox box = new BoundingBox(0, 0, 0, 10, 10, 10);
-        assertTrue(box.contains(10, 5, 5)); // On the edge
-        assertTrue(box.contains(0, 5, 5)); // On the edge
-        assertTrue(box.contains(5, 10, 5)); // On the edge
-        assertTrue(box.contains(5, 0, 5)); // On the edge
-        assertTrue(box.contains(5, 5, 10)); // On the edge
-        assertTrue(box.contains(5, 5, 0)); // On the edge
-        assertTrue(box.contains(0, 0, 0)); // Corner
-    }
-
-    @Test
-    void doesNotContainPointOutside() {
-        BoundingBox box = new BoundingBox(0, 0, 0, 10, 10, 10);
-        assertFalse(box.contains(-1, 5, 5)); // Outside
-        assertFalse(box.contains(11, 5, 5)); // Outside
-        assertFalse(box.contains(5, -1, 5)); // Outside
-        assertFalse(box.contains(5, 11, 5)); // Outside
-        assertFalse(box.contains(5, 5, -1)); // Outside
-        assertFalse(box.contains(5, 5, 11)); // Outside
-    }
-
-    @Test
-    void containsAnotherBoxInside() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(1, 1, 1, 9, 9, 9);
-        assertTrue(box1.contains(box2));
-    }
-
-    @Test
-    void doesNotContainAnotherBoxOutside() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(-1, -1, -1, 5, 5, 5);
-        assertFalse(box1.contains(box2));
-    }
-
-    @Test
-    void doesNotContainAnotherBoxPartiallyInside() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(5, 5, 5, 15, 15, 15);
-        assertFalse(box1.contains(box2));
-    }
-
-    @Test
-    void intersectsWithAnotherBox() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(5, 5, 5, 15, 15, 15);
-        assertTrue(box1.intersects(box2));
-    }
-
-    @Test
-    void doesNotIntersectWithNonOverlappingBox() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(11, 11, 11, 15, 15, 15);
-        assertFalse(box1.intersects(box2));
-    }
-
-    @Test
-    void intersectsWithTouchingBox() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(10, 5, 5, 15, 15, 15); // Touching at the edge
-        assertTrue(box1.intersects(box2));
-    }
-
-    @Test
-    void doesNotIntersectWithSeparatedBox() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(20, 20, 20, 30, 30, 30); // Completely separated
-        assertFalse(box1.intersects(box2));
-    }
-
-    @Test
-    void intersectsWithBoxOnEdge() {
-        BoundingBox box1 = new BoundingBox(0, 0, 0, 10, 10, 10);
-        BoundingBox box2 = new BoundingBox(10, 0, 0, 20, 10, 10); // Touching at the edge
-        assertTrue(box1.intersects(box2));
-    }
-
-    @Test
-    void intersectsWithSelf() {
-        BoundingBox box = new BoundingBox(0, 0, 0, 10, 10, 10);
-        assertTrue(box.intersects(box)); // A box should always intersect with itself
+    void intersectsIsInclusiveOfTouchingEdges() {
+        assertTrue(BOX.intersects(BOX));
+        assertTrue(BOX.intersects(new BoundingBox(5, 5, 5, 15, 15, 15)));
+        assertTrue(BOX.intersects(new BoundingBox(10, 0, 0, 20, 10, 10)));
+        assertFalse(BOX.intersects(new BoundingBox(11, 11, 11, 15, 15, 15)));
     }
 }

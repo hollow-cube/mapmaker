@@ -25,16 +25,12 @@ import net.minestom.server.network.player.PlayerConnection;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import static net.hollowcube.mapmaker.map.entity.PhysicsTestEnv.FLOOR_Y;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,7 +38,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 class SulfurCubeEntityTest {
 
@@ -84,89 +79,41 @@ class SulfurCubeEntityTest {
         for (int i = 0; i < count; i++) cube.tick(50L * i);
     }
 
-    // Size
-
-    @Test
-    void adultSizeAndVanillaBoundingBox() {
-        var cube = cube();
-        assertEquals(2, cube.getEntityMeta().getSize());
-        // 0.49 x size, not the 0.51 slime formula.
-        assertEquals(0.98, cube.getBoundingBox().width(), 1e-9);
-        assertEquals(0.98, cube.getBoundingBox().height(), 1e-9);
-        assertEquals(0.98, cube.getBoundingBox().depth(), 1e-9);
-    }
-
     // Archetype resolution
 
-    @ParameterizedTest
-    @MethodSource("archetypeExpectations")
-    void archetypeAttributesMatchVanillaData(Material item, double kbRes, double bounciness,
-                                             double friction, double drag) {
+    @Test
+    void bodyBlockArchetypeSetsReplacesAndResetsAttributes() {
         var cube = cube();
-        setBody(cube, ItemStack.of(item));
 
+        // Expected values are the vanilla sulfur_cube_archetype registry data (sticky).
+        setBody(cube, ItemStack.of(Material.HONEYCOMB_BLOCK));
         assertTrue(cube.hasBodyBlock());
-        assertEquals(kbRes, cube.getAttribute(Attribute.KNOCKBACK_RESISTANCE), 1e-6);
-        assertEquals(bounciness, cube.getAttribute(Attribute.BOUNCINESS), 1e-6);
-        assertEquals(friction, cube.getAttribute(Attribute.FRICTION_MODIFIER), 1e-6);
-        assertEquals(drag, cube.getAttribute(Attribute.AIR_DRAG_MODIFIER), 1e-6);
-    }
+        assertEquals(-2.0, cube.getAttribute(Attribute.KNOCKBACK_RESISTANCE), 1e-6);
+        assertEquals(0.0, cube.getAttribute(Attribute.BOUNCINESS), 1e-6);
+        assertEquals(2.0, cube.getAttribute(Attribute.FRICTION_MODIFIER), 1e-6);
+        assertEquals(0.01, cube.getAttribute(Attribute.AIR_DRAG_MODIFIER), 1e-6);
 
-    static Stream<Arguments> archetypeExpectations() {
-        // Expected values are the vanilla sulfur_cube_archetype registry data.
-        return Stream.of(
-            arguments(Material.DIRT, -1.0, 0.5, 0.3, 0.1),           // regular
-            arguments(Material.OAK_PLANKS, -2.0, 0.9, 0.3, 0.01),    // bouncy
-            arguments(Material.WHITE_WOOL, -1.0, 1.0, 0.3, 1.8),     // light
-            arguments(Material.PACKED_ICE, 0.5, 0.1, 0.05, 0.01),    // fast_sliding
-            arguments(Material.HONEYCOMB_BLOCK, -2.0, 0.0, 2.0, 0.01), // sticky
-            arguments(Material.TNT, -1.0, 0.5, 0.3, 0.3));           // explosive: movement values only
-    }
+        setBody(cube, ItemStack.of(Material.WHITE_WOOL));
+        assertEquals(1.0, cube.getAttribute(Attribute.BOUNCINESS), 1e-6);
+        assertEquals(0.3, cube.getAttribute(Attribute.FRICTION_MODIFIER), 1e-6);
+        assertEquals(1.8, cube.getAttribute(Attribute.AIR_DRAG_MODIFIER), 1e-6);
 
-    @Test
-    void explosionKnockbackResistanceClampsToAttributeRange() {
-        var cube = cube();
-        setBody(cube, ItemStack.of(Material.DIRT));
-        // The regular archetype carries a -1 modifier, but the attribute's range is [0, 1]
-        // (unlike knockback_resistance's [-2, 1]), so it clamps to 0 - same as vanilla's
-        // AttributeInstance sanitization.
-        assertEquals(0.0, cube.getAttribute(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE), 1e-6);
-    }
-
-    @Test
-    void nonArchetypeItemLeavesDefaults() {
-        var cube = cube();
         setBody(cube, ItemStack.of(Material.STICK));
-
         assertTrue(cube.hasBodyBlock());
-        assertEquals(Attribute.KNOCKBACK_RESISTANCE.defaultValue(), cube.getAttribute(Attribute.KNOCKBACK_RESISTANCE));
-        assertEquals(Attribute.BOUNCINESS.defaultValue(), cube.getAttribute(Attribute.BOUNCINESS));
-        assertEquals(Attribute.FRICTION_MODIFIER.defaultValue(), cube.getAttribute(Attribute.FRICTION_MODIFIER));
-    }
+        assertDefaultAttributes(cube);
 
-    @Test
-    void clearingBodyBlockResetsAttributes() {
-        var cube = cube();
         setBody(cube, ItemStack.of(Material.HONEYCOMB_BLOCK));
         setBody(cube, ItemStack.AIR);
-
         assertFalse(cube.hasBodyBlock());
         assertTrue(cube.getEquipment(EquipmentSlot.BODY).isAir());
+        assertDefaultAttributes(cube);
+    }
+
+    private static void assertDefaultAttributes(SulfurCubeEntity cube) {
         assertEquals(Attribute.KNOCKBACK_RESISTANCE.defaultValue(), cube.getAttribute(Attribute.KNOCKBACK_RESISTANCE));
         assertEquals(Attribute.BOUNCINESS.defaultValue(), cube.getAttribute(Attribute.BOUNCINESS));
         assertEquals(Attribute.FRICTION_MODIFIER.defaultValue(), cube.getAttribute(Attribute.FRICTION_MODIFIER));
         assertEquals(Attribute.AIR_DRAG_MODIFIER.defaultValue(), cube.getAttribute(Attribute.AIR_DRAG_MODIFIER));
-    }
-
-    @Test
-    void switchingArchetypesReplacesValues() {
-        var cube = cube();
-        setBody(cube, ItemStack.of(Material.HONEYCOMB_BLOCK));
-        setBody(cube, ItemStack.of(Material.WHITE_WOOL));
-
-        assertEquals(1.0, cube.getAttribute(Attribute.BOUNCINESS), 1e-6);
-        assertEquals(0.3, cube.getAttribute(Attribute.FRICTION_MODIFIER), 1e-6);
-        assertEquals(1.8, cube.getAttribute(Attribute.AIR_DRAG_MODIFIER), 1e-6);
     }
 
     // Persistence

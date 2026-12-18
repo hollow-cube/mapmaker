@@ -37,7 +37,7 @@ public class SulfurCubeEntity extends AbstractMobEntity<SulfurCubeMeta> {
 
     public static @Nullable SulfurCubeArchetype archetypeFor(Material material) {
         for (var archetype : MinecraftServer.process().sulfurCubeArchetype().values()) {
-            if (archetype.items().contains(material)) return archetype;
+            if (archetype.items().contains(Material.staticRegistry(), material)) return archetype;
         }
         return null;
     }
@@ -238,7 +238,8 @@ public class SulfurCubeEntity extends AbstractMobEntity<SulfurCubeMeta> {
         if (pushed && hasVelocity()) sendPacketToViewers(getVelocityPacket());
     }
 
-    private void playCubeSound(SoundEvent sound) {
+    private void playCubeSound(@Nullable SoundEvent sound) {
+        if (sound == null) return;
         var random = ThreadLocalRandom.current();
         float volume = 0.4f * getEntityMeta().getSize();
         float pitch = ((random.nextFloat() - random.nextFloat()) * 0.2f + 1.0f) * 0.8f;

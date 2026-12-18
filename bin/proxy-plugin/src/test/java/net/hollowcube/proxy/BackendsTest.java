@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -35,25 +36,26 @@ class BackendsTest {
 
     private final Deque<Supplier<@Nullable GameServer>> answers = new ArrayDeque<>();
     private final List<@Nullable String> excludes = new ArrayList<>();
-    private final Backends backends = new Backends(LoggerFactory.getLogger(BackendsTest.class), fakeProxy(),
-        new SessionService() {
-            @Override
-            public int onlinePlayers() {
-                return 0;
-            }
+    private final SessionService sessions = new SessionService() {
+        @Override
+        public int onlinePlayers() {
+            return 0;
+        }
 
-            @Override
-            public @Nullable GameServer findHub(@Nullable String exclude) {
-                excludes.add(exclude);
-                return answers.removeFirst().get();
-            }
+        @Override
+        public @Nullable GameServer findHub(@Nullable String exclude) {
+            excludes.add(exclude);
+            return answers.removeFirst().get();
+        }
 
-            @Override
-            public @Nullable GameServer findServer(String id) {
-                excludes.add(id);
-                return answers.removeFirst().get();
-            }
-        });
+        @Override
+        public @Nullable GameServer findServer(String id) {
+            excludes.add(id);
+            return answers.removeFirst().get();
+        }
+    };
+    // A budget no test gets near, retried without waiting, so only an answer ends a lookup.
+    private Backends backends = backends(Duration.ofMinutes(5));
 
     @AfterEach
     void close() {
@@ -118,9 +120,12 @@ class BackendsTest {
 
     @Test
     void findHub_isNullOnceTheBudgetIsSpent() {
-        for (int i = 0; i < 100; i++) answers.add(() -> null);
+        backends.close();
+        backends = backends(Duration.ZERO);
+        answers.add(() -> null);
 
         assertNull(backends.findHub(null).join());
+        assertEquals(1, excludes.size());
     }
 
     @Test
@@ -141,6 +146,10 @@ class BackendsTest {
         var server = backends.findServer("isolate-a").join();
         assertNotNull(server);
         assertEquals(Backends.serverName("10.42.0.9"), server.getServerInfo().getName());
+    }
+
+    private Backends backends(Duration budget) {
+        return new Backends(LoggerFactory.getLogger(BackendsTest.class), fakeProxy(), sessions, budget, Duration.ZERO);
     }
 
     private static ProxyServer fakeProxy() {

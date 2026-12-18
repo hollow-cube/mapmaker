@@ -5,6 +5,9 @@
         "minecraft:swing_animation": {
             type: "stab",
             duration: 8
+        },
+        "minecraft:tooltip_display": {
+            hidden_components: ["swing_animation", "minecraft:lore"]
         }
     }
 }

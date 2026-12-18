@@ -103,8 +103,7 @@ public class CommandManagerImpl implements CommandManager {
     @Override
     public @NotNull DeclareCommandsPacket createCommandPacket(@NotNull Player player) {
         var nodes = new ArrayList<DeclareCommandsPacket.Node>();
-        var root = new DeclareCommandsPacket.Node();
-        nodes.add(root);
+        nodes.add(null); // Root, replaced once its children are known
 
         Object2IntMap<CommandNode> commandMap = new Object2IntOpenHashMap<>();
         AtomicInteger id = new AtomicInteger(1);
@@ -139,7 +138,8 @@ public class CommandManagerImpl implements CommandManager {
                 .map(builders -> builders.toNode(context)).toList());
         }
 
-        root.children = rootNodes.toIntArray();
+        nodes.set(0, new DeclareCommandsPacket.Node((byte) DeclareCommandsPacket.TYPE_ROOT,
+            rootNodes.toIntArray(), 0, "", null, null, ""));
 
         return new DeclareCommandsPacket(nodes, 0);
     }

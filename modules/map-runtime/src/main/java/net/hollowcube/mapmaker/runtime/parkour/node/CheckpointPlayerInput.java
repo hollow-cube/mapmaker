@@ -80,15 +80,15 @@ public record CheckpointPlayerInput(
             // Only this checkpoint, so earlier ones can be reached again unless progress indices prevent it
             newHistory = List.of(source.id());
         }
-        playState.setLastState(
-            new PlayState(
-                null,
-                newHistory,
-                respawnPosition,
-                Map.copyOf(playState.ghostBlocks()),
-                Map.copyOf(playState.actionData())
-            )
+        var lastState = new PlayState(
+            null,
+            newHistory,
+            respawnPosition,
+            Map.copyOf(playState.ghostBlocks()),
+            Map.copyOf(playState.actionData())
         );
+        lastState.setTimers(playState.timers());
+        playState.setLastState(lastState);
 
         if (!temporary && world.getPlayerState(player) instanceof ParkourState.AnyPlaying p) {
             world.recordReplayEvent(

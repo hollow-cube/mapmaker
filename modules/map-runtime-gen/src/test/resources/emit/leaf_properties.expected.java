@@ -5,6 +5,7 @@ import java.lang.String;
 import java.lang.foreign.Arena;
 import net.hollowcube.luau.LuaFunc;
 import net.hollowcube.luau.LuaState;
+import net.hollowcube.luau.gen.runtime.LuaStringAtoms;
 import org.jetbrains.annotations.NotNull;
 
 public final class LibLeafProps$luau {
@@ -62,7 +63,7 @@ public final class LibLeafProps$luau {
         LibLeafProps.Thing self = checkThingArg(state, 1);
         short atom = state.toStringAtomRaw(2);
         return switch (atom) {
-            case 1/*color*/ -> self.getColor(state);
+            case LuaStringAtoms.A_color/*color*/ -> self.getColor(state);
             case LuaState.NO_ATOM -> 0;
             default -> 0;
         };

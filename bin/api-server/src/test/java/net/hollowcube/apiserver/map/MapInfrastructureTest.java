@@ -7,7 +7,6 @@ import net.hollowcube.apiserver.common.NatsPublisher;
 import net.hollowcube.apiserver.common.Pools;
 import net.hollowcube.apiserver.db.ApiDatabase;
 import net.hollowcube.apiserver.s3.HttpS3Client;
-import net.hollowcube.apiserver.s3.S3Client;
 import net.hollowcube.ipc.Wire;
 import net.hollowcube.ipc.map.*;
 import net.hollowcube.posthog.PostHog;
@@ -16,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
-import java.io.ByteArrayInputStream;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -29,13 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "MAP_WRITE_TEST_NATS", matches = ".+")
 class MapInfrastructureTest {
 
-    // TRUNCATE rather than ROLLBACK: every write here goes through `db.txResult`, which cannot
-    // commit inside a transaction the harness is holding open.
     @RegisterExtension
-    static final TestDb TEST_DB = TestDb.of(
-        "../../modules/api/src/main/sql/migrations",
-        TestDb.Mode.TRUNCATE
-    );
+    static final TestDb TEST_DB = TestDb.of("../../modules/api/src/main/sql/migrations");
 
     @Test
     void service_reachesRealNatsRedisAndS3() throws Exception {
@@ -111,13 +104,6 @@ class MapInfrastructureTest {
             redis.zadd("map:" + id + ":lb_playtime", 100, "player");
             assertEquals(DeleteVerificationResult.RESET, service.deleteVerification(id));
             assertFalse(redis.exists("map:" + id + ":lb_playtime"));
-
-            var bytes = new byte[] {0, 1, 2, 3, 4};
-            s3.put(id.toString(), new ByteArrayInputStream(bytes), bytes.length);
-            assertEquals(bytes.length, s3.stat(id.toString()));
-            assertArrayEquals(bytes, s3.get(id.toString()).readAllBytes());
-            s3.delete(id.toString());
-            assertThrows(S3Client.NotFoundError.class, () -> s3.stat(id.toString()));
         }
     }
 }

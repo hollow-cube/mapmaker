@@ -16,7 +16,6 @@ import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +53,7 @@ final class StubStore implements AnticheatService, AutoCloseable {
     private final List<Put> puts = new CopyOnWriteArrayList<>();
     private final Map<String, TraceRow> rows = new ConcurrentHashMap<>();
 
-    private volatile Duration delay = Duration.ZERO;
+    private volatile boolean holding;
 
     /// @param port 0 for whatever the os hands out, which is what a test wants
     static StubStore start(Path root, int port) {
@@ -89,9 +88,10 @@ final class StubStore implements AnticheatService, AutoCloseable {
         for (var status : statuses) this.statuses.add(status);
     }
 
-    /// How long the store takes to answer, for a shutdown that has to give up on it.
-    void delay(Duration delay) {
-        this.delay = delay;
+    /// Leaves every put after this unanswered until the store closes, for a shutdown that has to
+    /// give up on it.
+    void hold() {
+        holding = true;
     }
 
     @Override
@@ -107,7 +107,7 @@ final class StubStore implements AnticheatService, AutoCloseable {
         }
 
         puts.add(new Put(meta, bytes));
-        sleep(delay);
+        if (holding) awaitClose();
 
         var status = statuses.poll();
         if (status != null && status >= 400) {
@@ -183,10 +183,9 @@ final class StubStore implements AnticheatService, AutoCloseable {
 
     /// Interrupted means the store is closing: abort the put rather than racing the test's
     /// temp-directory cleanup with a file move.
-    private static void sleep(Duration duration) {
-        if (duration.isZero()) return;
+    private void awaitClose() {
         try {
-            Thread.sleep(duration);
+            new CountDownLatch(1).await();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IpcException(503, "store closing");

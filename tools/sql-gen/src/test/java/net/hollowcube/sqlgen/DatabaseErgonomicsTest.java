@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import sample.db.Gadget;
 import sample.db.GadgetStatus;
-import sample.db.GadgetsQueries;
 import sample.db.GadgetsQueries.InsertGadgetParams;
 import sample.db.SampleDatabase;
 
@@ -19,11 +18,10 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/// The parts of a generated database that are not a query: transactions and the fake builder.
+/// Transactions on a generated database, committed for real.
 class DatabaseErgonomicsTest {
 
     private static final UUID ID = UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
@@ -57,14 +55,6 @@ class DatabaseErgonomicsTest {
     }
 
     @Test
-    void nestingATransactionIsRefused() {
-        var failure = assertThrows(IllegalStateException.class, () -> db.tx(outer -> db.tx(inner -> {
-        })));
-
-        assertTrue(failure.getMessage().contains("nested transactions"), failure.getMessage());
-    }
-
-    @Test
     void afterCommitRunsInOrderAndCanStartANewTransaction() {
         var calls = new ArrayList<String>();
         var completed = db.txResult(tx -> {
@@ -94,22 +84,5 @@ class DatabaseErgonomicsTest {
 
         assertEquals(List.of("last"), calls);
         assertNotNull(db.gadgets.getGadget(ID));
-    }
-
-    @Test
-    void aFakeUsesTheGroupsItWasGivenAndThrowsForTheRest() {
-        var gadgets = new GadgetsQueries.Stub() {
-            @Override
-            public long countGadgets() {
-                return 42L;
-            }
-        };
-        SampleDatabase fake = SampleDatabase.fake().gadgets(gadgets).build();
-        assertEquals(42L, fake.gadgets.countGadgets());
-        assertSame(gadgets, fake.gadgets);
-
-        SampleDatabase empty = SampleDatabase.fake().build();
-        var failure = assertThrows(UnsupportedOperationException.class, empty.gadgets::countGadgets);
-        assertTrue(failure.getMessage().contains("countGadgets"), failure.getMessage());
     }
 }

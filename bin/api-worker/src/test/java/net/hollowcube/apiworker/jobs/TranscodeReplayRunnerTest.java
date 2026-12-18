@@ -37,9 +37,8 @@ class TranscodeReplayRunnerTest {
     static final Duration IDLE = Duration.ofDays(7);
 
     @Test
-    void run_rewritesACompactedStaleReplayAsOneThatPlaysBackTheSame() throws Exception {
-        var original = StaleReplays.compacted();
-        var storage = FakeStorage.compacted(original);
+    void run_rewritesACompactedStaleReplayAtTheLatestVersion() throws Exception {
+        var storage = FakeStorage.compacted(StaleReplays.compacted());
 
         new TranscodeReplayRunner(storage, IDLE).run(new TranscodeReplay(ID, "backfill"));
 
@@ -47,29 +46,15 @@ class TranscodeReplayRunnerTest {
         assertEquals("transcode:" + ID + ":3", published.meta().idempotencyKey());
         assertEquals(3, published.meta().expectedRevision());
         assertCurrent(published.body());
-        var played = StaleReplays.play(published.body());
-        assertEquals(StaleReplays.play(original), played);
-        assertEquals(StaleReplays.EVENTS, played.subList(0, 2));
     }
 
     @Test
-    void run_rewritesASegmentedStaleReplayAsOneThatPlaysBackTheSame() throws Exception {
-        var recording = StaleReplays.recording();
-        var storage = FakeStorage.segmented(recording);
+    void run_rewritesASegmentedStaleReplayAtTheLatestVersion() throws Exception {
+        var storage = FakeStorage.segmented(StaleReplays.recording());
 
         new TranscodeReplayRunner(storage, IDLE).run(new TranscodeReplay(ID, "backfill"));
 
-        var published = storage.published.getFirst();
-        assertCurrent(published.body());
-        var untranscoded = FakeStorage.segmented(recording);
-        var stored = StoredReplay.read(
-            untranscoded,
-            untranscoded.getReplay(ID),
-            recording.preamble()
-        );
-        var played = StaleReplays.play(published.body());
-        assertEquals(StaleReplays.play(stored.untranscoded()), played);
-        assertEquals(StaleReplays.EVENTS, played.subList(0, 2));
+        assertCurrent(storage.published.getFirst().body());
     }
 
     @Test

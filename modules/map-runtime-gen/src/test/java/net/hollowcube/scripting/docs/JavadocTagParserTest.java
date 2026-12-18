@@ -7,20 +7,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class JavadocTagParserTest {
 
     @Test
-    void nullCommentYieldsEmpty() {
+    void nullOrBlankCommentYieldsEmpty() {
         var docs = JavadocTagParser.parse(null);
         assertEquals("", docs.description());
         assertTrue(docs.params().isEmpty());
         assertTrue(docs.returns().isEmpty());
         assertTrue(docs.generics().isEmpty());
         assertTrue(docs.diagnostics().isEmpty());
-    }
 
-    @Test
-    void blankCommentYieldsEmpty() {
-        var docs = JavadocTagParser.parse("");
-        assertEquals("", docs.description());
-        assertTrue(docs.diagnostics().isEmpty());
+        var blank = JavadocTagParser.parse("");
+        assertEquals("", blank.description());
+        assertTrue(blank.diagnostics().isEmpty());
     }
 
     @Test
@@ -216,15 +213,12 @@ class JavadocTagParserTest {
         assertEquals("EventSource<@mapmaker/player.Player>", docs.returns().get(0).typeExpr());
         assertEquals("", docs.returns().get(0).description());
         assertTrue(docs.diagnostics().isEmpty());
-    }
 
-    @Test
-    void returnTagBacktickedWrappedTypeWithDescription() {
-        var docs = JavadocTagParser.parse(
+        var described = JavadocTagParser.parse(
             "@luaReturn `EventSource<@mapmaker/player.Player>` - fires on hit");
-        assertEquals(1, docs.returns().size());
-        assertEquals("EventSource<@mapmaker/player.Player>", docs.returns().get(0).typeExpr());
-        assertEquals("fires on hit", docs.returns().get(0).description());
+        assertEquals(1, described.returns().size());
+        assertEquals("EventSource<@mapmaker/player.Player>", described.returns().get(0).typeExpr());
+        assertEquals("fires on hit", described.returns().get(0).description());
     }
 
     @Test
@@ -236,27 +230,14 @@ class JavadocTagParserTest {
         assertFalse(p.optional());
         assertEquals("$Writable<TextProp> & { x: number }", p.typeExpr());
         assertEquals("", p.description());
-    }
 
-    @Test
-    void paramTagBacktickedWrappedTypeWithDescription() {
-        var docs = JavadocTagParser.parse(
+        var described = JavadocTagParser.parse(
             "@luaParam init `$Writable<TextProp>` - initial property table");
-        assertEquals(1, docs.params().size());
-        var p = docs.params().get(0);
-        assertEquals("init", p.name());
-        assertEquals("$Writable<TextProp>", p.typeExpr());
-        assertEquals("initial property table", p.description());
-    }
-
-    @Test
-    void backtickedTypePreservesSlashes() {
-        // The exact case the user hit: IntelliJ would have inserted spaces inside the angle
-        // brackets without the backtick wrapper. With backticks, the spaces never appear and
-        // the parser sees the canonical form.
-        var docs = JavadocTagParser.parse("@luaReturn `EventSource<@mapmaker/player.Player>`");
-        assertEquals("EventSource<@mapmaker/player.Player>",
-            docs.returns().get(0).typeExpr());
+        assertEquals(1, described.params().size());
+        var dp = described.params().get(0);
+        assertEquals("init", dp.name());
+        assertEquals("$Writable<TextProp>", dp.typeExpr());
+        assertEquals("initial property table", dp.description());
     }
 
     @Test

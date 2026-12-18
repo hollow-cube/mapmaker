@@ -1,8 +1,12 @@
 package net.hollowcube.terraform.buffer;
 
+import net.hollowcube.terraform.entity.EntityEdit;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
+import net.minestom.server.coordinate.Pos;
 import net.minestom.server.instance.block.Block;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,16 +36,14 @@ class ClipToBoxTest {
         EditBuffer buffer = EditBuffer.builder()
             .setBlockState(1, 1, 1, Block.STONE)
             .setBlockState(14, 14, 14, Block.DIRT)
+            .addEntityEdit(EntityEdit.remove(UUID.randomUUID(), new Pos(2, 2, 2)))
             .build();
 
         // The box covers the whole occupied section exactly (inclusive [0,15]).
         assertSame(buffer, buffer.clipToBox(0, 0, 0, 15, 15, 15));
         // And a much larger box, trivially.
         assertSame(buffer, buffer.clipToBox(-64, -64, -64, 63, 63, 63));
-    }
 
-    @Test
-    void emptyBufferReturnsItself() {
         EditBuffer empty = EditBuffer.empty();
         assertSame(empty, empty.clipToBox(0, 0, 0, 1, 1, 1));
     }

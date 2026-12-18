@@ -3,6 +3,7 @@ package net.hollowcube.mapmaker.editor.hdb;
 import net.hollowcube.common.lang.LanguageProviderV2;
 import net.hollowcube.ipc.hdb.HeadInfo;
 import net.hollowcube.mapmaker.util.CoreSkulls;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -34,6 +35,7 @@ public final class HeadItems {
                 Component.text(head.id()), Component.translatable("hdb.category." + head.category() + ".name"),
                 Component.text(String.join(", ", head.tags()))
             )))
+            .set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP)
             .build();
     }
 

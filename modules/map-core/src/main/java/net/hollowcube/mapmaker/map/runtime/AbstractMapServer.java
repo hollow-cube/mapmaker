@@ -85,6 +85,7 @@ import net.hollowcube.mapmaker.map.command.CommandLogReporter;
 import net.hollowcube.mapmaker.map.command.DebugCommand;
 import net.hollowcube.mapmaker.map.command.DebugRenderersCommand;
 import net.hollowcube.mapmaker.map.entity.MapEntities;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.map.util.ACHook;
 import net.hollowcube.mapmaker.map.util.AnonHealthCheck;
 import net.hollowcube.mapmaker.map.util.ServerInfoHud;
@@ -236,6 +237,7 @@ public abstract class AbstractMapServer implements MapServer {
         // Block handlers are always necessary to prevent invisible/visually incorrect blocks,
         // even if we don't have block placement.
         BlockHandlers.init();
+        PlayerTimers.init();
 
         // Dependent service init
 

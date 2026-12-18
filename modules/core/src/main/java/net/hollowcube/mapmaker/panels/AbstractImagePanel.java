@@ -2,11 +2,10 @@ package net.hollowcube.mapmaker.panels;
 
 import net.hollowcube.mapmaker.gui.common.ExtraPanels;
 import net.hollowcube.mapmaker.util.ImageBuffer;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.inventory.InventoryType;
-import net.minestom.server.item.component.TooltipDisplay;
 
-import java.util.Set;
 import java.util.function.Consumer;
 
 public abstract class AbstractImagePanel extends Panel {
@@ -52,7 +51,7 @@ public abstract class AbstractImagePanel extends Panel {
             builder.editSlots(
                 0, 0,
                 this.slotWidth, this.slotHeight,
-                DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, Set.of())
+                DataComponents.TOOLTIP_DISPLAY, ItemUtils.HIDDEN_TOOLTIP
             );
         }
     }

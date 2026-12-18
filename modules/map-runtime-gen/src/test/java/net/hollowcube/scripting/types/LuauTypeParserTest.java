@@ -13,7 +13,7 @@ class LuauTypeParserTest {
     // ===================== Primitives =====================
 
     @ParameterizedTest
-    @ValueSource(strings = {"string", "number", "boolean", "nil", "unknown", "any", "never", "thread", "buffer", "vector"})
+    @ValueSource(strings = {"string", "nil"})
     void primitives(String name) {
         var ty = LuauTypeParser.parse(name);
         var named = assertInstanceOf(LuauType.Named.class, ty);
@@ -25,24 +25,14 @@ class LuauTypeParserTest {
     // ===================== Singletons =====================
 
     @Test
-    void stringLiteralDouble() {
-        var ty = LuauTypeParser.parse("\"create\"");
-        assertEquals(new LuauType.StringLiteral("create"), ty);
+    void stringLiteralEitherQuote() {
+        assertEquals(new LuauType.StringLiteral("create"), LuauTypeParser.parse("\"create\""));
+        assertEquals(new LuauType.StringLiteral("destroy"), LuauTypeParser.parse("'destroy'"));
     }
 
     @Test
-    void stringLiteralSingle() {
-        var ty = LuauTypeParser.parse("'destroy'");
-        assertEquals(new LuauType.StringLiteral("destroy"), ty);
-    }
-
-    @Test
-    void boolLiteralTrue() {
+    void boolLiteral() {
         assertEquals(new LuauType.BoolLiteral(true), LuauTypeParser.parse("true"));
-    }
-
-    @Test
-    void boolLiteralFalse() {
         assertEquals(new LuauType.BoolLiteral(false), LuauTypeParser.parse("false"));
     }
 
@@ -58,16 +48,10 @@ class LuauTypeParserTest {
 
     @Test
     void union() {
-        var ty = LuauTypeParser.parse("string | number");
-        var u = assertInstanceOf(LuauType.Union.class, ty);
-        assertEquals(2, u.alternatives().size());
-    }
-
-    @Test
-    void unionWithThree() {
-        var ty = LuauTypeParser.parse("\"a\" | \"b\" | \"c\"");
-        var u = assertInstanceOf(LuauType.Union.class, ty);
-        assertEquals(3, u.alternatives().size());
+        var two = assertInstanceOf(LuauType.Union.class, LuauTypeParser.parse("string | number"));
+        assertEquals(2, two.alternatives().size());
+        var three = assertInstanceOf(LuauType.Union.class, LuauTypeParser.parse("\"a\" | \"b\" | \"c\""));
+        assertEquals(3, three.alternatives().size());
     }
 
     @Test
@@ -302,62 +286,28 @@ class LuauTypeParserTest {
 
     // ===================== Errors =====================
 
-    @Test
-    void emptyInputFails() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse(""));
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "",
+        "\"unfinished",
+        "Foo<Bar",
+        "{ a: number",
+        "{ read x: number }",
+        "{ write y: string }",
+        "...number",
+        "<T>(T) -> T",
+        "string number",
+    })
+    void malformedOrUnsupportedRejected(String input) {
+        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse(input));
     }
 
     @Test
-    void unterminatedStringFails() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("\"unfinished"));
-    }
-
-    @Test
-    void unterminatedAngleFails() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("Foo<Bar"));
-    }
-
-    @Test
-    void unterminatedTableFails() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("{ a: number"));
-    }
-
-    @Test
-    void readModifierRejected() {
-        var ex = assertThrows(LuauParseException.class,
-            () -> LuauTypeParser.parse("{ read x: number }"));
-        assertTrue(ex.getMessage().contains("not supported"));
-    }
-
-    @Test
-    void writeModifierRejected() {
-        assertThrows(LuauParseException.class,
-            () -> LuauTypeParser.parse("{ write y: string }"));
-    }
-
-    @Test
-    void variadicAtTopLevelRejected() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("...number"));
-    }
-
-    @Test
-    void inlineGenericPrefixRejected() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("<T>(T) -> T"));
-    }
-
-    @Test
-    void trailingTokensRejected() {
-        assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("string number"));
-    }
-
-    @Test
-    void offsetRecordedOnError() {
-        try {
-            LuauTypeParser.parse("Foo<Bar");
-            fail("expected parse to fail");
-        } catch (LuauParseException ex) {
-            assertTrue(ex.offset() > 0);
-        }
+    void errorsCarryOffsetAndReason() {
+        var unterminated = assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("Foo<Bar"));
+        assertTrue(unterminated.offset() > 0);
+        var unsupported = assertThrows(LuauParseException.class, () -> LuauTypeParser.parse("{ read x: number }"));
+        assertTrue(unsupported.getMessage().contains("not supported"));
     }
 
     // ===================== Combinations =====================

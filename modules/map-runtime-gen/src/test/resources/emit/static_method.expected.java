@@ -5,6 +5,7 @@ import java.lang.String;
 import java.lang.foreign.Arena;
 import net.hollowcube.luau.LuaFunc;
 import net.hollowcube.luau.LuaState;
+import net.hollowcube.luau.gen.runtime.LuaStringAtoms;
 
 public final class LibStaticMethod$luau {
     private static final String LIB_NAME = "@t/sm";
@@ -36,7 +37,7 @@ public final class LibStaticMethod$luau {
     private static int index$meta(LuaState state) {
         short atom = state.toStringAtomRaw(2);
         return switch (atom) {
-            case 1/*build*/ ->  {
+            case LuaStringAtoms.A_build/*build*/ ->  {
                 state.pushFunction(BUILD);
                 yield 1;
             }

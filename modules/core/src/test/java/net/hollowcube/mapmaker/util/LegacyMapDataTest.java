@@ -1,6 +1,5 @@
 package net.hollowcube.mapmaker.util;
 
-import net.hollowcube.ipc.Wire;
 import net.hollowcube.ipc.map.*;
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +29,6 @@ class LegacyMapDataTest {
         assertEquals(List.of("future_tag"), map.settings().tags());
         assertTrue(map.settings().extra().get("no_jump").getAsBoolean());
         assertEquals(new MapLeaderboard(false, MapLeaderboard.Format.NUMBER, "q.score"), map.settings().leaderboard());
-        assertEquals(map, Wire.gson().fromJson(Wire.gson().toJson(map), MapData.class));
     }
 
     @Test
@@ -40,11 +38,8 @@ class LegacyMapDataTest {
         assertEquals(MapDifficulty.UNRATED, map.difficulty());
         assertEquals(MapData.Settings.defaults(), map.settings());
         assertEquals(MapData.DEFAULT_NAME, map.name());
-    }
 
-    @Test
-    void unknownFutureEnumsKeepWireFallbacks() {
-        var map = AbstractHttpService.GSON.fromJson("{" + IDS + ",\"difficulty\":\"future_difficulty\",\"quality\":\"future_quality\"}", MapData.class);
+        map = AbstractHttpService.GSON.fromJson("{" + IDS + ",\"difficulty\":\"future_difficulty\",\"quality\":\"future_quality\"}", MapData.class);
         assertEquals(MapDifficulty.UNKNOWN, map.difficulty());
         assertEquals(MapQuality.UNKNOWN, map.quality());
     }

@@ -49,6 +49,8 @@ class RingBufferTest {
     void testFlushAfterNinetySecondsStartsFromTheOlderSnapshot() {
         var ring = new RingBuffer(WINDOW, INTERVAL, 1 << 20);
         fill(ring, 95);
+        assertEquals(66, ring.frameCount());
+        assertFalse(ring.truncated(), "dropping unreachable frames is not truncation");
 
         var flush = ring.flush();
         assertNotNull(flush);
@@ -72,15 +74,6 @@ class RingBufferTest {
             assertTrue(covered >= Math.min(second * SECOND, WINDOW), "only covered " + covered + " at " + second);
             assertTrue(covered <= WINDOW + INTERVAL, "covered " + covered + " at " + second);
         }
-    }
-
-    @Test
-    void testFramesBeforeTheOldestSnapshotAreDroppedWithoutTruncation() {
-        var ring = new RingBuffer(WINDOW, INTERVAL, 1 << 20);
-        fill(ring, 95);
-
-        assertEquals(66, ring.frameCount());
-        assertFalse(ring.truncated(), "dropping unreachable frames is not truncation");
     }
 
     @Test

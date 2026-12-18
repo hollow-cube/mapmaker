@@ -6,7 +6,6 @@ import net.hollowcube.compat.axiom.data.AxiomPermission;
 import net.hollowcube.compat.axiom.events.AxiomEnabledEvent;
 import net.hollowcube.compat.axiom.packets.clientbound.*;
 import net.hollowcube.compat.axiom.properties.registry.PropertyRegistry;
-import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
@@ -148,7 +147,7 @@ public final class AxiomPlayer {
     }
 
     static boolean isProtocolCompatible(Player player) {
-        return ProtocolVersions.getProtocolVersion(player) == MinecraftServer.PROTOCOL_VERSION;
+        return ProtocolVersions.getProtocolVersion(player) == ProtocolVersions.CURRENT;
     }
 
     private void reconcile() {

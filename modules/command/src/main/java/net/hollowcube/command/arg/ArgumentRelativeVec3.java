@@ -70,7 +70,9 @@ public class ArgumentRelativeVec3 extends Argument<Point> {
         }
     }
     @Override
-    public void properties(@NotNull NetworkBuffer buffer) {}
+    public void properties(@NotNull NetworkBuffer buffer) {
+        buffer.write(NetworkBuffer.BOOLEAN, false); // auto_center
+    }
 
     @Override
     public @NotNull ArgumentParserType argumentType() {

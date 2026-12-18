@@ -2,34 +2,13 @@ package net.hollowcube.command;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
-
 class TestSuggestions extends BaseCommandTest {
-
-    @Test
-    void leafMatch() {
-        assumeFalse(true, "TODO: fix this");
-        manager.register("test", new CommandNode());
-
-        assertSuggestions("test");
-    }
 
     @Test
     void leafInvalidExtra() {
         manager.register("test", new CommandNode());
 
         assertSuggestions("test abc");
-    }
-
-    @Test
-    void exactMatchNoSpace() {
-        assumeFalse(true, "TODO: fix this");
-        manager.register("test", new CommandBuilder()
-                .child("a", builder -> {
-                })
-                .node());
-
-        assertSuggestions("test", "");
     }
 
     @Test
@@ -53,6 +32,4 @@ class TestSuggestions extends BaseCommandTest {
 
         assertSuggestions("test ", "a", "b");
     }
-
-
 }

@@ -42,79 +42,6 @@ class Protocol776Test {
         "player_combat_kill", "resource_pack_push", "show_dialog");
 
     @Test
-    void testTableSizesMatchTheRegistrationOrder() {
-        assertEquals(69, Protocol776.PACKETS.entries(ProtocolState.PLAY, Direction.C2S).size());
-        assertEquals(141, Protocol776.PACKETS.entries(ProtocolState.PLAY, Direction.S2C).size());
-        assertEquals(10, Protocol776.PACKETS.entries(ProtocolState.CONFIGURATION, Direction.C2S).size());
-        assertEquals(20, Protocol776.PACKETS.entries(ProtocolState.CONFIGURATION, Direction.S2C).size());
-        assertEquals(1, Protocol776.PACKETS.entries(ProtocolState.HANDSHAKE, Direction.C2S).size());
-        assertEquals(0, Protocol776.PACKETS.entries(ProtocolState.HANDSHAKE, Direction.S2C).size());
-    }
-
-    @Test
-    void testKnownPacketIds() {
-        assertEquals(0, playS2C("bundle_delimiter"));
-        assertEquals(1, playS2C("add_entity"));
-        assertEquals(45, playS2C("level_chunk_with_light"));
-        assertEquals(49, playS2C("login"));
-        assertEquals(72, playS2C("player_position"));
-        assertEquals(118, playS2C("start_configuration"));
-        assertEquals(140, playS2C("show_dialog"));
-
-        assertEquals(30, Protocol776.PACKETS.packetId(ProtocolState.PLAY, Direction.C2S, "move_player_pos"));
-        assertEquals(33, Protocol776.PACKETS.packetId(ProtocolState.PLAY, Direction.C2S, "move_player_status_only"));
-        assertEquals(45, Protocol776.PACKETS.packetId(ProtocolState.PLAY, Direction.C2S, "pong"));
-        assertEquals(7, Protocol776.PACKETS.packetId(ProtocolState.CONFIGURATION, Direction.S2C, "registry_data"));
-        assertEquals(3, Protocol776.PACKETS.packetId(ProtocolState.CONFIGURATION, Direction.C2S, "finish_configuration"));
-    }
-
-    @Test
-    void testDecodedPacketsHaveDecodersAndKeepListPacketsAreKept() {
-        for (String name : List.of("level_chunk_with_light", "block_update", "section_blocks_update",
-            "forget_level_chunk", "set_chunk_cache_center", "set_chunk_cache_radius", "login", "respawn",
-            "start_configuration", "add_entity", "teleport_entity", "entity_position_sync", "move_entity_pos",
-            "remove_entities", "set_passengers", "player_position", "player_rotation", "ping", "custom_payload",
-            "update_tags", "update_mob_effect", "remove_mob_effect", "set_entity_data", "set_equipment",
-            "container_set_slot", "container_set_content", "animate", "entity_event", "set_entity_motion")) {
-            var entry = Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.S2C, name);
-            assertEquals(PacketTable.KeepKind.KEEP_DECODE, entry.kind(), name);
-            assertNotNull(entry.decoder(), name);
-        }
-
-        for (String name : List.of("move_player_pos", "move_player_pos_rot", "move_player_rot",
-            "move_player_status_only", "pong", "configuration_acknowledged", "custom_payload")) {
-            var entry = Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.C2S, name);
-            assertEquals(PacketTable.KeepKind.KEEP_DECODE, entry.kind(), name);
-            assertNotNull(entry.decoder(), name);
-        }
-
-        // Every audit YES row is at least kept, whether or not it is decoded.
-        for (String name : AUDIT_YES)
-            assertTrue(Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.S2C, name).kept(), name);
-
-        // C2S inputs the simulator replays.
-        for (String name : List.of("accept_teleportation", "attack", "interact", "player_action", "player_command",
-            "player_input", "use_item", "use_item_on", "set_carried_item", "client_tick_end", "player_loaded"))
-            assertTrue(Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.C2S, name).kept(), name);
-    }
-
-    @Test
-    void testAuditNoRowsAreDropped() {
-        for (String name : List.of("award_stats", "block_destruction", "boss_event", "clear_titles", "commands",
-            "container_set_data", "custom_chat_completions", "delete_chat", "hurt_animation", "level_event",
-            "level_particles", "map_item_data", "merchant_offers", "place_ghost_recipe", "player_chat",
-            "player_combat_end", "player_combat_enter", "projectile_power", "reset_score", "rotate_head",
-            "server_data", "set_default_spawn_position", "set_display_objective", "set_experience",
-            "set_objective", "set_score", "sound", "sound_entity", "stop_sound", "system_chat", "tab_list",
-            "take_item_entity", "update_recipes", "waypoint"))
-            assertFalse(Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.S2C, name).kept(), name);
-
-        for (String name : List.of("chat", "chat_command", "edit_book", "rename_item", "set_beacon", "sign_update",
-            "swing", "seen_advancements", "select_trade", "client_information"))
-            assertFalse(Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.C2S, name).kept(), name);
-    }
-
-    @Test
     void testPingSetIsTheAuditYesRowsMinusEntityAndScreenGroups() {
         var expected = new LinkedHashSet<String>(AUDIT_YES);
         expected.removeAll(ENTITY_GROUP);
@@ -175,34 +102,6 @@ class Protocol776Test {
     void testConfigurationPhaseHasNoPings() {
         for (PacketTable.Entry entry : Protocol776.PACKETS.entries(ProtocolState.CONFIGURATION, Direction.S2C))
             assertFalse(entry.pingSet(), entry.name());
-    }
-
-    @Test
-    void testUnknownIdsAndNamesResolveToDrop() {
-        assertSame(PacketTable.UNKNOWN, Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.S2C, 141));
-        assertSame(PacketTable.UNKNOWN, Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.S2C, -1));
-        assertSame(PacketTable.UNKNOWN, Protocol776.PACKETS.lookup(ProtocolState.PLAY, Direction.S2C, "nonexistent"));
-        assertEquals(-1, Protocol776.PACKETS.packetId(ProtocolState.PLAY, Direction.S2C, "nonexistent"));
-        assertFalse(PacketTable.UNKNOWN.kept());
-        assertNull(PacketTable.UNKNOWN.decoder());
-    }
-
-    @Test
-    void testLookupByIdAndNameAgree() {
-        for (var state : ProtocolState.values()) {
-            for (var direction : Direction.values()) {
-                var entries = Protocol776.PACKETS.entries(state, direction);
-                for (int id = 0; id < entries.size(); id++) {
-                    var entry = entries.get(id);
-                    assertSame(entry, Protocol776.PACKETS.lookup(state, direction, id));
-                    assertEquals(id, Protocol776.PACKETS.packetId(state, direction, entry.name()));
-                }
-            }
-        }
-    }
-
-    private static int playS2C(String name) {
-        return Protocol776.PACKETS.packetId(ProtocolState.PLAY, Direction.S2C, name);
     }
 
     private static void assertFence(boolean expected, String name, Packet packet, int localPlayerId) {

@@ -1,5 +1,8 @@
 package net.hollowcube.datafix;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import net.minestom.server.codec.Transcoder;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -58,5 +61,16 @@ public class BlockEntityUpgradeTest extends AbstractDataFixTest {
         )));
         assertEquals("minecraft:chest", actual.getValue("id"));
         assertEquals("minecraft:chests/village/village_weaponsmith", actual.getValue("LootTable"));
+    }
+
+    @Test
+    void testChainToIronChainInsideCampfire() {
+        var input = new Gson().fromJson("""
+            {"Items":[{"count":64,"Slot":0,"id":"minecraft:chain"},{"count":1,"Slot":1,"id":"minecraft:air"},{"count":64,"Slot":2,"id":"minecraft:chain"},{"count":64,"Slot":3,"id":"minecraft:chain"}],"id":"minecraft:campfire"}
+            """, JsonObject.class);
+        var result = DataFixer.upgrade(DataTypes.BLOCK_ENTITY, Transcoder.JSON, input, 4442, 4671);
+
+        var id = result.getAsJsonObject().get("Items").getAsJsonArray().get(0).getAsJsonObject().get("id").getAsString();
+        assertEquals("minecraft:iron_chain", id);
     }
 }

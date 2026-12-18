@@ -4,18 +4,9 @@ import com.google.inject.Inject;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.ResultedEvent;
 import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.event.connection.ConnectionHandshakeEvent;
-import com.velocitypowered.api.event.connection.DisconnectEvent;
-import com.velocitypowered.api.event.connection.LoginEvent;
-import com.velocitypowered.api.event.connection.PluginMessageEvent;
-import com.velocitypowered.api.event.connection.PostLoginEvent;
-import com.velocitypowered.api.event.connection.PreLoginEvent;
+import com.velocitypowered.api.event.connection.*;
 import com.velocitypowered.api.event.permission.PermissionsSetupEvent;
-import com.velocitypowered.api.event.player.CookieReceiveEvent;
-import com.velocitypowered.api.event.player.CookieStoreEvent;
-import com.velocitypowered.api.event.player.KickedFromServerEvent;
-import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
-import com.velocitypowered.api.event.player.ServerPostConnectEvent;
+import com.velocitypowered.api.event.player.*;
 import com.velocitypowered.api.event.player.configuration.PlayerFinishedConfigurationEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
@@ -33,6 +24,7 @@ import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.proxy.server.ServerPing;
 import com.velocitypowered.api.util.GameProfile;
+import com.velocitypowered.api.util.ModInfo;
 import io.prometheus.client.CollectorRegistry;
 import net.hollowcube.anticheat.capture.CaptureClock;
 import net.hollowcube.ipc.session.SessionClient;
@@ -55,20 +47,13 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
-import com.velocitypowered.api.util.ModInfo;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 @Plugin(id = "hc-proxy", name = "hollowcube proxy plugin", version = "1.0", authors = "hollow cube",
     dependencies = @Dependency(id = "viaversion", optional = true))
@@ -91,7 +76,7 @@ public class ProxyPlugin {
         ProtocolVersion.MINECRAFT_26_4,
         ProtocolVersion.MINECRAFT_26_4_1
     );
-    private static final ProtocolVersion RECOMMEND_VERSION = ProtocolVersion.MINECRAFT_26_3;
+    private static final ProtocolVersion RECOMMEND_VERSION = ProtocolVersion.MINECRAFT_26_4_1;
     private static final String PROTOCOL_VERSION_STRING = "1.21.7-26.4.1";
     private static final Component NO_HUB_MESSAGE = Component.text("No hub is available right now, please try again in a moment.");
     private static final int MAX_HUB_REROUTES = 5;

@@ -61,42 +61,28 @@ final class ReplayRecorderTest {
     }
 
     @Test
-    void finishMarksTheLastCommitFinal() {
-        var writer = new TestWriter();
-        var recorder = newRecorder(writer);
-
+    void finishMarksTheLastCommitFinalOnlyIfThereWasOne() {
+        var pending = new TestWriter();
+        var recorder = newRecorder(pending);
         recorder.advance();
         recorder.finish(RunOutcome.COMPLETED).join();
+        assertEquals(List.of("commit:0", "close"), pending.operations);
+        assertTrue(pending.commits.getFirst().finished());
 
-        assertEquals(List.of("commit:0", "close"), writer.operations);
-        assertTrue(writer.commits.getFirst().finished());
-    }
-
-    @Test
-    void finishAfterEverythingIsCommittedStillEmitsAFinalCommit() {
-        var writer = new TestWriter();
-        var recorder = newRecorder(writer);
-
+        var flushed = new TestWriter();
+        recorder = newRecorder(flushed);
         recorder.advance();
         recorder.flush().join();
         recorder.finish(RunOutcome.COMPLETED).join();
-
-        assertEquals(List.of("commit:0", "commit", "close"), writer.operations);
-
-        var last = writer.commits.getLast();
+        assertEquals(List.of("commit:0", "commit", "close"), flushed.operations);
+        var last = flushed.commits.getLast();
         assertTrue(last.finished());
         assertNull(last.segmentIndex());
         assertEquals(0, last.segment().length);
-    }
 
-    @Test
-    void finishingARecordingThatNeverCommittedDoesNotCreateOne() {
-        var writer = new TestWriter();
-        var recorder = newRecorder(writer);
-
-        recorder.finish(RunOutcome.COMPLETED).join();
-
-        assertEquals(List.of("close"), writer.operations);
+        var empty = new TestWriter();
+        newRecorder(empty).finish(RunOutcome.COMPLETED).join();
+        assertEquals(List.of("close"), empty.operations);
     }
 
     @Test
@@ -135,15 +121,15 @@ final class ReplayRecorderTest {
         holder.set(newRecorder(writer, () -> snapshotTicks.add(holder.get().tick())));
         var recorder = holder.get();
 
-        // Enough ticks to cross the recorder's chunk length several times.
-        for (var tick = 0; tick < 450; tick++) {
+        // One past the recorder's chunk tick limit.
+        for (var tick = 0; tick < 201; tick++) {
             recorder.submit(new DestroyEntityEvent(1));
             recorder.advance();
         }
         recorder.finish(RunOutcome.COMPLETED).join();
 
         var index = ReplayPreamble.read(writer.commits.getLast().preamble()).index();
-        assertEquals(3, index.size());
+        assertEquals(2, index.size());
         assertTrue(index.stream().allMatch(ChunkIndex::hasSnapshot));
         assertEquals(index.stream().map(ChunkIndex::startTick).toList(), snapshotTicks);
     }
@@ -210,16 +196,16 @@ final class ReplayRecorderTest {
         var recorder = newRecorder(new TestWriter());
 
         // Past the chunk tick limit, so one chunk is closed and the rest are still open.
-        for (var tick = 0; tick < 250; tick++) {
+        for (var tick = 0; tick < 201; tick++) {
             recorder.submit(new DestroyEntityEvent(tick));
             recorder.advance();
         }
 
         var stats = recorder.stats();
-        assertEquals(250, stats.tick());
+        assertEquals(201, stats.tick());
         assertEquals(1, stats.chunks());
-        assertEquals(250, stats.events());
-        assertEquals(50, stats.chunkEvents());
+        assertEquals(201, stats.events());
+        assertEquals(1, stats.chunkEvents());
         assertTrue(stats.bytes() > 0);
     }
 

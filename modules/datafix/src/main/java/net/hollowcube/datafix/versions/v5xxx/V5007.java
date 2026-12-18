@@ -5,6 +5,8 @@ import net.hollowcube.datafix.DataVersion;
 import net.hollowcube.datafix.util.DataFixUtils;
 import net.hollowcube.datafix.util.Value;
 
+import java.util.List;
+
 public class V5007 extends DataVersion {
 
     public V5007() {
@@ -14,6 +16,8 @@ public class V5007 extends DataVersion {
     }
 
     private static Value fixSwingAnimationSplit(Value dataComponents) {
+        DataFixUtils.fixComponentIdReferences(dataComponents, "minecraft:swing_animation",
+                List.of("minecraft:attack_animation", "minecraft:interact_animation"), true);
         var swingAnimation = dataComponents.remove("minecraft:swing_animation");
         if (swingAnimation.isNull()) return null;
         dataComponents.put("minecraft:attack_animation", swingAnimation);

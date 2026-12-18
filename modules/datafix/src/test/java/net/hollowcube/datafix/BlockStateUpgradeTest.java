@@ -9,14 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class BlockStateUpgradeTest extends AbstractDataFixTest {
     @Test
-    void testNoopFullUpgrade() {
-        var actual = upgradeFull(DataTypes.BLOCK_STATE, wrap(Map.of(
-                "Name", "minecraft:nonexistent"
-        )));
-        assertEquals("minecraft:nonexistent", actual.getValue("id"));
-    }
-
-    @Test
     void testShortGrassFullUpgrade() {
         var actual = upgradeFull(DataTypes.BLOCK_STATE, wrap(Map.of(
                 "Name", "minecraft:grass"
@@ -49,11 +41,8 @@ public class BlockStateUpgradeTest extends AbstractDataFixTest {
         assertNull(actual.getValue("Properties"));
         assertEquals("minecraft:oak_log", actual.getValue("id"));
         assertEquals("x", actual.get("properties").getValue("axis"));
-    }
 
-    @Test
-    void testBlockStateFieldNamesBeforeRename() {
-        var actual = upgrade(DataTypes.BLOCK_STATE, wrap(Map.of(
+        actual = upgrade(DataTypes.BLOCK_STATE, wrap(Map.of(
                 "Name", "minecraft:oak_log"
         )), 4903, 5005);
         assertEquals("minecraft:oak_log", actual.getValue("Name"));

@@ -4,6 +4,8 @@ import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
+import net.minestom.server.instance.block.BlockTags;
+import net.minestom.server.registry.RegistryTag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -14,6 +16,9 @@ import java.util.Objects;
 public class DripstonePlacementRule extends WaterloggedPlacementRule {
     private static final String PROP_VERTICAL_DIRECTION = "vertical_direction"; // Tip, frustum, middle(0 or more), base
     private static final String PROP_THICKNESS = "thickness";
+    private static final String PROP_ATTACHED = "attached";
+
+    private static final RegistryTag<Block> SPELEOTHEMS = Objects.requireNonNull(Block.staticRegistry().getTag(BlockTags.SPELEOTHEMS));
 
     public DripstonePlacementRule(@NotNull Block block) {
         super(block);
@@ -27,47 +32,48 @@ public class DripstonePlacementRule extends WaterloggedPlacementRule {
             case BOTTOM -> "down";
             default -> Objects.requireNonNullElse(placementState.cursorPosition(), Vec.ZERO).y() < 0.5 ? "up" : "down";
         };
-        var thickness = getThickness(placementState.instance(), placementState.placePosition(), direction.equals("up"));
-        return block.withProperties(Map.of(
+        var instance = placementState.instance();
+        var placePosition = placementState.placePosition();
+        boolean up = direction.equals("up");
+        var placed = block.withProperties(Map.of(
                 PROP_VERTICAL_DIRECTION, direction,
-                PROP_THICKNESS, thickness,
+                PROP_THICKNESS, getThickness(instance, placePosition, up, !placementState.isPlayerShifting()),
                 "waterlogged", waterlogged(placementState)
         ));
+        if (block.getProperty(PROP_ATTACHED) == null) return placed;
+
+        var behind = instance.getBlock(placePosition.add(0, up ? -1 : 1, 0), Block.Getter.Condition.TYPE);
+        return placed.withProperty(PROP_ATTACHED, String.valueOf(behind.id() != block.id()));
     }
 
     @Override
     public @NotNull Block blockUpdate(@NotNull UpdateState updateState) {
-        var direction = updateState.currentBlock().getProperty(PROP_VERTICAL_DIRECTION).equals("up");
-        var newThickness = getThickness(updateState.instance(), updateState.blockPosition(), direction);
-        return updateState.currentBlock().withProperty(PROP_THICKNESS, newThickness);
+        var current = updateState.currentBlock();
+        var up = "up".equals(current.getProperty(PROP_VERTICAL_DIRECTION));
+        var mergeOpposingTips = "tip_merge".equals(current.getProperty(PROP_THICKNESS));
+        var newThickness = getThickness(updateState.instance(), updateState.blockPosition(), up, mergeOpposingTips);
+        return current.withProperty(PROP_THICKNESS, newThickness);
     }
 
-    private @NotNull String getThickness(@NotNull Block.Getter instance, @NotNull Point blockPosition, boolean direction) {
-        var abovePosition = blockPosition.add(0, direction ? 1 : -1, 0);
-        var aboveBlock = instance.getBlock(abovePosition, Block.Getter.Condition.TYPE);
+    private @NotNull String getThickness(@NotNull Block.Getter instance, @NotNull Point blockPosition, boolean up, boolean mergeOpposingTips) {
+        var tipDirection = up ? "up" : "down";
+        var inFront = instance.getBlock(blockPosition.add(0, up ? 1 : -1, 0), Block.Getter.Condition.TYPE);
 
-        // If there is no dripstone above, it is always a tip
-        if (aboveBlock.id() != Block.POINTED_DRIPSTONE.id())
+        if (inFront.id() == block.id() && isSpeleothem(inFront, up ? "down" : "up"))
+            return mergeOpposingTips || "tip_merge".equals(inFront.getProperty(PROP_THICKNESS)) ? "tip_merge" : "tip";
+        if (!isSpeleothem(inFront, tipDirection))
             return "tip";
-        // If there is an opposite facing dripstone above, it is always a merged tip
-        if ((direction ? "down" : "up").equals(aboveBlock.getProperty(PROP_VERTICAL_DIRECTION)))
-            return "tip_merge";
 
-        // If the dripstone above this is a tip, it is a frustum
-        var aboveThickness = aboveBlock.getProperty(PROP_THICKNESS);
-        if ("tip".equals(aboveThickness) || "tip_merge".equals(aboveThickness))
+        var inFrontThickness = inFront.getProperty(PROP_THICKNESS);
+        if ("tip".equals(inFrontThickness) || "tip_merge".equals(inFrontThickness))
             return "frustum";
 
-        // At this pos we know that there is a dripstone above, and that the dripstone is facing the same direction.
-        var belowPosition = blockPosition.add(0, direction ? -1 : 1, 0);
-        var belowBlock = instance.getBlock(belowPosition, Block.Getter.Condition.TYPE);
+        var behind = instance.getBlock(blockPosition.add(0, up ? -1 : 1, 0), Block.Getter.Condition.TYPE);
+        return isSpeleothem(behind, tipDirection) ? "middle" : "base";
+    }
 
-        // If there is no dripstone below, it is always a base
-        if (belowBlock.id() != Block.POINTED_DRIPSTONE.id())
-            return "base";
-
-        // Otherwise it is a middle
-        return "middle";
+    private static boolean isSpeleothem(@NotNull Block block, @NotNull String tipDirection) {
+        return SPELEOTHEMS.contains(block) && tipDirection.equals(block.getProperty(PROP_VERTICAL_DIRECTION));
     }
 
     @Override

@@ -44,7 +44,7 @@ class JetStreamWalSinkTest {
                     return "abc123";
                 }
             },
-            "map", "world"
+            "map", "world", new long[3]
         );
     }
 

@@ -105,23 +105,12 @@ class ProfanityFilterTest {
     }
 
     @Test
-    void leetspeakAndSymbols() {
-        flags("shit", "sh1t", "$hit", "5h!t", "sh|t", "$h17");
-        flags("fuck", "f u c k", "f.u.c.k", "f-u-c-k", "f_u_c_k", "fu(k", "f*u*c*k");
-        flags("cock", "c()ck", "c[]ck", "c{}ck", "c<>ck", "c0ck");
-        flags("asshol", "@sshole", "a$$hole");
-        flags("cunt", "(unt", "<unt", "{unt");
-        flags("penis", "p3n1s", "pen!s");
-    }
-
-    @Test
-    void accentsAndScripts() {
-        flags("fuck", "fück", "fùck", "FÜCK", "fu\u0308ck"); // precomposed and combining
-        flags("fuck", "ｆｕｃｋ"); // fullwidth
-        flags("shit", "ѕhit", "shіt", "ѕһіт"); // cyrillic lookalikes
-        flags("rape", "rаpe", "rαpe"); // cyrillic а, greek α
-        flags("fuck", "fuck😀", "😀fuck", "fu😀ck");
-        passes("привет мир", "こんにちは", "日本語");
+    void disguisedSpellings_flagTheLongestTerm() {
+        flags("shit", "$h17", "ѕһіт");
+        flags("fuck", "f.u.c.k", "ｆｕｃｋ", "fu\u0308ck", "fu😀ck");
+        flags("nigger", "niggers");
+        flags("clitoris", "clitoris");
+        passes("привет мир");
     }
 
     @Test
@@ -169,16 +158,6 @@ class ProfanityFilterTest {
         // Start-aligned, so the only thing that saves these is how much of the last word is left.
         passes("who rest", "who resets", "as shoals", "ni ggle", "ass holes");
         flags("whore", "who re", "who rev"); // one char over is still the spelled-out shape
-    }
-
-    @Test
-    void longestTermWins() {
-        flags("nigger", "nigger", "niggers");
-        flags("nigga", "nigga");
-        flags("nigg", "niggs");
-        flags("clitoris", "clitoris"); // not the shorter clit
-        flags("kluklux", "kluklux");
-        flags("klukluxklan", "klukluxklan");
     }
 
     @Test

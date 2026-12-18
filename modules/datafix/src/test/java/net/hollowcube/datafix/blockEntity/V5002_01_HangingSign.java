@@ -8,14 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 class V5002_01_HangingSign extends AbstractBlockEntityUpgradeTest {
 
     @Test
-    void testAddAllowOpFeatures() {
+    void upgrade() {
         var result = upgradeC(4903, 5002);
         assertEquals(1, result.getByte("allow_op_features"));
-    }
 
-    @Test
-    void testNotAddedBefore5002() {
-        var result = upgradeC(4903, 5001);
+        result = upgradeC(4903, 5001);
         assertFalse(result.keySet().contains("allow_op_features"));
     }
 }

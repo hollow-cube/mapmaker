@@ -88,6 +88,7 @@ public class MapEntityInfoRegistry {
         register(ZombifiedPiglinEntity.class, ZombifiedPiglinEntity.INFO);
         register(DrownedEntity.class, DrownedEntity.INFO);
         register(HuskEntity.class, HuskEntity.INFO);
+        register(FrostbiteEntity.class, FrostbiteEntity.INFO);
         register(BoggedEntity.class, BoggedEntity.INFO);
         register(ParchedEntity.class, ParchedEntity.INFO);
         register(StrayEntity.class, StrayEntity.INFO);

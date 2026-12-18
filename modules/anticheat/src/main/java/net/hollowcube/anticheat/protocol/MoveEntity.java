@@ -35,8 +35,9 @@ public sealed interface MoveEntity extends EntityKeyed
 
     boolean onGround();
 
-    /// 26.3's moves, whose position is a [VecDelta] that may be a path of several steps.
-    sealed interface Delta extends MoveEntity permits S2CMoveEntityPos.V777, S2CMoveEntityPosRot.V777 {
+    /// 26.3's moves on, whose position is a [VecDelta] that may be a path of several steps.
+    sealed interface Delta extends MoveEntity permits S2CMoveEntityPos.V777, S2CMoveEntityPosRot.V777,
+        S2CMoveEntityPos.V778, S2CMoveEntityPosRot.V778 {
 
         VecDelta delta();
 

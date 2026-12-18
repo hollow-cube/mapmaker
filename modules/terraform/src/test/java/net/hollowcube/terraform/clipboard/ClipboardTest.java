@@ -149,14 +149,11 @@ class ClipboardTest {
             Area.cuboid(new BlockVec(-3, 10, -1), new BlockVec(20, 12, 4)),
             clip.buffer().blockBounds()
         );
-    }
 
-    @Test
-    void emptyClipboardHasNoBounds() {
-        Clipboard clip = new Clipboard(EditBuffer.empty(), Vec.ZERO);
-        assertNull(clip.buffer().blockBounds());
-        assertNull(clip.pasteBounds(Vec.ZERO));
-        assertEquals(0, clip.pasteBuffer(Vec.ZERO, false, null).sectionCount());
+        Clipboard empty = new Clipboard(EditBuffer.empty(), Vec.ZERO);
+        assertNull(empty.buffer().blockBounds());
+        assertNull(empty.pasteBounds(Vec.ZERO));
+        assertEquals(0, empty.pasteBuffer(Vec.ZERO, false, null).sectionCount());
     }
 
     @Test

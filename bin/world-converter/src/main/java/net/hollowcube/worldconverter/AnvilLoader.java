@@ -92,26 +92,23 @@ public class AnvilLoader {
                 } else if (convertedBiomePalette.length > 1) {
                     final long[] packedIndices = biomesTag.getLongArray("data");
                     Check.stateCondition(packedIndices.length == 0, "Missing packed biomes data");
-                    int[] biomeIndices = new int[64];
-
-                    int bitsPerEntry = MathUtils.bitsToRepresent(convertedBiomePalette.length - 1);
-                    Palettes.unpack(biomeIndices, packedIndices, bitsPerEntry);
-
-                    for (int y = 0; y < Chunk.CHUNK_SECTION_SIZE / 4; y++) {
-                        for (int z = 0; z < Chunk.CHUNK_SECTION_SIZE / 4; z++) {
-                            for (int x = 0; x < Chunk.CHUNK_SECTION_SIZE / 4; x++) {
-                                final int index = x + z * 4 + y * 16;
-                                final int biomeId = convertedBiomePalette[biomeIndices[index]];
-                                section.biomePalette().set(x, y, z, biomeId);
-                            }
-                        }
+                    final int bitsPerEntry = MathUtils.bitsToRepresent(convertedBiomePalette.length - 1);
+                    if (packedIndices.length == Palettes.arrayLength(4, bitsPerEntry)) {
+                        // Pre-26.4 sections store one biome per 4x4x4 cell
+                        final int[] cellIndices = new int[64];
+                        Palettes.unpack(cellIndices, packedIndices, bitsPerEntry);
+                        section.biomePalette().setAll((x, y, z) ->
+                            convertedBiomePalette[cellIndices[(y >> 2) << 4 | (z >> 2) << 2 | x >> 2]]);
+                    } else {
+                        section.biomePalette().load(convertedBiomePalette, packedIndices);
                     }
                 }
             }
 
             {   // Blocks
                 final CompoundBinaryTag blockStatesTag = sectionData.getCompound("block_states");
-                final ListBinaryTag blockPaletteTag = blockStatesTag.getList("palette", BinaryTagTypes.COMPOUND);
+                // Since 26.3 a state without properties is a bare name string, wrapped as {"": name} in mixed lists
+                final ListBinaryTag blockPaletteTag = blockStatesTag.getList("palette").unwrapHeterogeneity();
                 Block[] convertedPalette = loadBlockPalette(blockPaletteTag);
                 if (blockPaletteTag.size() == 1) {
                     // One solid block, no need to check the data
@@ -145,15 +142,22 @@ public class AnvilLoader {
     private static Block[] loadBlockPalette(@NotNull ListBinaryTag paletteTag) {
         Block[] convertedPalette = new Block[paletteTag.size()];
         for (int i = 0; i < convertedPalette.length; i++) {
-            CompoundBinaryTag paletteEntry = paletteTag.getCompound(i);
-            String blockName = NbtUtil.blockStateName(paletteEntry);
+            final String blockName;
+            CompoundBinaryTag propertiesNBT = CompoundBinaryTag.empty();
+            switch (paletteTag.get(i)) {
+                case StringBinaryTag nameTag -> blockName = nameTag.value();
+                case CompoundBinaryTag paletteEntry -> {
+                    blockName = NbtUtil.blockStateName(paletteEntry);
+                    propertiesNBT = NbtUtil.blockStateProperties(paletteEntry);
+                }
+                case BinaryTag tag -> throw new IllegalStateException("Invalid block state " + tag);
+            }
             if (blockName.equals("minecraft:air")) {
                 convertedPalette[i] = Block.AIR;
             } else {
                 Block block = Objects.requireNonNull(Block.fromKey(blockName), "Unknown block " + blockName);
                 // Properties
                 final Map<String, String> properties = new HashMap<>();
-                CompoundBinaryTag propertiesNBT = NbtUtil.blockStateProperties(paletteEntry);
                 for (var property : propertiesNBT) {
                     if (property.getValue() instanceof StringBinaryTag propertyValue) {
                         properties.put(property.getKey(), propertyValue.value());

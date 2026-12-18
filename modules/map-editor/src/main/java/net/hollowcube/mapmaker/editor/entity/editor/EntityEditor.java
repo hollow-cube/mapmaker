@@ -7,6 +7,7 @@ import net.hollowcube.mapmaker.map.entity.MapEntityType;
 import net.hollowcube.mapmaker.map.entity.impl.other.CushionEntity;
 import net.hollowcube.mapmaker.map.entity.info.MapEntityInfo;
 import net.hollowcube.mapmaker.map.entity.info.MapEntityInfoRegistry;
+import net.hollowcube.mapmaker.util.ItemUtils;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -72,6 +73,7 @@ public class EntityEditor {
                                  .append(entry.getKey().append(Component.text(": ")).append(entry.getValue())));
                 }
                 stack.set(DataComponents.LORE, lore);
+                stack.set(DataComponents.TOOLTIP_DISPLAY, ItemUtils.UNSPLIT_TOOLTIP);
             }
         }
 

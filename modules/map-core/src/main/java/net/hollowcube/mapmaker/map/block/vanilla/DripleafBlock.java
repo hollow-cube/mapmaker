@@ -2,18 +2,23 @@ package net.hollowcube.mapmaker.map.block.vanilla;
 
 import net.hollowcube.mapmaker.map.block.CollidableBlock;
 import net.hollowcube.mapmaker.map.block.Trigger;
-import net.hollowcube.mapmaker.map.block.ghost.BlockUpdateTask;
 import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.timer.PlayerTimer;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.kyori.adventure.key.Key;
+import net.minestom.server.codec.Codec;
+import net.minestom.server.codec.StructCodec;
 import net.minestom.server.collision.BoundingBox;
 import net.minestom.server.coordinate.BlockVec;
+import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Vec;
+import net.minestom.server.entity.Player;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockHandler;
 import net.minestom.server.network.packet.server.play.BlockChangePacket;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Locale;
-import java.util.Map;
 
 public class DripleafBlock implements BlockHandler, CollidableBlock {
     private static final Key KEY = Key.key("minecraft:dripleaf");
@@ -38,22 +43,26 @@ public class DripleafBlock implements BlockHandler, CollidableBlock {
     @Override
     public Trigger createTrigger(BlockVec position, Block block) {
         return (world, player) -> {
-            if (!world.shouldTriggerDripleaf(player)) return;
+            if (!world.shouldTriggerTimedBlocks(player)) return;
 
-            GhostBlockHolder.forPlayer(player).submitTask(position, new DecayTask(), false);
+            startTilt(player, position, Tilt.NONE, false);
         };
     }
 
     public void handleProjectileCollision(Collision collision) {
-        if (!collision.world().shouldTriggerDripleaf(collision.player())) {
+        if (!collision.world().shouldTriggerTimedBlocks(collision.player())) {
             // The client predicted the hit we need to revert it to the server state
             collision.player().sendPacket(new BlockChangePacket(collision.blockPosition(), collision.block()));
             return;
         }
 
         // Otherwise it should immediately go to last state and reset as normal
-        GhostBlockHolder ghostBlocks = GhostBlockHolder.forPlayer(collision.player());
-        ghostBlocks.submitTask(collision.blockPosition(), new DecayTask(Tilt.PARTIAL), true);
+        startTilt(collision.player(), collision.blockPosition(), Tilt.PARTIAL, true);
+    }
+
+    private static void startTilt(Player player, BlockVec position, Tilt from, boolean replace) {
+        var timers = PlayerTimers.forPlayer(player);
+        timers.start(new TiltTimer(position, from), 0, replace);
     }
 
     private enum Tilt {
@@ -69,31 +78,36 @@ public class DripleafBlock implements BlockHandler, CollidableBlock {
             this.delay = delay;
         }
 
-        public int delay() {
-            return delay;
-        }
-
         public Tilt next() {
             return VALUES[(ordinal() + 1) % VALUES.length];
         }
     }
 
-    private static class DecayTask implements BlockUpdateTask {
-        private Tilt state = Tilt.NONE;
+    public record TiltTimer(BlockVec position, Tilt tilt) implements PlayerTimer.GhostBlock {
 
-        public DecayTask() {
-            this(Tilt.NONE);
-        }
+        public static final StructCodec<? extends PlayerTimer> CODEC = StructCodec.struct(
+                "position", Codec.BLOCK_POSITION.transform(Point::asBlockVec, pos -> pos), TiltTimer::position,
+                "tilt", Codec.Enum(Tilt.class), TiltTimer::tilt,
+                TiltTimer::new
+        );
 
-        public DecayTask(Tilt initialState) {
-            this.state = initialState;
+        @Override
+        public StructCodec<? extends PlayerTimer> codec() {
+            return CODEC;
         }
 
         @Override
-        public Map.Entry<Integer, Block> execute(Block block) {
-            this.state = state.next();
-            if (this.state == Tilt.NONE) return BlockUpdateTask.STOP;
-            return Map.entry(this.state.delay, block.withProperty("tilt", this.state.name().toLowerCase(Locale.ROOT)));
+        public PlayerTimer.@Nullable Next run(Player player) {
+            var ghostBlocks = GhostBlockHolder.forPlayer(player);
+            var next = tilt.next();
+            if (next == Tilt.NONE) {
+                ghostBlocks.setBlock(position, null);
+                return null;
+            }
+
+            var block = ghostBlocks.getBlock(position, Block.Getter.Condition.TYPE);
+            ghostBlocks.setBlock(position, block.withProperty("tilt", next.name().toLowerCase(Locale.ROOT)));
+            return new PlayerTimer.Next(next.delay, new TiltTimer(position, next));
         }
     }
 }

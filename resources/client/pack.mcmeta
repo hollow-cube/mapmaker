@@ -2,10 +2,10 @@
   "pack": {
     "pack_format": 46,
     "min_format": 46,
-    "max_format": 97,
+    "max_format": 104,
     "supported_formats": {
       "min_inclusive": 46,
-      "max_inclusive": 97
+      "max_inclusive": 104
     },
     "description": "MapMaker Resources"
   },
@@ -55,6 +55,15 @@
           "max_inclusive": 97
         },
         "directory": "pvn_777"
+      },
+      {
+        "min_format": 98,
+        "max_format": 104,
+        "formats": {
+          "min_inclusive": 98,
+          "max_inclusive": 104
+        },
+        "directory": "pvn_778"
       }
     ]
   }

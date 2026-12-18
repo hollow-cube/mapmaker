@@ -2,8 +2,8 @@ package net.hollowcube.mapmaker.runtime;
 
 import net.hollowcube.common.util.OpUtils;
 import net.hollowcube.common.util.dfu.ExtraCodecs;
-import net.hollowcube.ipc.map.MapBuilder;
 import net.hollowcube.mapmaker.map.SaveState;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.map.util.datafix.HCDataTypes;
 import net.kyori.adventure.key.InvalidKeyException;
 import net.kyori.adventure.key.Key;
@@ -46,6 +46,7 @@ public final class PlayState {
             "pos", ExtraCodecs.POS.optional(), PlayState::pos,
             StructCodec.INLINE, GHOST_BLOCKS_CODEC.optional(), PlayState::ghostBlocks,
             StructCodec.INLINE, new ActionDataCodec(Integer.MAX_VALUE), PlayState::actionData,
+            "timers", PlayerTimers.Snapshot.CODEC.optional(PlayerTimers.Snapshot.EMPTY), PlayState::timers,
             PlayState::new
         )
     );
@@ -63,6 +64,7 @@ public final class PlayState {
     private @Nullable Pos pos;
     private Map<Long, Block> ghostBlocks;
     private Map<Attachment<?>, Object> actionData;
+    private PlayerTimers.Snapshot timers;
 
     public PlayState() {
         this(null, null, null, null, null);
@@ -75,6 +77,18 @@ public final class PlayState {
         @Nullable Map<Long, Block> ghostBlocks,
         @Nullable Map<Attachment<?>, Object> actionData
     ) {
+        this(lastState, statusEffects, pos, ghostBlocks, actionData, PlayerTimers.Snapshot.EMPTY);
+    }
+
+    private PlayState(
+        @Nullable PlayState lastState,
+        @Nullable List<String> statusEffects,
+        @Nullable Pos pos,
+        @Nullable Map<Long, Block> ghostBlocks,
+        @Nullable Map<Attachment<?>, Object> actionData,
+        PlayerTimers.Snapshot timers
+    ) {
+        this.timers = timers;
         this.lastState = lastState;
         this.history = new ArrayList<>(Objects.requireNonNullElse(statusEffects, List.of()));
         this.pos = pos;
@@ -83,7 +97,7 @@ public final class PlayState {
     }
 
     public boolean isEmpty() {
-        return history.isEmpty() && pos == null && ghostBlocks.isEmpty() && actionData.isEmpty();
+        return history.isEmpty() && pos == null && ghostBlocks.isEmpty() && actionData.isEmpty() && timers.isEmpty();
     }
 
     public @Nullable PlayState lastState() {
@@ -137,6 +151,14 @@ public final class PlayState {
         this.ghostBlocks = new HashMap<>(blockMap);
     }
 
+    public PlayerTimers.Snapshot timers() {
+        return timers;
+    }
+
+    public void setTimers(PlayerTimers.Snapshot timers) {
+        this.timers = timers;
+    }
+
     public void setLastState(@Nullable PlayState lastState) {
         this.lastState = lastState == null ? null : lastState.copy();
     }
@@ -162,7 +184,7 @@ public final class PlayState {
                 ((Attachment<Object>) entry.getKey()).copyValue(entry.getValue())
             );
         }
-        return new PlayState(lastState, history, pos, new HashMap<>(ghostBlocks), newActionData);
+        return new PlayState(lastState, history, pos, new HashMap<>(ghostBlocks), newActionData, timers);
     }
 
     public void setFrom(PlayState other) {
@@ -171,6 +193,7 @@ public final class PlayState {
         this.history.addAll(other.history);
         this.pos = other.pos;
         this.ghostBlocks = new HashMap<>(other.ghostBlocks);
+        this.timers = other.timers;
         this.actionData = new HashMap<>();
         for (var entry : other.actionData.entrySet()) {
             //noinspection unchecked

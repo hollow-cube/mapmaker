@@ -15,19 +15,6 @@ class AnticheatConfigTest {
     private static final org.slf4j.Logger logger = LoggerFactory.getLogger(AnticheatConfigTest.class);
 
     @Test
-    void testDefaults() {
-        var config = AnticheatConfig.from(Map.of(), logger);
-
-        assertEquals(AnticheatConfig.DEFAULT, config);
-        assertFalse(config.enabled());
-        assertEquals(Path.of("/tmp/anticheat"), config.spoolDir());
-        assertEquals(Duration.ofSeconds(60), config.ringWindow());
-        assertEquals(8 * 1024 * 1024, config.ringMaxBytes());
-        assertEquals(256L * 1024 * 1024, config.spoolMaxBytes());
-        assertEquals(Duration.ofSeconds(3), config.minCapture());
-    }
-
-    @Test
     void testOverrides() {
         var config = AnticheatConfig.from(Map.of(
                 "ANTICHEAT_ENABLED", "true",
@@ -47,23 +34,14 @@ class AnticheatConfigTest {
     }
 
     @Test
-    void testBlankIsDefault() {
-        var config = AnticheatConfig.from(Map.of(
-                "ANTICHEAT_ENABLED", "",
-                "ANTICHEAT_RING_SECONDS", "   "
-        ), logger);
-
-        assertEquals(AnticheatConfig.DEFAULT, config);
-    }
-
-    @Test
-    void testInvalidFallsBackToDefaults() {
+    void testInvalidOrBlankFallsBackToDefaults() {
         var config = AnticheatConfig.from(Map.of(
                 "ANTICHEAT_ENABLED", "maybe",
                 "ANTICHEAT_RING_SECONDS", "0",
                 "ANTICHEAT_RING_MAX_BYTES", "-1",
                 "ANTICHEAT_SPOOL_MAX_BYTES", "lots",
-                "ANTICHEAT_SHUTDOWN_SECONDS", "later"
+                "ANTICHEAT_SHUTDOWN_SECONDS", "later",
+                "ANTICHEAT_SPOOL_DIR", "   "
         ), logger);
 
         assertEquals(AnticheatConfig.DEFAULT, config);

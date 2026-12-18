@@ -20,6 +20,9 @@ import net.minestom.server.network.NetworkBuffer;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -27,73 +30,44 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 /// Covers the speed budget and seeking, both of which are pure arithmetic over a replay and need
 /// no world to be wrong in.
 final class ReplayPlaybackTest {
     private static final int TICK_COUNT = 100;
 
-    @Test
-    void pausedPlaybackPlaysNothing(@TempDir Path temporaryDirectory) {
-        var playback = playback(temporaryDirectory, new ArrayList<>());
-
-        for (var i = 0; i < 10; i++) playback.tick();
-        assertEquals(0, playback.currentTick());
-    }
-
-    @Test
-    void normalSpeedPlaysOneTickPerServerTick(@TempDir Path temporaryDirectory) {
-        var playback = playback(temporaryDirectory, new ArrayList<>());
-        playback.play();
-
-        for (var i = 0; i < 10; i++) playback.tick();
-        assertEquals(10, playback.currentTick());
-    }
-
-    @Test
-    void halfSpeedPlaysEveryOtherServerTick(@TempDir Path temporaryDirectory) {
-        var playback = playback(temporaryDirectory, new ArrayList<>());
-        playback.setSpeed(0.5);
-        playback.play();
-
-        playback.tick();
-        assertEquals(0, playback.currentTick());
-        playback.tick();
-        assertEquals(1, playback.currentTick());
-        playback.tick();
-        assertEquals(1, playback.currentTick());
-        playback.tick();
-        assertEquals(2, playback.currentTick());
-    }
-
-    @Test
-    void fractionalSpeedAboveOneKeepsItsRemainder(@TempDir Path temporaryDirectory) {
-        var playback = playback(temporaryDirectory, new ArrayList<>());
-        playback.setSpeed(1.5);
-        playback.play();
-
-        playback.tick();
-        assertEquals(1, playback.currentTick());
-        playback.tick();
-        assertEquals(3, playback.currentTick());
-        playback.tick();
-        assertEquals(4, playback.currentTick());
-        playback.tick();
-        assertEquals(6, playback.currentTick());
-    }
-
-    @Test
-    void doubleSpeedPlaysTwoTicksPerServerTick(@TempDir Path temporaryDirectory) {
+    @ParameterizedTest
+    @MethodSource("speeds")
+    void speedSetsTheReplayTicksPlayedPerServerTick(
+        double speed, boolean playing, List<Integer> expectedTicks, @TempDir Path temporaryDirectory
+    ) {
         var events = new ArrayList<ReplayEvent>();
         var playback = playback(temporaryDirectory, events);
-        playback.setSpeed(2);
-        playback.play();
+        playback.setSpeed(speed);
+        if (playing) playback.play();
 
-        playback.tick();
-        assertEquals(2, playback.currentTick());
-        assertEquals(List.of(move(0), move(1)), events);
+        var ticks = new ArrayList<Integer>();
+        for (var i = 0; i < expectedTicks.size(); i++) {
+            playback.tick();
+            ticks.add(playback.currentTick());
+        }
+        assertEquals(expectedTicks, ticks);
+        assertEquals(IntStream.range(0, expectedTicks.getLast()).mapToObj(ReplayPlaybackTest::move).toList(), events);
+    }
+
+    static Stream<Arguments> speeds() {
+        return Stream.of(
+            arguments(1.0, false, List.of(0, 0, 0, 0)),
+            arguments(1.0, true, List.of(1, 2, 3, 4)),
+            arguments(0.5, true, List.of(0, 1, 1, 2)),
+            arguments(1.5, true, List.of(1, 3, 4, 6)),
+            arguments(2.0, true, List.of(2, 4, 6, 8))
+        );
     }
 
     @Test

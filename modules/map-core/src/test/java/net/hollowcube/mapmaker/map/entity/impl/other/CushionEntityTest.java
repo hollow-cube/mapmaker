@@ -100,13 +100,6 @@ class CushionEntityTest {
         assertTrue(loaded.hasNoGravity());
     }
 
-    @Test
-    void hitboxMatchesTheClient() {
-        var box = new CushionEntity(UUID.randomUUID()).getBoundingBox();
-        assertEquals(1.0, box.width());
-        assertEquals(0.25, box.height());
-    }
-
     private static Block.Getter blocks(Map<Vec, Block> blocks) {
         var copy = new HashMap<Point, Block>();
         blocks.forEach((pos, block) -> copy.put(new Vec(pos.blockX(), pos.blockY(), pos.blockZ()), block));

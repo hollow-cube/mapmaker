@@ -78,7 +78,7 @@ public class ClientBlockPlacementListener {
             DataComponents.CAN_PLACE_ON,
             BlockPredicates.NEVER
         );
-        final boolean canPlaceBlock = placePredicate.test(interactedBlock);
+        final boolean canPlaceBlock = placePredicate.test(interactedBlock, instance.registries());
         if (!canPlaceBlock) {
             player.sendPacket(new AcknowledgeBlockChangePacket(packet.sequence()));
             return true;

@@ -11,21 +11,13 @@ import static org.junit.jupiter.api.Assertions.*;
 final class ReplayHeaderTest {
 
     @Test
-    void uuidWorldVersionSurvivesRoundTrip() {
+    void worldVersionsUpToTheMaximumLengthSurviveRoundTrip() {
         assertRoundTrip(ReplayHeader.worldVersion(UUID.randomUUID()));
-    }
-
-    @Test
-    void maximumLengthWorldVersionSurvivesRoundTrip() {
+        assertRoundTrip(new byte[0]);
         // A tail of zeroes is what the length prefix exists to distinguish from a shorter version.
         var worldVersion = new byte[ReplayHeader.WORLD_VERSION_MAX_LENGTH];
         for (var i = 0; i < 8; i++) worldVersion[i] = (byte) (i + 1);
         assertRoundTrip(worldVersion);
-    }
-
-    @Test
-    void emptyWorldVersionSurvivesRoundTrip() {
-        assertRoundTrip(new byte[0]);
     }
 
     @Test
@@ -62,18 +54,11 @@ final class ReplayHeaderTest {
         var written = legacy(ReplayHeader.LEGACY_IDS_DATA_VERSION);
         var read = new ReplayHeader(NetworkBuffer.wrap(written, 0, written.length));
         assertEquals(ReplayHeader.VERSION_LEGACY_IDS, read.version());
+        assertEquals(ReplayHeader.VERSION_LATEST, ReplayHeader.versionOf(write(read)));
 
         var error = assertThrows(IllegalArgumentException.class, () -> new ChunkIndex(0, 1, (byte) 0, 0, 1, 1,
             ReplayHeader.VERSION_LEGACY_IDS, 4786));
         assertTrue(error.getMessage().contains("has no ID mapping"), error.getMessage());
-    }
-
-    @Test
-    void aHeaderReadAtTheLegacyVersionIsWrittenAtTheLatest() {
-        var written = legacy(ReplayHeader.LEGACY_IDS_DATA_VERSION);
-        var read = new ReplayHeader(NetworkBuffer.wrap(written, 0, written.length));
-
-        assertEquals(ReplayHeader.VERSION_LATEST, ReplayHeader.versionOf(write(read)));
     }
 
     /// A format 4 header, whose layout is the latest one with a different version.
