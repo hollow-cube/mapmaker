@@ -68,6 +68,9 @@ public class CosmeticPanel extends Panel {
 
         this.pagination = add(1, 2, new Pagination<>(7, 3));
         this.pagination.fetchAsync(this::fetch);
+        add(2, 5, this.pagination.prevButton());
+        add(3, 5, this.pagination.pageText(3, 1));
+        add(6, 5, this.pagination.nextButton());
 
         add(0, 6, new Text(9, 1, FontUtil.rewrite("small", "categories")).align(Text.CENTER, 6));
 
@@ -143,10 +146,10 @@ public class CosmeticPanel extends Panel {
             .sorted(Cosmetic.comparingRarity())
             .filter(cosmetic -> (showLocked && !cosmetic.isHidden()) || unlockedCosmetics.contains(cosmetic.path()))
             .toList();
+        this.pagination.totalPages((cosmetics.size() + pageSize - 1) / pageSize);
 
         var buttons = new ArrayList<CosmeticButton>();
-
-        for (var cosmetic : cosmetics) {
+        for (var cosmetic : cosmetics.stream().skip((long) page * pageSize).limit(pageSize).toList()) {
             var locked = !unlockedCosmetics.contains(cosmetic.path());
             buttons.add(new CosmeticButton(this.account, cosmetic, locked, data, backpack, buttons));
         }
