@@ -4,12 +4,12 @@ import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MapServer;
 import net.hollowcube.mapmaker.map.MapSettings;
+import net.hollowcube.mapmaker.map.MapWorld;
 import net.hollowcube.mapmaker.map.block.vanilla.DripleafBlock;
 import net.hollowcube.mapmaker.map.entity.potion.PotionHandler;
 import net.hollowcube.mapmaker.runtime.building.BuildingMapWorld;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntime;
-import net.hollowcube.mapmaker.runtime.hub.HubRuntime;
+import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld;
 import net.hollowcube.mapmaker.runtime.parkour.action.ActionTriggerData;
 import net.hollowcube.mapmaker.runtime.parkour.action.Attachments;
@@ -22,10 +22,21 @@ import net.minestom.server.network.packet.client.play.ClientPlayerBlockPlacement
 import net.minestom.server.utils.validate.Check;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /// Creates the world a map is played in, and sets up what every played world needs from the server process.
 public final class MapWorlds {
+    private static final Map<String, FreeformRuntimeLoader> FREEFORM_RUNTIMES =
+        ServiceLoader.load(FreeformRuntimeLoader.class)
+            .stream()
+            .map(ServiceLoader.Provider::get)
+            .collect(
+                Collectors.toUnmodifiableMap(FreeformRuntimeLoader::name, Function.identity())
+            );
+
     private static @Nullable ServerProcess initProcess = null;
 
     public static AbstractMapWorld<?, ?> forPlaying(MapServer server, MapData map) {
@@ -39,13 +50,16 @@ public final class MapWorlds {
         };
     }
 
-    private static Function<FreeformMapWorld, FreeformRuntime> freeformRuntime(MapData map) {
+    public static void configureEditor(MapWorld world) {
+        freeformRuntime(world.map()).configureEditor(world);
+    }
+
+    private static FreeformRuntimeLoader freeformRuntime(MapData map) {
         var runtime = MapSettings.get(map.settings(), MapSettings.RUNTIME);
-        return switch (runtime) {
-            case "" -> _ -> FreeformRuntime.NONE;
-            case HubRuntime.ID -> HubRuntime::new;
-            default -> throw new IllegalStateException("No freeform runtime " + runtime);
-        };
+        if (runtime.isEmpty()) return FreeformRuntimeLoader.NONE;
+        var loader = FREEFORM_RUNTIMES.get(runtime);
+        if (loader == null) throw new IllegalStateException("No freeform runtime " + runtime);
+        return loader;
     }
 
     public static void initGlobalReferences() {

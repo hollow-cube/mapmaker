@@ -30,6 +30,8 @@ import net.hollowcube.ipc.chat.ChatServer;
 import net.hollowcube.ipc.hdb.HeadDatabaseServer;
 import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.map.MapServer;
+import net.hollowcube.ipc.map.MapVariant;
+import net.hollowcube.mapmaker.map.setting.TimeOfDay;
 import net.hollowcube.ipc.notification.NotificationServer;
 import net.hollowcube.ipc.player.PlayerServer;
 import net.hollowcube.ipc.player.SocialServer;
@@ -70,11 +72,13 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.sql.DataSource;
 import java.net.http.HttpClient;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.Future;
 import java.util.function.Predicate;
 
@@ -93,6 +97,11 @@ public class DevServer extends AbstractMultiMapServer {
     private static final int WORKER_SLOTS = 2;
     private static final long MAX_TRACE_BYTES = 512L << 20;
     private static final Duration WORKER_STOP_GRACE = Duration.ofSeconds(5);
+
+    private static final UUID HUB_MAP_ID = UUID.fromString(MapData.SPAWN_MAP_ID);
+    /// The runtime name of the game whose map players join first, in place of the hub. Set by a
+    /// game project's `devServer` task.
+    private static final @Nullable String GAME = System.getenv("MAPMAKER_DEV_GAME");
 
     // Map stuff
     private Terraform terraform;
@@ -219,9 +228,7 @@ public class DevServer extends AbstractMultiMapServer {
 
     @Override
     protected @NotNull Future<AbstractMapWorld<?, ?>> createWorldForRequest(@NotNull MapJoinInfo joinInfo) {
-        var map = joinInfo.mapId().equals(MapData.SPAWN_MAP_ID)
-            ? HubRuntime.HUB_MAP_DATA
-            : api().maps.get(joinInfo.mapId());
+        var map = api().maps.get(joinInfo.mapId());
 
         final boolean isEditor = Presence.MAP_BUILDING_STATES.contains(joinInfo.state());
         return createWorld(map, isEditor, _ -> {
@@ -243,15 +250,38 @@ public class DevServer extends AbstractMultiMapServer {
             }
         });
 
+        seedMaps();
+
         performMapInit(); // Map first so placements are registered
         performHubInit();
 
         AcDevCommand.installAutoFire();
     }
 
+    private void seedMaps() {
+        var hubWorld = Path.of("bin/development/hcspawn.polar");
+        if (!Files.exists(hubWorld)) hubWorld = Path.of("hcspawn.polar");
+        DevMapSeed.seed(db, ipc.maps(), HUB_MAP_ID, hubWorld, null, map -> {
+            map.setVariant(MapVariant.FREEFORM);
+            MapSettings.set(map, MapSettings.TIME_OF_DAY, TimeOfDay.NOON);
+            MapSettings.set(map, MapSettings.LIGHTING, true);
+            MapSettings.set(map, MapSettings.RUNTIME, HubRuntime.ID);
+        });
+
+        if (GAME == null) return;
+        var dir = Path.of(Objects.requireNonNull(
+            System.getenv("MAPMAKER_DEV_GAME_DIR"), "MAPMAKER_DEV_GAME_DIR"));
+        var mapId = DevMapSeed.gameMapId(GAME);
+        DevMapSeed.seed(db, ipc.maps(), mapId, dir.resolve("world.polar"), dir.resolve("map.json"), map -> {
+            map.setVariant(MapVariant.FREEFORM);
+            MapSettings.set(map, MapSettings.RUNTIME, GAME);
+        });
+    }
+
     private void performHubInit() {
+        var hub = Objects.requireNonNull(api().maps.get(MapData.SPAWN_MAP_ID));
         Thread.ofVirtual().name("hub-load").start(() -> FutureUtil.getUnchecked(createWorld(
-            HubRuntime.HUB_MAP_DATA, false, map -> MapWorlds.forPlaying(this, map), false)));
+            hub, false, map -> MapWorlds.forPlaying(this, map), false)));
 
         HubRuntime.registerCommands(this, hubCommandManager, MinecraftServer.getSchedulerManager());
         hubCommandManager.register(PlayNbsCommand.INSTANCE);
@@ -301,7 +331,8 @@ public class DevServer extends AbstractMultiMapServer {
                 event.getConnection().getProtocolVersion()
             );
 
-            addPendingJoin(playerId, HubRuntime.HUB_MAP_DATA.id().toString(), "playing");
+            var firstMap = GAME == null ? HUB_MAP_ID : DevMapSeed.gameMapId(GAME);
+            addPendingJoin(playerId, firstMap.toString(), "playing");
         } catch (SessionService.SessionCreationDeniedError error) {
             PlayerUtil.disconnect(event.getConnection(), error.reason());
         }

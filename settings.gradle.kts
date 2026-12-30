@@ -44,6 +44,12 @@ include(
     "modules:test",
 )
 
+// Every directory in games/ with a build script is a game. mapmaker.all-games repeats this scan.
+rootDir.resolve("games")
+    .listFiles { dir -> dir.resolve("build.gradle.kts").isFile }
+    ?.sorted()
+    ?.forEach { include("games:${it.name}") }
+
 include(
     "tools:ipc-gen",
     "tools:native-image-helper",

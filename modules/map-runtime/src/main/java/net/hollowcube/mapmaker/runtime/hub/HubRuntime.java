@@ -1,14 +1,11 @@
 package net.hollowcube.mapmaker.runtime.hub;
 
+import com.google.auto.service.AutoService;
 import net.hollowcube.command.CommandManager;
 import net.hollowcube.command.util.HelpCommand;
 import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.common.util.FutureUtil;
-import net.hollowcube.common.util.Uuids;
 import net.hollowcube.ipc.map.MapData;
-import net.hollowcube.ipc.map.MapPatch;
-import net.hollowcube.ipc.map.MapSize;
-import net.hollowcube.ipc.map.MapVariant;
 import net.hollowcube.mapmaker.ExceptionReporter;
 import net.hollowcube.mapmaker.PlayerSettings;
 import net.hollowcube.mapmaker.api.ApiClient;
@@ -19,13 +16,13 @@ import net.hollowcube.mapmaker.event.christmas.ChristmasHub;
 import net.hollowcube.mapmaker.map.MapPlayer;
 import net.hollowcube.mapmaker.map.MapSettings;
 import net.hollowcube.mapmaker.map.runtime.AbstractMapServer;
-import net.hollowcube.mapmaker.map.setting.TimeOfDay;
 import net.hollowcube.mapmaker.map.util.EventUtil;
 import net.hollowcube.mapmaker.map.util.MapWorldHelpers;
 import net.hollowcube.mapmaker.misc.ProxySupport;
 import net.hollowcube.mapmaker.misc.TitleHud;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntime;
+import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubFlyCommand;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubSpawnCommand;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubTrainCommand;
@@ -58,7 +55,6 @@ import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.List;
 import java.util.Random;
-import java.util.UUID;
 
 import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
 
@@ -66,23 +62,21 @@ public final class HubRuntime implements FreeformRuntime {
     private static final Logger logger = LoggerFactory.getLogger(HubRuntime.class);
 
     public static final String ID = "hub";
+
+    @AutoService(FreeformRuntimeLoader.class)
+    public static final class Loader implements FreeformRuntimeLoader {
+        @Override
+        public String name() {
+            return ID;
+        }
+
+        @Override
+        public FreeformRuntime create(FreeformMapWorld world) {
+            return new HubRuntime(world);
+        }
+    }
     // How long the shutdown drain waits before asking the session service for another hub again.
     private static final Duration DRAIN_RETRY_DELAY = Duration.ofSeconds(5);
-
-    /// The hub map for servers which don't load it from the map service.
-    public static final MapData HUB_MAP_DATA;
-
-    static {
-        var editor = new MapPatch.Builder(
-            MapData.draft(UUID.fromString(MapData.SPAWN_MAP_ID), UUID.fromString(Uuids.ZERO))
-        );
-        editor.setVariant(MapVariant.FREEFORM);
-        editor.setSize(MapSize.UNLIMITED);
-        MapSettings.set(editor, MapSettings.TIME_OF_DAY, TimeOfDay.NOON);
-        MapSettings.set(editor, MapSettings.LIGHTING, true);
-        MapSettings.set(editor, MapSettings.RUNTIME, ID);
-        HUB_MAP_DATA = editor.map();
-    }
 
     private static final Pos MIN_SPAWN_POINT = new Pos(-1, 40, -1, 90, 0);
 

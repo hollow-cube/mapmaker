@@ -38,6 +38,7 @@ import net.hollowcube.mapmaker.map.wal.WalWriter;
 import net.hollowcube.mapmaker.misc.TitleHud;
 import net.hollowcube.mapmaker.panels.Button;
 import net.hollowcube.mapmaker.panels.Panel;
+import net.hollowcube.mapmaker.runtime.MapWorlds;
 import net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld;
 import net.hollowcube.mapmaker.runtime.parkour.action.Action;
 import net.hollowcube.mapmaker.runtime.parkour.action.ActionTriggerData;
@@ -131,6 +132,7 @@ public class EditorMapWorld extends AbstractMapWorld<EditorState, EditorMapWorld
         ParkourMapWorld.registerMarkers(objectEntityHandlers());
         objectEntityHandlers().registerEditor(TriggerMarkerHandler.ID, TriggerEditor.MARKER_EDITOR);
         objectEntityHandlers().registerDefaultEditor(InteractionEntity.class, InteractionEditorScreen.MARKER_EDITOR);
+        MapWorlds.configureEditor(this);
 
         eventNode(EditorState.Building.class)
             .addListener(PlayerTickEvent.class, this::handlePlayerTick)

@@ -1,6 +1,7 @@
 plugins {
     id("mapmaker.java-binary")
     id("mapmaker.packer-data")
+    id("mapmaker.all-games")
     alias(libs.plugins.graalvm.native)
 }
 
