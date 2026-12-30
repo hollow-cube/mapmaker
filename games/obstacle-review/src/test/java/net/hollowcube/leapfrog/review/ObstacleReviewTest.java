@@ -12,8 +12,6 @@ import net.hollowcube.mapmaker.map.entity.MapEntities;
 import net.hollowcube.mapmaker.map.entity.impl.DisplayEntity;
 import net.hollowcube.mapmaker.runtime.MapWorlds;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntime;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformState;
 import net.hollowcube.mapmaker.runtime.hub.entity.NpcPlayer;
 import net.hollowcube.mapmaker.test.AbstractMapWorldTest;
@@ -62,17 +60,7 @@ class ObstacleReviewTest extends AbstractMapWorldTest<FreeformMapWorld> {
         return new FreeformMapWorld(
             server,
             MapData.draft(UUID.randomUUID(), UUID.randomUUID()),
-            new FreeformRuntimeLoader() {
-                @Override
-                public String name() {
-                    return ObstacleReviewRuntime.ID;
-                }
-
-                @Override
-                public FreeformRuntime create(FreeformMapWorld world) {
-                    return new ObstacleReviewRuntime(world, obstacles);
-                }
-            }
+            world -> new ObstacleReviewRuntime(world, obstacles)
         );
     }
 

@@ -8,8 +8,6 @@ import net.hollowcube.mapmaker.map.MapWorld;
 import net.hollowcube.mapmaker.map.block.vanilla.DripleafBlock;
 import net.hollowcube.mapmaker.map.entity.potion.PotionHandler;
 import net.hollowcube.mapmaker.runtime.building.BuildingMapWorld;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld;
 import net.hollowcube.mapmaker.runtime.parkour.action.ActionTriggerData;
 import net.hollowcube.mapmaker.runtime.parkour.action.Attachments;
@@ -29,13 +27,11 @@ import java.util.stream.Collectors;
 
 /// Creates the world a map is played in, and sets up what every played world needs from the server process.
 public final class MapWorlds {
-    private static final Map<String, FreeformRuntimeLoader> FREEFORM_RUNTIMES =
-        ServiceLoader.load(FreeformRuntimeLoader.class)
+    private static final Map<String, MapRuntimeLoader> RUNTIMES =
+        ServiceLoader.load(MapRuntimeLoader.class)
             .stream()
             .map(ServiceLoader.Provider::get)
-            .collect(
-                Collectors.toUnmodifiableMap(FreeformRuntimeLoader::name, Function.identity())
-            );
+            .collect(Collectors.toUnmodifiableMap(MapRuntimeLoader::name, Function.identity()));
 
     private static @Nullable ServerProcess initProcess = null;
 
@@ -43,7 +39,7 @@ public final class MapWorlds {
         return switch (map.settings().variant()) {
             case PARKOUR -> new ParkourMapWorld(server, map);
             case BUILDING -> new BuildingMapWorld(server, map);
-            case FREEFORM -> new FreeformMapWorld(server, map, freeformRuntime(map));
+            case FREEFORM -> runtimeLoader(map).create(server, map);
             default -> throw new IllegalStateException(
                 "No world for map variant " + map.settings().variant()
             );
@@ -51,14 +47,14 @@ public final class MapWorlds {
     }
 
     public static void configureEditor(MapWorld world) {
-        freeformRuntime(world.map()).configureEditor(world);
+        runtimeLoader(world.map()).configureEditor(world);
     }
 
-    private static FreeformRuntimeLoader freeformRuntime(MapData map) {
+    private static MapRuntimeLoader runtimeLoader(MapData map) {
         var runtime = MapSettings.get(map.settings(), MapSettings.RUNTIME);
-        if (runtime.isEmpty()) return FreeformRuntimeLoader.NONE;
-        var loader = FREEFORM_RUNTIMES.get(runtime);
-        if (loader == null) throw new IllegalStateException("No freeform runtime " + runtime);
+        if (runtime.isEmpty()) return MapRuntimeLoader.NONE;
+        var loader = RUNTIMES.get(runtime);
+        if (loader == null) throw new IllegalStateException("No map runtime " + runtime);
         return loader;
     }
 

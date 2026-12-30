@@ -2,12 +2,15 @@ package net.hollowcube.leapfrog.review;
 
 import com.google.auto.service.AutoService;
 import net.hollowcube.common.hud.PlayerHud;
+import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.obstacle.ObstacleService;
+import net.hollowcube.mapmaker.map.AbstractMapWorld;
+import net.hollowcube.mapmaker.map.MapServer;
 import net.hollowcube.mapmaker.map.entity.MapEntityType;
 import net.hollowcube.mapmaker.map.util.EventUtil;
+import net.hollowcube.mapmaker.runtime.MapRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntime;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformState;
 import net.hollowcube.terraform.legacy.event.TerraformPreSpawnEntityEvent;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
@@ -26,16 +29,20 @@ import java.util.BitSet;
 public final class ObstacleReviewRuntime implements FreeformRuntime {
     public static final String ID = "obstacle-review";
 
-    @AutoService(FreeformRuntimeLoader.class)
-    public static final class Loader implements FreeformRuntimeLoader {
+    @AutoService(MapRuntimeLoader.class)
+    public static final class Loader implements MapRuntimeLoader {
         @Override
         public String name() {
             return ID;
         }
 
         @Override
-        public FreeformRuntime create(FreeformMapWorld world) {
-            return new ObstacleReviewRuntime(world, world.server().api().obstacles);
+        public AbstractMapWorld<?, ?> create(MapServer server, MapData map) {
+            return new FreeformMapWorld(
+                server,
+                map,
+                world -> new ObstacleReviewRuntime(world, server.api().obstacles)
+            );
         }
     }
 

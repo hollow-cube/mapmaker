@@ -12,6 +12,8 @@ import net.minestom.server.entity.Player;
 import net.minestom.server.event.player.PlayerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.Function;
+
 /// A played map that isn't a parkour course: no save state, no runs, nothing to complete.
 public class FreeformMapWorld extends AbstractMapWorld<FreeformState, FreeformMapWorld> {
 
@@ -21,14 +23,18 @@ public class FreeformMapWorld extends AbstractMapWorld<FreeformState, FreeformMa
 
     private final FreeformRuntime runtime;
 
-    public FreeformMapWorld(MapServer server, MapData map, FreeformRuntimeLoader runtime) {
+    public FreeformMapWorld(
+        MapServer server,
+        MapData map,
+        Function<FreeformMapWorld, FreeformRuntime> runtime
+    ) {
         super(server, map, makeMapInstance(map, 'f'), FreeformState.class);
         MapWorlds.checkInitialized();
 
         eventNode().addListener(PlayerTickEvent.class, this::handlePlayerTick);
         ChristmasEvent.registerMarkers(objectEntityHandlers());
 
-        this.runtime = runtime.create(this);
+        this.runtime = runtime.apply(this);
     }
 
     public FreeformRuntime runtime() {

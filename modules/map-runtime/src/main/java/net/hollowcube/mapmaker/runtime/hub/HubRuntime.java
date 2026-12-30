@@ -13,16 +13,18 @@ import net.hollowcube.mapmaker.command.CommandCategories;
 import net.hollowcube.mapmaker.command.playerinfo.PlayerInfoCommand;
 import net.hollowcube.mapmaker.event.christmas.ChristmasEvent;
 import net.hollowcube.mapmaker.event.christmas.ChristmasHub;
+import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MapPlayer;
+import net.hollowcube.mapmaker.map.MapServer;
 import net.hollowcube.mapmaker.map.MapSettings;
 import net.hollowcube.mapmaker.map.runtime.AbstractMapServer;
 import net.hollowcube.mapmaker.map.util.EventUtil;
 import net.hollowcube.mapmaker.map.util.MapWorldHelpers;
 import net.hollowcube.mapmaker.misc.ProxySupport;
 import net.hollowcube.mapmaker.misc.TitleHud;
+import net.hollowcube.mapmaker.runtime.MapRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntime;
-import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubFlyCommand;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubSpawnCommand;
 import net.hollowcube.mapmaker.runtime.hub.command.util.HubTrainCommand;
@@ -63,16 +65,16 @@ public final class HubRuntime implements FreeformRuntime {
 
     public static final String ID = "hub";
 
-    @AutoService(FreeformRuntimeLoader.class)
-    public static final class Loader implements FreeformRuntimeLoader {
+    @AutoService(MapRuntimeLoader.class)
+    public static final class Loader implements MapRuntimeLoader {
         @Override
         public String name() {
             return ID;
         }
 
         @Override
-        public FreeformRuntime create(FreeformMapWorld world) {
-            return new HubRuntime(world);
+        public AbstractMapWorld<?, ?> create(MapServer server, MapData map) {
+            return new FreeformMapWorld(server, map, HubRuntime::new);
         }
     }
     // How long the shutdown drain waits before asking the session service for another hub again.
