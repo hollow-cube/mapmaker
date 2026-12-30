@@ -3,6 +3,7 @@ package net.hollowcube.ipc;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonParseException;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
@@ -29,9 +30,13 @@ public final class Wire {
     /// Everything else about such a call is a call like any other.
     public static final String ARGS_HEADER = "x-ipc-args";
 
+    /// Header a returned record travels in when it holds a [Blob], since the body is the blob.
+    public static final String RESULT_HEADER = "x-ipc-result";
+
     private static final Gson GSON = new GsonBuilder()
         .registerTypeAdapterFactory(new WireAdapters())
         .registerTypeAdapter(Instant.class, new InstantAdapter().nullSafe())
+        .registerTypeAdapter(Blob.class, new BlobAdapter())
         .create();
 
     private static volatile String clientVersion = defaultClientVersion();
@@ -57,14 +62,14 @@ public final class Wire {
         clientVersion = version;
     }
 
-    /// One call's arguments as an [#ARGS_HEADER] value: the json object they would have been the
-    /// body of, escaped to ascii.
+    /// Json as an [#ARGS_HEADER] or [#RESULT_HEADER] value: what would have been the body, had that
+    /// not been a blob, escaped to ascii.
     ///
     /// A header field is bytes, and a name or a reason written outside latin-1 would not survive
     /// being one. `\\uXXXX` is json's own escape, so the value stays the same json — and stays
-    /// readable in a log for the arguments that are ascii already, which is nearly all of them.
-    public static String args(JsonElement args) {
-        var json = args.toString();
+    /// readable in a log for the values that are ascii already, which is nearly all of them.
+    public static String header(JsonElement value) {
+        var json = value.toString();
         var out = new StringBuilder(json.length());
         for (int i = 0; i < json.length(); i++) {
             var c = json.charAt(i);
@@ -102,4 +107,18 @@ public final class Wire {
     }
 
     private Wire() {}
+
+    /// Leaves a blob out of the record holding it: it is the body, and the generated client puts it
+    /// back.
+    private static final class BlobAdapter extends TypeAdapter<Blob> {
+        @Override
+        public void write(JsonWriter out, Blob value) throws IOException {
+            out.nullValue();
+        }
+
+        @Override
+        public Blob read(JsonReader in) {
+            throw new JsonParseException("a blob is never json");
+        }
+    }
 }

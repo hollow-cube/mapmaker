@@ -36,6 +36,8 @@ public final class ApiDatabase {
 
     public final NotificationsQueries notifications;
 
+    public final ObstaclesQueries obstacles;
+
     public final PlayersQueries players;
 
     public final ReplaysQueries replays;
@@ -64,6 +66,7 @@ public final class ApiDatabase {
         this.mapWal = new MapWalQueriesImpl(source);
         this.maps = new MapsQueriesImpl(source);
         this.notifications = new NotificationsQueriesImpl(source);
+        this.obstacles = new ObstaclesQueriesImpl(source);
         this.players = new PlayersQueriesImpl(source);
         this.replays = new ReplaysQueriesImpl(source);
         this.saveStates = new SaveStatesQueriesImpl(source);
@@ -86,6 +89,7 @@ public final class ApiDatabase {
         this.mapWal = fake.mapWal;
         this.maps = fake.maps;
         this.notifications = fake.notifications;
+        this.obstacles = fake.obstacles;
         this.players = fake.players;
         this.replays = fake.replays;
         this.saveStates = fake.saveStates;
@@ -159,6 +163,8 @@ public final class ApiDatabase {
 
         public final NotificationsQueries notifications;
 
+        public final ObstaclesQueries obstacles;
+
         public final PlayersQueries players;
 
         public final ReplaysQueries replays;
@@ -187,6 +193,7 @@ public final class ApiDatabase {
             this.mapWal = new MapWalQueriesImpl(source);
             this.maps = new MapsQueriesImpl(source);
             this.notifications = new NotificationsQueriesImpl(source);
+            this.obstacles = new ObstaclesQueriesImpl(source);
             this.players = new PlayersQueriesImpl(source);
             this.replays = new ReplaysQueriesImpl(source);
             this.saveStates = new SaveStatesQueriesImpl(source);
@@ -236,6 +243,8 @@ public final class ApiDatabase {
         private MapsQueries maps = new MapsQueries.Stub();
 
         private NotificationsQueries notifications = new NotificationsQueries.Stub();
+
+        private ObstaclesQueries obstacles = new ObstaclesQueries.Stub();
 
         private PlayersQueries players = new PlayersQueries.Stub();
 
@@ -303,6 +312,11 @@ public final class ApiDatabase {
 
         public Fake notifications(NotificationsQueries notifications) {
             this.notifications = notifications;
+            return this;
+        }
+
+        public Fake obstacles(ObstaclesQueries obstacles) {
+            this.obstacles = obstacles;
             return this;
         }
 

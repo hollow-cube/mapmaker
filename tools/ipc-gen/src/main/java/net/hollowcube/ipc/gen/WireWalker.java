@@ -90,6 +90,13 @@ final class WireWalker {
         visit(site, type, use, path, Set.of());
     }
 
+    /// Walks the record a method returns whose one blob is the response body. That is the only place
+    /// a record holding one can be, since there is a single body to put it in.
+    void rootWithBlob(Element site, DeclaredType type, String path) {
+        for (var argument : type.getTypeArguments()) visit(site, argument, Use.RESPONSE, path, Set.of());
+        record(site, (TypeElement) type.asElement(), Use.RESPONSE, path, true);
+    }
+
     /// Walks a record that is a wire root in its own right, held to the same rules as one reached
     /// through a method; answers false having reported why if it is not.
     boolean rootRecord(TypeElement element, Use use, String path) {
@@ -142,7 +149,7 @@ final class WireWalker {
         }
         if (name.equals(IpcNames.BLOB_TYPE)) {
             error(site, "a blob is a whole request or response body; it cannot be a field of one, "
-                + "and json is what the rest of the wire is", path);
+                + "unless that is directly in the record a method returns", path);
             return;
         }
         if (name.startsWith(IpcNames.DB_PACKAGE + ".")) {
@@ -174,6 +181,10 @@ final class WireWalker {
     }
 
     private boolean record(Element site, TypeElement element, Use use, String path) {
+        return record(site, element, use, path, false);
+    }
+
+    private boolean record(Element site, TypeElement element, Use use, String path, boolean blobAllowed) {
         var name = element.getQualifiedName().toString();
         var record = records.get(name);
         if (record == null) {
@@ -195,12 +206,20 @@ final class WireWalker {
         }
         record.uses().add(use);
 
+        // Before the check for having been walked: the same record can be fine in one place and not another.
+        for (var field : record.fields()) {
+            if (!blobAllowed && IpcProcessor.isBlob(field.type())) {
+                visit(field.site(), field.type(), use, path + " -> " + element.getSimpleName() + "." + field.name(), Set.of());
+            }
+        }
+
         // Walked once per use rather than once, because a use reaches everything beneath it: a
         // record first seen in a response and later in a request is sent by clients too.
         if (!walked.add(name + "#" + use)) return true;
         var typeVariables = new HashSet<String>();
         for (var parameter : element.getTypeParameters()) typeVariables.add(parameter.getSimpleName().toString());
         for (var field : record.fields()) {
+            if (IpcProcessor.isBlob(field.type())) continue;
             visit(field.site(), field.type(), use, path + " -> " + element.getSimpleName() + "." + field.name(), typeVariables);
         }
         return true;

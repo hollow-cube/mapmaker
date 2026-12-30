@@ -24,6 +24,11 @@ dependencies {
     testImplementation(project(":modules:map-test"))
 }
 
+tasks.withType<Test>().configureEach {
+    // As MapServerInitializer sets it, worlds share nodes like EventUtil.READ_ONLY_NODE
+    systemProperty("minestom.event.multiple-parents", "true")
+}
+
 tasks.register<JavaExec>("devServer") {
     group = "application"
     description = "Runs the dev server with players joining this game's map"

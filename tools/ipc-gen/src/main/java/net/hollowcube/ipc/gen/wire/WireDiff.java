@@ -17,6 +17,8 @@ import java.util.Objects;
 /// is a [Break] naming the wire path that changed.
 public final class WireDiff {
 
+    private static final String BLOB = "net.hollowcube.ipc.Blob";
+
     public record Break(String path, String what) {
         @Override
         public String toString() {
@@ -140,7 +142,10 @@ public final class WireDiff {
             }
         }
         for (var field : now.values()) {
-            if (!field.nullable() && oldWrites) {
+            if (field.type().equals(BLOB)) {
+                out.add(new Break(path + " / field " + field.name(),
+                    "blob added; it moves the rest of the record from the body to a header"));
+            } else if (!field.nullable() && oldWrites) {
                 out.add(new Break(path + " / field " + field.name(),
                     "non-null field added to a record an old client writes; it has to be nullable"));
             }

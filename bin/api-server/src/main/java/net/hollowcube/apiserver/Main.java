@@ -11,6 +11,7 @@ import net.hollowcube.apiserver.hdb.HeadDatabaseServiceImpl;
 import net.hollowcube.apiserver.map.MapServiceImpl;
 import net.hollowcube.apiserver.map.MapWalConsumer;
 import net.hollowcube.apiserver.notification.NotificationServiceImpl;
+import net.hollowcube.apiserver.obstacle.ObstacleServiceImpl;
 import net.hollowcube.apiserver.player.PlayerServiceImpl;
 import net.hollowcube.apiserver.player.SocialServiceImpl;
 import net.hollowcube.apiserver.replay.ReplayServiceImpl;
@@ -23,6 +24,7 @@ import net.hollowcube.ipc.chat.ChatServer;
 import net.hollowcube.ipc.hdb.HeadDatabaseServer;
 import net.hollowcube.ipc.map.MapServer;
 import net.hollowcube.ipc.notification.NotificationServer;
+import net.hollowcube.ipc.obstacle.ObstacleServer;
 import net.hollowcube.ipc.player.PlayerServer;
 import net.hollowcube.ipc.player.SocialServer;
 import net.hollowcube.ipc.replay.ReplayServer;
@@ -212,7 +214,11 @@ public final class Main {
                 SocialServer.PATH,
                 new SocialServer(new SocialServiceImpl(db, notifications))
             ),
-            server.createContext(NotificationServer.PATH, new NotificationServer(notifications))
+            server.createContext(NotificationServer.PATH, new NotificationServer(notifications)),
+            server.createContext(
+                ObstacleServer.PATH,
+                new ObstacleServer(new ObstacleServiceImpl(db))
+            )
         ))
             context.getFilters().addAll(List.of(requestLog, drain));
 

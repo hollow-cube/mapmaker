@@ -4,6 +4,7 @@ import net.hollowcube.ipc.chat.ChatService;
 import net.hollowcube.ipc.hdb.HeadDatabaseService;
 import net.hollowcube.ipc.map.MapService;
 import net.hollowcube.ipc.notification.NotificationService;
+import net.hollowcube.ipc.obstacle.ObstacleService;
 import net.hollowcube.ipc.player.PlayerService;
 import net.hollowcube.ipc.player.SocialService;
 import net.hollowcube.ipc.replay.ReplayService;
@@ -23,6 +24,7 @@ public record IpcServices(
     @NotNull PlayerService players,
     @NotNull SocialService social,
     @NotNull NotificationService notifications,
-    @NotNull SessionService sessions
+    @NotNull SessionService sessions,
+    @NotNull ObstacleService obstacles
 ) {
 }

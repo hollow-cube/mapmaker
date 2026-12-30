@@ -14,6 +14,7 @@ import net.hollowcube.ipc.Blob;
 import net.hollowcube.ipc.PaginatedList;
 import net.hollowcube.ipc.Wire;
 import net.hollowcube.ipc.map.*;
+import net.hollowcube.ipc.map.MapDifficulty;
 import net.hollowcube.ipc.map.MapQuality;
 import net.hollowcube.ipc.map.MapRating;
 import net.hollowcube.ipc.map.MapReportCategory;

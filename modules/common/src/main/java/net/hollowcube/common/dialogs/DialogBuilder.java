@@ -86,6 +86,10 @@ public class DialogBuilder {
     }
 
     public Dialog buildActions(List<DialogActionButton> buttons, @Nullable DialogActionButton exit, int columns) {
-        return new Dialog.MultiAction(this.metadata(DialogAfterAction.CLOSE), buttons, exit, columns);
+        return buildActions(buttons, exit, columns, DialogAfterAction.CLOSE);
+    }
+
+    public Dialog buildActions(List<DialogActionButton> buttons, @Nullable DialogActionButton exit, int columns, DialogAfterAction afterAction) {
+        return new Dialog.MultiAction(this.metadata(afterAction), buttons, exit, columns);
     }
 }

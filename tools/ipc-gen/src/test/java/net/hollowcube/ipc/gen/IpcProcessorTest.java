@@ -251,7 +251,7 @@ class IpcProcessorTest {
         assertThat(compilation).hadErrorContaining("cannot be null");
     }
 
-    /// A blob is a whole body, so there is nowhere in a json value to put one.
+    /// A blob is a whole body, so a record holding one has to be all a method returns.
     @Test
     void rejectsABlobInsideARecord() {
         var compilation = compile(service("""
@@ -263,5 +263,28 @@ class IpcProcessorTest {
 
         assertThat(compilation).failed();
         assertThat(compilation).hadErrorContaining("cannot be a field of one");
+
+        // Allowed on its own, which must not excuse the list
+        compilation = compile(service("""
+                Upload get(String name);
+
+                List<Upload> list();
+
+                record Upload(String name, Blob body) {
+                }
+            """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorContaining("cannot be a field of one");
+
+        compilation = compile(service("""
+                Upload get(String name);
+
+                record Upload(Blob first, Blob second) {
+                }
+            """));
+
+        assertThat(compilation).failed();
+        assertThat(compilation).hadErrorContaining("at most one blob");
     }
 }

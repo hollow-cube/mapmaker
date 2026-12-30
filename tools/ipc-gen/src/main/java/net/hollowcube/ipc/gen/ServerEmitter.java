@@ -24,7 +24,8 @@ import java.util.Set;
 ///
 /// A method that takes a [net.hollowcube.ipc.Blob] is handed the request body as it arrives and
 /// reads its arguments out of `x-ipc-args`, since the body is the blob; one that answers with a
-/// blob writes it straight onto the response and does not reach the json tail. Nothing else about
+/// blob writes it straight onto the response and does not reach the json tail, having put the rest
+/// of the record it came in, if any, in `x-ipc-result`. Nothing else about
 /// the handler changes, and a service without a blob generates exactly what it did.
 final class ServerEmitter {
 
@@ -132,7 +133,17 @@ final class ServerEmitter {
                         Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL).initializer(returnType).build());
                     returnType = CodeBlock.of("$N", constant);
                 }
-                dispatch.addStatement("ipcResponse = $T.toJsonTree(impl.$N($L), $L)",
+                if (method.returnedBlob() != null) {
+                    dispatch.addStatement("$T ipcResult = impl.$N($L)", TypeName.get(method.returnType()), method.name(), arguments.build())
+                        .beginControlFlow("if (ipcResult == null)")
+                        .addStatement("respond(exchange, span, 204, null)")
+                        .addStatement("return")
+                        .endControlFlow()
+                        .addStatement("exchange.getResponseHeaders().set($T.RESULT_HEADER, $T.header($T.toJsonTree(ipcResult, $L)))",
+                            IpcNames.WIRE, IpcNames.WIRE, IpcNames.WIRE, returnType)
+                        .addStatement("respondBlob(exchange, span, ipcResult.$N())", method.returnedBlob().getSimpleName())
+                        .addStatement("return");
+                } else dispatch.addStatement("ipcResponse = $T.toJsonTree(impl.$N($L), $L)",
                     IpcNames.WIRE, method.name(), arguments.build(), returnType);
             }
 

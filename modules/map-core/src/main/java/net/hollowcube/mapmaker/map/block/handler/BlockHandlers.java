@@ -1,8 +1,15 @@
 package net.hollowcube.mapmaker.map.block.handler;
 
+import net.hollowcube.mapmaker.map.block.BlockTags;
+import net.hollowcube.mapmaker.map.block.vanilla.DripleafBlock;
+import net.kyori.adventure.key.Key;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockHandler;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public final class BlockHandlers {
@@ -51,5 +58,45 @@ public final class BlockHandlers {
         register.accept(CAMPFIRE);
         register.accept(STRUCTURE);
         register.accept(SHELF);
+    }
+
+    /**
+     * The handler each block is placed with. Without it, blocks like heads and signs never send their data to clients.
+     */
+    public static Map<Key, BlockHandler> byBlock() {
+        var handlers = new HashMap<Key, BlockHandler>();
+
+        register(handlers, BlockTags.SIGNS, SIGN);
+        register(handlers, BlockTags.ALL_HANGING_SIGNS, HANGING_SIGN);
+        register(handlers, BlockTags.BANNERS, BANNER);
+        register(handlers, Block.CHEST, CHEST);
+        register(handlers, Block.TRAPPED_CHEST, TRAPPED_CHEST);
+        register(handlers, BlockTags.SHULKER_BOXES, SHULKER_BOX);
+        register(handlers, Block.SPAWNER, MONSTER_SPAWNER);
+        register(handlers, Block.END_PORTAL, END_PORTAL);
+        register(handlers, Block.ENDER_CHEST, ENDER_CHEST);
+        register(handlers, BlockTags.SKULLS, MOB_HEAD);
+        register(handlers, Block.PLAYER_HEAD, PLAYER_HEAD);
+        register(handlers, Block.PLAYER_WALL_HEAD, PLAYER_HEAD);
+        register(handlers, BlockTags.BEDS, BED);
+        register(handlers, Block.CONDUIT, CONDUIT);
+        register(handlers, Block.BELL, BELL);
+        register(handlers, Block.ENCHANTING_TABLE, ENCHANTING_TABLE);
+        register(handlers, Block.DECORATED_POT, DECORATED_POT);
+        register(handlers, Block.CAMPFIRE, CAMPFIRE);
+        register(handlers, Block.SOUL_CAMPFIRE, CAMPFIRE);
+        register(handlers, BlockTags.SHELVES, SHELF);
+
+        register(handlers, Block.BIG_DRIPLEAF, DripleafBlock.INSTANCE);
+
+        return handlers;
+    }
+
+    private static void register(Map<Key, BlockHandler> handlers, Block block, BlockHandler handler) {
+        handlers.put(block.key(), handler);
+    }
+
+    private static void register(Map<Key, BlockHandler> handlers, Collection<Key> tag, BlockHandler handler) {
+        for (var key : tag) handlers.put(key, handler);
     }
 }

@@ -20,9 +20,13 @@ public class DialogButtons {
     );
 
     public static DialogActionButton button(@NotNull Component component, int width, @NotNull Key key, @Nullable CompoundBinaryTag extra) {
+        return button(component, null, width, key, extra);
+    }
+
+    public static DialogActionButton button(@NotNull Component component, @Nullable Component tooltip, int width, @NotNull Key key, @Nullable CompoundBinaryTag extra) {
        return new DialogActionButton(
                LanguageProviderV2.translate(component),
-               null,
+               tooltip == null ? null : LanguageProviderV2.translate(tooltip),
                 width,
                new DialogAction.DynamicCustom(key, extra)
        );

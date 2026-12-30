@@ -33,6 +33,7 @@ import net.hollowcube.ipc.chat.ChatClient;
 import net.hollowcube.ipc.hdb.HeadDatabaseClient;
 import net.hollowcube.ipc.map.MapClient;
 import net.hollowcube.ipc.notification.NotificationClient;
+import net.hollowcube.ipc.obstacle.ObstacleClient;
 import net.hollowcube.ipc.player.PlayerClient;
 import net.hollowcube.ipc.player.SocialClient;
 import net.hollowcube.ipc.replay.ReplayClient;
@@ -193,7 +194,7 @@ public abstract class AbstractMapServer implements MapServer {
         var ipc = createIpcServices(config, otel);
 
         this.api = new ApiClient(http, ipc.headDatabase(), ipc.chat(), ipc.replays(), ipc.maps(),
-            ipc.players(), ipc.social(), ipc.notifications(), ipc.sessions());
+            ipc.players(), ipc.social(), ipc.notifications(), ipc.sessions(), ipc.obstacles());
 
         var playerServiceUrl = config.get(Player_ServiceConfig.class).url();
         if (!playerServiceUrl.isEmpty()) {
@@ -223,7 +224,8 @@ public abstract class AbstractMapServer implements MapServer {
         return new IpcServices(new HeadDatabaseClient(http, ipcUrl, otel), new ChatClient(http, ipcUrl, otel),
             new ReplayClient(http, ipcUrl, otel), new MapClient(http, ipcUrl, otel),
             new PlayerClient(http, ipcUrl, otel), new SocialClient(http, ipcUrl, otel),
-            new NotificationClient(http, ipcUrl, otel), new SessionClient(http, ipcUrl, otel));
+            new NotificationClient(http, ipcUrl, otel), new SessionClient(http, ipcUrl, otel),
+            new ObstacleClient(http, ipcUrl, otel));
     }
 
     protected abstract @NotNull String name();

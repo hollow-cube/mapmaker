@@ -13,6 +13,7 @@ import net.hollowcube.apiserver.map.MapServiceImpl;
 import net.hollowcube.apiserver.map.MapWalConsumer;
 import net.hollowcube.apiserver.session.HeartbeatConsumer;
 import net.hollowcube.apiserver.notification.NotificationServiceImpl;
+import net.hollowcube.apiserver.obstacle.ObstacleServiceImpl;
 import net.hollowcube.apiserver.player.PlayerServiceImpl;
 import net.hollowcube.apiserver.player.SocialServiceImpl;
 import net.hollowcube.apiserver.replay.ReplayServiceImpl;
@@ -33,6 +34,7 @@ import net.hollowcube.ipc.map.MapServer;
 import net.hollowcube.ipc.map.MapVariant;
 import net.hollowcube.mapmaker.map.setting.TimeOfDay;
 import net.hollowcube.ipc.notification.NotificationServer;
+import net.hollowcube.ipc.obstacle.ObstacleServer;
 import net.hollowcube.ipc.player.PlayerServer;
 import net.hollowcube.ipc.player.SocialServer;
 import net.hollowcube.ipc.replay.ReplayServer;
@@ -190,7 +192,7 @@ public class DevServer extends AbstractMultiMapServer {
             new ReplayServiceImpl(db, s3),
             new MapServiceImpl(db, mapWorlds, worldStore, nats, redis, PostHog.getClient(), Duration.ZERO),
             new PlayerServiceImpl(db), new SocialServiceImpl(db, notifications), notifications,
-            new DevSessionService(new SessionServiceImpl(db)));
+            new DevSessionService(new SessionServiceImpl(db)), new ObstacleServiceImpl(db));
         return ipc;
     }
 
@@ -210,6 +212,7 @@ public class DevServer extends AbstractMultiMapServer {
         http.addRoute(PlayerServer.PATH, new PlayerServer(ipc.players()));
         http.addRoute(SocialServer.PATH, new SocialServer(ipc.social()));
         http.addRoute(NotificationServer.PATH, new NotificationServer(ipc.notifications()));
+        http.addRoute(ObstacleServer.PATH, new ObstacleServer(ipc.obstacles()));
     }
 
     @Override

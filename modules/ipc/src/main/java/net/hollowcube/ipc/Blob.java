@@ -12,8 +12,9 @@ import java.nio.file.Path;
 ///
 /// A capture trace or a replay is hundreds of megabytes, so neither side ever holds one — the
 /// client sends the stream as it reads it and the server writes the stream as it arrives. That is
-/// also why a blob may only be a whole body: it is the request or the response, never a field of
-/// one, and a method takes at most one.
+/// also why a blob may only be a whole body: it is the request or the response, and a method takes
+/// at most one. A method that has more to say about the bytes it answers with returns a record
+/// holding the blob directly, the rest of which travels in a header and so has to stay small.
 ///
 /// The stream is whoever holds it last: a blob handed to a call is read and closed as it is sent, a
 /// blob a call answers with is still open on the socket and the caller closes it.

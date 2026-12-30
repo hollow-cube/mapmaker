@@ -5,6 +5,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.processing.Messager;
 import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
@@ -28,7 +29,8 @@ import java.nio.charset.StandardCharsets;
 /// A method that takes or answers with a [net.hollowcube.ipc.Blob] is the one exception, and it is
 /// the same call with the body given over to the bytes: the arguments move into the `x-ipc-args`
 /// header when the request body is the blob, and the response is read as a stream rather than a
-/// string when it is the blob. Everything else — the route, the version header, the span — is what
+/// string when it is the blob. A returned record holding a blob is both: the stream, and the rest
+/// of the record out of `x-ipc-result`. Everything else — the route, the version header, the span — is what
 /// it is for every other method, and a service without a blob generates exactly what it did.
 final class ClientEmitter {
 
@@ -107,7 +109,21 @@ final class ClientEmitter {
                         Modifier.PRIVATE, Modifier.STATIC, Modifier.FINAL).initializer(returnType).build());
                     returnType = CodeBlock.of("$N", constant);
                 }
-                body.addStatement("return GSON.fromJson($L, $L)",
+                if (method.returnedBlob() != null) {
+                    body.addStatement("$T<$T> ipcResponse = $L", HttpResponse.class, InputStream.class, call)
+                        .beginControlFlow("if (ipcResponse.statusCode() == 204)")
+                        .addStatement("text(ipcResponse)")
+                        .addStatement("return null")
+                        .endControlFlow()
+                        .addStatement("$T ipcResult = GSON.fromJson(ipcResponse.headers().firstValue($T.RESULT_HEADER).orElseThrow(), $L)",
+                            TypeName.get(method.returnType()), IpcNames.WIRE, returnType);
+                    var components = ((TypeElement) method.returnedBlob().getEnclosingElement()).getRecordComponents();
+                    body.addStatement("return new $T($L)", TypeName.get(method.returnType()), CodeBlock.join(components.stream()
+                        .map(component -> component.equals(method.returnedBlob())
+                            ? CodeBlock.of("blob(ipcResponse)")
+                            : CodeBlock.of("ipcResult.$N()", component.getSimpleName()))
+                        .toList(), ", "));
+                } else body.addStatement("return GSON.fromJson($L, $L)",
                     method.isBlobCall() ? CodeBlock.of("json($L)", call) : call, returnType);
             }
 
@@ -196,7 +212,7 @@ final class ClientEmitter {
             .addStatement("ipcBody = $T.BodyPublishers.fromPublisher(ipcBody, body.length())", HttpRequest.class)
             .endControlFlow()
             .addStatement("httpRequest.header($S, $S)\n"
-                    + "    .header($T.ARGS_HEADER, $T.args(request))\n"
+                    + "    .header($T.ARGS_HEADER, $T.header(request))\n"
                     + "    .POST(ipcBody)",
                 "Content-Type", "application/octet-stream", IpcNames.WIRE, IpcNames.WIRE)
             .endControlFlow()

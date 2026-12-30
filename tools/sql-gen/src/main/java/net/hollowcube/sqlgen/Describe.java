@@ -52,7 +52,7 @@ final class Describe {
                         md.getColumnLabel(i),
                         emptyToNull(md.getTableName(i)),
                         pg == null ? null : emptyToNull(pg.getBaseColumnName(i)),
-                        md.getColumnTypeName(i),
+                        baseType(md.getColumnTypeName(i)),
                         nullability(md.isNullable(i))));
                 }
             }
@@ -75,5 +75,14 @@ final class Describe {
     }
 
     private Describe() {
+    }
+
+    private static String baseType(String type) {
+        return switch (type) {
+            case "smallserial" -> "int2";
+            case "serial" -> "int4";
+            case "bigserial" -> "int8";
+            default -> type;
+        };
     }
 }

@@ -106,6 +106,11 @@ class WireDiffTest {
         assertEquals(List.of(), breaks(edited(
             "{\"name\": \"text\", \"type\": \"String\"}",
             "{\"name\": \"text\", \"type\": \"String\"}, {\"name\": \"extra\", \"type\": \"int\"}")));
+        // Except a blob, which turns the body an old client reads as json into bytes
+        assertEquals(List.of("record test.Reply / field body: blob added; it moves the rest of the record from the body to a header"),
+            breaks(edited(
+                "{\"name\": \"text\", \"type\": \"String\"}",
+                "{\"name\": \"text\", \"type\": \"String\"}, {\"name\": \"body\", \"type\": \"net.hollowcube.ipc.Blob\"}")));
     }
 
     /// An old client never sends a field it does not know, so what it sends may only grow by

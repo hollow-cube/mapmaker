@@ -806,6 +806,59 @@
         }
       }
     },
+    "obstacle": {
+      "interface": "net.hollowcube.ipc.obstacle.ObstacleService",
+      "methods": {
+        "begin-review": {
+          "params": [
+            {
+              "name": "playerId",
+              "type": "UUID"
+            }
+          ],
+          "returns": {
+            "type": "net.hollowcube.ipc.obstacle.ObstacleData",
+            "nullable": true
+          }
+        },
+        "complete-review": {
+          "params": [
+            {
+              "name": "obstacleId",
+              "type": "int"
+            },
+            {
+              "name": "playerId",
+              "type": "UUID"
+            },
+            {
+              "name": "review",
+              "type": "net.hollowcube.ipc.obstacle.ObstacleReview"
+            },
+            {
+              "name": "attempt",
+              "type": "net.hollowcube.ipc.obstacle.ObstacleAttempt",
+              "nullable": true
+            }
+          ]
+        },
+        "submit": {
+          "params": [
+            {
+              "name": "submission",
+              "type": "net.hollowcube.ipc.obstacle.ObstacleSubmission"
+            },
+            {
+              "name": "blocks",
+              "type": "net.hollowcube.ipc.Blob"
+            }
+          ],
+          "returns": {
+            "type": "int"
+          }
+        }
+      }
+    },
     "player": {
       "interface": "net.hollowcube.ipc.player.PlayerService",
       "methods": {
@@ -2750,6 +2803,126 @@
           "name": "data",
           "type": "com.google.gson.JsonObject",
           "nullable": true
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.ObstacleAttempt": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "UUID"
+        },
+        {
+          "name": "progress",
+          "type": "double"
+        },
+        {
+          "name": "playtimeTicks",
+          "type": "int"
+        },
+        {
+          "name": "completionTicks",
+          "type": "int"
+        },
+        {
+          "name": "resets",
+          "type": "int"
+        },
+        {
+          "name": "protocolVersion",
+          "type": "int"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.ObstacleData": {
+      "kind": "record",
+      "used": [
+        "response"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "owner",
+          "type": "net.hollowcube.ipc.player.PlayerStub"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "blocks",
+          "type": "net.hollowcube.ipc.Blob"
+        },
+        {
+          "name": "endX",
+          "type": "int"
+        },
+        {
+          "name": "endY",
+          "type": "int"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.ObstacleReview": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "verdict",
+          "type": "net.hollowcube.ipc.obstacle.ObstacleReview.Verdict"
+        },
+        {
+          "name": "quality",
+          "type": "net.hollowcube.ipc.map.MapQuality"
+        },
+        {
+          "name": "difficulty",
+          "type": "net.hollowcube.ipc.map.MapDifficulty"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.ObstacleReview.Verdict": {
+      "kind": "enum",
+      "constants": [
+        "ACCEPT",
+        "DENY",
+        "SKIP"
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.ObstacleSubmission": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "owner",
+          "type": "UUID"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "gameplayTags",
+          "type": "List\u003cString\u003e"
+        },
+        {
+          "name": "endX",
+          "type": "int"
+        },
+        {
+          "name": "endY",
+          "type": "int"
         }
       ]
     },

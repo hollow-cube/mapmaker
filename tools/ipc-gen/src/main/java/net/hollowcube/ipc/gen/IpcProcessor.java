@@ -84,7 +84,9 @@ public final class IpcProcessor extends AbstractProcessor {
                         call + "(" + parameter.getSimpleName() + ")");
                 }
                 if (!method.isVoid() && !method.returnsBlob()) {
-                    walker.root(method.element(), method.returnType(), Use.RESPONSE, call + "() returns");
+                    var path = call + "() returns";
+                    if (method.returnedBlob() == null) walker.root(method.element(), method.returnType(), Use.RESPONSE, path);
+                    else walker.rootWithBlob(method.element(), (DeclaredType) method.returnType(), path);
                 }
             }
         }
@@ -197,9 +199,24 @@ public final class IpcProcessor extends AbstractProcessor {
                 ok = false;
             }
 
+            RecordComponentElement returnedBlob = null;
+            for (var component : components(method.getReturnType())) {
+                if (!isBlob(component.asType())) continue;
+                if (returnedBlob != null) {
+                    messager.printError("a returned record holds at most one blob: the response body is the blob", component);
+                    ok = false;
+                }
+                if (Nullability.isNullable(component, component.asType())) {
+                    messager.printError("a blob is the response body itself, so it cannot be null; "
+                        + "the record holding it can be", component);
+                    ok = false;
+                }
+                returnedBlob = component;
+            }
+
             methods.add(new IpcModel.Method(method, name, IpcNames.methodPath(name), List.copyOf(parameters), blob,
                 method.getReturnType(), method.getReturnType().getKind() == TypeKind.VOID,
-                returnsBlob));
+                returnsBlob, returnedBlob));
         }
         if (!ok) return null;
 
@@ -211,8 +228,12 @@ public final class IpcProcessor extends AbstractProcessor {
             IpcNames.servicePath(base), List.copyOf(methods));
     }
 
+    private static List<? extends RecordComponentElement> components(TypeMirror type) {
+        return type instanceof DeclaredType declared ? ((TypeElement) declared.asElement()).getRecordComponents() : List.of();
+    }
+
     /// Whether a position holds the body itself rather than a value the wire encodes.
-    private static boolean isBlob(TypeMirror type) {
+    static boolean isBlob(TypeMirror type) {
         return type.getKind() == TypeKind.DECLARED
             && ((TypeElement) ((DeclaredType) type).asElement()).getQualifiedName().contentEquals(IpcNames.BLOB_TYPE);
     }

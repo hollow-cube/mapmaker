@@ -4,6 +4,7 @@ import net.hollowcube.ipc.chat.ChatService;
 import net.hollowcube.ipc.hdb.HeadDatabaseService;
 import net.hollowcube.ipc.map.MapService;
 import net.hollowcube.ipc.notification.NotificationService;
+import net.hollowcube.ipc.obstacle.ObstacleService;
 import net.hollowcube.ipc.player.PlayerService;
 import net.hollowcube.ipc.player.SocialService;
 import net.hollowcube.ipc.replay.ReplayService;
@@ -28,13 +29,14 @@ public final class ApiClient {
     public final InteractionClient interactions;
     public final NotificationService notifications;
     public final SessionService sessions;
+    public final ObstacleService obstacles;
     public final AuthClient auth;
 
     /// Everything the Go api-server still serves comes off `http`; everything the java api-server
     /// serves is an ipc client built against its own base url, and so is passed in.
     public ApiClient(HttpClientWrapper http, HeadDatabaseService headDatabase, ChatService chat,
                      ReplayService replays, MapService maps, PlayerService players, SocialService social,
-                     NotificationService notifications, SessionService sessions) {
+                     NotificationService notifications, SessionService sessions, ObstacleService obstacles) {
         this.players = new LocalPlayerService(players);
         this.social = social;
         this.mapService = maps;
@@ -45,6 +47,7 @@ public final class ApiClient {
         this.interactions = new InteractionClient.Http(http);
         this.notifications = notifications;
         this.sessions = sessions;
+        this.obstacles = obstacles;
         this.auth = new AuthClient.Http(http);
     }
 

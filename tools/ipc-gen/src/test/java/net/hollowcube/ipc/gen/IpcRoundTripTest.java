@@ -76,6 +76,11 @@ class IpcRoundTripTest {
 
             Blob fetch(String name);
 
+            @Nullable Stored find(String name);
+
+            record Stored(String name, Blob body, List<Point> points) {
+            }
+
             record Point(int x, int y) {
             }
 
@@ -107,6 +112,7 @@ class IpcRoundTripTest {
     private static List<String> recorded;
     private static List<Object> received;
     private static Class<?> blob;
+    private static Class<?> storedRecord;
     private static Map<String, byte[]> stored;
 
     @BeforeAll
@@ -121,6 +127,7 @@ class IpcRoundTripTest {
         shape = loader.loadClass("test.EchoService$Shape");
         circle = loader.loadClass("test.EchoService$Circle");
         blob = loader.loadClass("net.hollowcube.ipc.Blob");
+        storedRecord = loader.loadClass("test.EchoService$Stored");
         recorded = new ArrayList<>();
         received = new ArrayList<>();
         stored = new HashMap<>();
@@ -158,6 +165,11 @@ class IpcRoundTripTest {
                     var bytes = stored.get((String) args[0]);
                     if (bytes == null) throw ipcException(404, "no blob " + args[0]);
                     yield blob.getMethod("of", byte[].class).invoke(null, (Object) bytes);
+                }
+                case "find" -> {
+                    var bytes = stored.get((String) args[0]);
+                    yield bytes == null ? null : storedRecord.getConstructor(String.class, blob, List.class)
+                        .newInstance(args[0], blobOf(bytes), List.of(newPoint(1, 2)));
                 }
                 default -> throw new UnsupportedOperationException(method.getName());
             });
@@ -320,6 +332,21 @@ class IpcRoundTripTest {
 
         assertEquals((long) bytes.length, blob.getMethod("length").invoke(answer));
         assertArrayEquals(bytes, (byte[]) blob.getMethod("readAllBytes").invoke(answer));
+    }
+
+    /// The blob is the body and everything beside it a header, non-ascii included.
+    @Test
+    void aReturnedRecordCarriesItsBlobAsTheBody() throws Exception {
+        var name = "na\u00efve";
+        var bytes = bytes(1 << 16);
+        stored.put(name, bytes);
+
+        var found = call("find", new Class<?>[]{String.class}, name);
+        assertEquals(name, storedRecord.getMethod("name").invoke(found));
+        assertEquals(List.of(newPoint(1, 2)), storedRecord.getMethod("points").invoke(found));
+        assertArrayEquals(bytes, (byte[]) blob.getMethod("readAllBytes").invoke(storedRecord.getMethod("body").invoke(found)));
+
+        assertNull(call("find", new Class<?>[]{String.class}, "missing"));
     }
 
     /// The arguments of a blob call travel in a header, which is bytes; a name written outside
