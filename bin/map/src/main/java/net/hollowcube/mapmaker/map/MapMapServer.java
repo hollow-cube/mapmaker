@@ -2,6 +2,7 @@ package net.hollowcube.mapmaker.map;
 
 import net.hollowcube.command.CommandManager;
 import net.hollowcube.command.util.HelpCommand;
+import net.hollowcube.leapfrog.submit.ObstacleCommand;
 import net.hollowcube.mapmaker.MapCommands;
 import net.hollowcube.mapmaker.command.CommandCategories;
 import net.hollowcube.mapmaker.config.ConfigLoaderV3;
@@ -17,6 +18,7 @@ import net.hollowcube.mapmaker.map.block.PlacementRules;
 import net.hollowcube.mapmaker.map.runtime.AbstractMapServer;
 import net.hollowcube.mapmaker.map.runtime.NoopServerBridge;
 import net.hollowcube.mapmaker.map.runtime.ServerBridge;
+import net.hollowcube.mapmaker.player.Permission;
 import net.hollowcube.mapmaker.runtime.MapWorlds;
 import net.hollowcube.mapmaker.session.Presence;
 import net.hollowcube.terraform.legacy.Terraform;
@@ -31,7 +33,9 @@ import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.Future;
 
+import static net.hollowcube.command.CommandCondition.and;
 import static net.hollowcube.command.CommandCondition.or;
+import static net.hollowcube.mapmaker.command.CoreCommandCondition.staffPerm;
 import static net.hollowcube.mapmaker.editor.command.EditorConditions.builderOnly;
 import static net.hollowcube.mapmaker.map.MapPlayer.simpleMapPlayer;
 
@@ -163,6 +167,10 @@ public class MapMapServer extends AbstractMultiMapServer {
         commandManager.register(new SummonCommand());
 
         commandManager.register(new ScriptCommand());
+
+        var obstacle = new ObstacleCommand(server.api().players, server.api().obstacles);
+        obstacle.setCondition(and(builderOnly(), staffPerm(Permission.GENERIC_STAFF)));
+        commandManager.register(obstacle);
 
         // Need to update the condition of some commands to allow during build mode.
         var fly = commandManager.xpath("fly");

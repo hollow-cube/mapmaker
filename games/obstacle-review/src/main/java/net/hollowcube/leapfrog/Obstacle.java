@@ -9,6 +9,7 @@ import net.minestom.server.MinecraftServer;
 import net.minestom.server.network.NetworkBuffer;
 
 import java.io.IOException;
+import java.util.Locale;
 
 /// An obstacle, running from 0,0,0 towards +x.
 ///
@@ -25,7 +26,15 @@ public record Obstacle(
     private static final int MAX_BLOCKS_BYTES = 16 << 20;
 
     public static final int WIDTH = 25;
+    public static final int HEIGHT = 40;
     public static final int START_Y = 16;
+
+    public static final int MAX_LENGTH = 54;
+    public static final int MAX_END_OFFSET = 5;
+
+    // Changing either of these changes the short id of every existing obstacle
+    private static final String SHORT_ID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+    private static final int[] SHORT_ID_KEYS = {0x2F1B, 0x71C3, 0x5A9D, 0x13E7};
 
     public static Obstacle of(ObstacleData data) throws IOException {
         return new Obstacle(
@@ -36,6 +45,50 @@ public record Obstacle(
             data.endX(),
             data.endY()
         );
+    }
+
+    public static String toShortId(int id) {
+        int left = id >> 10, right = id & 1023;
+        for (int key : SHORT_ID_KEYS) {
+            int next = left ^ mix(right, key);
+            left = right;
+            right = next;
+        }
+
+        int bits = left << 10 | right;
+        var out = new char[4];
+        for (int i = 3; i >= 0; i--, bits >>= 5) {
+            out[i] = SHORT_ID_ALPHABET.charAt(bits & 31);
+        }
+        return new String(out);
+    }
+
+    public static int fromShortId(String shortId) {
+        if (shortId.length() != 4) return -1;
+
+        int bits = 0;
+        for (char c : shortId.toUpperCase(Locale.ROOT).toCharArray()) {
+            // The alphabet leaves these out because they are easily misread
+            int digit = SHORT_ID_ALPHABET.indexOf(switch (c) {
+                case 'O' -> '0';
+                case 'I', 'L' -> '1';
+                default -> c;
+            });
+            if (digit == -1) return -1;
+            bits = bits << 5 | digit;
+        }
+
+        int left = bits >> 10, right = bits & 1023;
+        for (int i = SHORT_ID_KEYS.length - 1; i >= 0; i--) {
+            int previous = right ^ mix(left, SHORT_ID_KEYS[i]);
+            right = left;
+            left = previous;
+        }
+        return left << 10 | right;
+    }
+
+    private static int mix(int half, int key) {
+        return ((half + key) * 0x9E3779B1) >>> 22;
     }
 
     public static byte[] encode(EditBuffer blocks) {

@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":modules:map-core"))
     implementation(project(":modules:map-runtime"))
     implementation(project(":modules:map-editor"))
+    implementation(project(":games:obstacle-review"))
 
     implementation(libs.minestom)
     implementation(libs.polar)

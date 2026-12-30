@@ -108,7 +108,7 @@ final class ReviewSession {
         if (!spectating) {
             if (!slot.contains(position)) reset();
         } else if (position.y() < BASE_Y) {
-            player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
+            var _ = player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
         }
     }
 
@@ -127,7 +127,7 @@ final class ReviewSession {
     void reset() {
         if (spectating) stopSpectating();
         else if (run != null) run.reset();
-        player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
+        var _ = player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
     }
 
     void spectate() {
@@ -250,7 +250,7 @@ final class ReviewSession {
         );
         var next = new ObstacleSlot(world.instance(), origin);
         player.setRespawnPoint(next.start());
-        player.teleport(next.start(), Vec.ZERO, null, RelativeFlags.NONE);
+        var _ = player.teleport(next.start(), Vec.ZERO, null, RelativeFlags.NONE);
         return next;
     }
 
