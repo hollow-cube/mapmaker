@@ -1,6 +1,8 @@
 package net.hollowcube.mapmaker.map.util;
 
 import net.hollowcube.mapmaker.map.MapPlayer;
+import net.hollowcube.mapmaker.map.entity.MapEntityType;
+import net.hollowcube.terraform.legacy.event.TerraformPreSpawnEntityEvent;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventFilter;
 import net.minestom.server.event.EventNode;
@@ -36,6 +38,9 @@ public final class EventUtil {
             .addListener(ItemDropEvent.class, EventUtil::cancelAndPing)
             .addListener(InventoryPreClickEvent.class, EventUtil::cancelAndPing)
             .addListener(PlayerSwapItemEvent.class, event -> event.setCancelled(true));
+
+    public static final EventNode<InstanceEvent> TERRAFORM_ENTITIES_NODE = EventNode.type("terraform_entities", EventFilter.INSTANCE)
+            .addListener(TerraformPreSpawnEntityEvent.class, event -> event.setConstructor(MapEntityType::create));
 
     public static EventNode<PlayerInstanceEvent> playerEventNode() {
         return EventNode.type(UUID.randomUUID().toString(), PLAYER_INSTANCE_FILTER);

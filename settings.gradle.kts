@@ -30,6 +30,7 @@ include(
     "modules:core",
     "modules:datafix",
     "modules:ipc",
+    "modules:leapfrog",
     "modules:map-core",
     "modules:map-editor",
     "modules:map-runtime",

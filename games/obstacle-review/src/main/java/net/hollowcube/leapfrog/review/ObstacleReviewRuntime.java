@@ -4,15 +4,17 @@ import com.google.auto.service.AutoService;
 import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.obstacle.ObstacleService;
+import net.hollowcube.leapfrog.Obstacle;
+import net.hollowcube.leapfrog.review.item.ReturnToStartItem;
+import net.hollowcube.leapfrog.review.item.ReviewObstacleItem;
+import net.hollowcube.leapfrog.review.item.ToggleSpectatorItem;
 import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MapServer;
-import net.hollowcube.mapmaker.map.entity.MapEntityType;
 import net.hollowcube.mapmaker.map.util.EventUtil;
 import net.hollowcube.mapmaker.runtime.MapRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformRuntime;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformState;
-import net.hollowcube.terraform.legacy.event.TerraformPreSpawnEntityEvent;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.GameMode;
@@ -21,8 +23,6 @@ import net.minestom.server.event.player.PlayerCustomClickEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerTickEndEvent;
 import net.minestom.server.event.player.PlayerTickEvent;
-import net.minestom.server.potion.Potion;
-import net.minestom.server.potion.PotionEffect;
 
 import java.util.BitSet;
 
@@ -48,13 +48,6 @@ public final class ObstacleReviewRuntime implements FreeformRuntime {
 
     private static final Pos WAITING_POINT = new Pos(-32, ReviewSession.BASE_Y, -32);
 
-    private static final Potion DOLPHINS_GRACE = new Potion(
-        PotionEffect.DOLPHINS_GRACE,
-        0,
-        Potion.INFINITE_DURATION,
-        Potion.ICON_FLAG
-    );
-
     private final ObstacleService obstacles;
 
     private final BitSet usedRows = new BitSet();
@@ -62,41 +55,14 @@ public final class ObstacleReviewRuntime implements FreeformRuntime {
     ObstacleReviewRuntime(FreeformMapWorld world, ObstacleService obstacles) {
         this.obstacles = obstacles;
 
-        world.itemRegistry().registerSilent(
-            new ReviewItem(
-                ReviewItem.RESET,
-                "hud/hotbar/return_to_checkpoint",
-                player -> ReviewSession.forPlayer(player).reset()
-            )
-        );
-        world.itemRegistry().registerSilent(
-            new ReviewItem(
-                ReviewItem.SPECTATE_ON,
-                "hud/hotbar/enter_spectator",
-                player -> ReviewSession.forPlayer(player).spectate()
-            )
-        );
-        world.itemRegistry().registerSilent(
-            new ReviewItem(
-                ReviewItem.SPECTATE_OFF,
-                "hud/hotbar/exit_spectator",
-                player -> ReviewSession.forPlayer(player).reset()
-            )
-        );
-        world.itemRegistry().registerSilent(
-            new ReviewItem(
-                ReviewItem.REVIEW,
-                "hud/hotbar/rate_map",
-                player -> ReviewSession.forPlayer(player).openReview()
-            )
-        );
+        world.itemRegistry().registerSilent(ReturnToStartItem.INSTANCE);
+        world.itemRegistry().registerSilent(ToggleSpectatorItem.INSTANCE_ON);
+        world.itemRegistry().registerSilent(ToggleSpectatorItem.INSTANCE_OFF);
+        world.itemRegistry().registerSilent(ReviewObstacleItem.INSTANCE);
 
         world.eventNode()
             .addChild(EventUtil.READ_ONLY_NODE)
-            .addListener(
-                TerraformPreSpawnEntityEvent.class,
-                event -> event.setConstructor(MapEntityType::create)
-            );
+            .addChild(EventUtil.TERRAFORM_ENTITIES_NODE);
         world.eventNode(FreeformState.Playing.class)
             .addListener(PlayerTickEvent.class, ObstacleReviewRuntime::handleTick)
             .addListener(PlayerTickEndEvent.class, ObstacleReviewRuntime::handleClientTick)
@@ -113,10 +79,10 @@ public final class ObstacleReviewRuntime implements FreeformRuntime {
     public void configurePlaying(FreeformMapWorld world, Player player) {
         player.setGameMode(GameMode.ADVENTURE);
         player.getInventory().clear();
-        player.addEffect(DOLPHINS_GRACE);
-        world.itemRegistry().setItemStack(player, ReviewItem.RESET, 0);
-        world.itemRegistry().setItemStack(player, ReviewItem.SPECTATE_ON, 1);
-        world.itemRegistry().setItemStack(player, ReviewItem.REVIEW, 8);
+        player.addEffect(Obstacle.DOLPHINS_GRACE);
+        world.itemRegistry().setItemStack(player, ReturnToStartItem.ID, 0);
+        world.itemRegistry().setItemStack(player, ToggleSpectatorItem.ID_ON, 1);
+        world.itemRegistry().setItemStack(player, ReviewObstacleItem.ID, 8);
 
         int row = usedRows.nextClearBit(0);
         usedRows.set(row);

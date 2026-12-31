@@ -3,8 +3,27 @@ insert into obstacles (owner, name, gameplay_tags, blocks, end_x, end_y)
 values ($owner, $name, $gameplayTags, $blocks, $endX, $endY)
 returning id;
 
--- name: getNextObstacleToReview :one
+-- name: getObstacle :one
 select id, owner, name, blocks, end_x, end_y
+from obstacles
+where id = $id
+  and deleted_at is null;
+
+-- name: getRandomAcceptedObstacles :many
+select id, owner, name, end_x, end_y
+from obstacles
+where accepted_at is not null
+  and deleted_at is null
+order by random()
+limit $count;
+
+-- name: getObstacleBlocks :many
+select id, blocks
+from obstacles
+where id = any($ids::int[]);
+
+-- name: getNextObstacleToReview :one
+select id
 from obstacles
 where accepted_at is null
   and deleted_at is null

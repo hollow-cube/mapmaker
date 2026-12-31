@@ -1,20 +1,15 @@
 package net.hollowcube.leapfrog.review;
 
 import net.hollowcube.leapfrog.Obstacle;
-import net.hollowcube.mapmaker.map.block.handler.BlockHandlers;
-import net.hollowcube.mapmaker.map.instance.ChunkExt;
+import net.hollowcube.leapfrog.ObstaclePlacer;
 import net.hollowcube.mapmaker.player.Permission;
 import net.hollowcube.mapmaker.runtime.hub.entity.NpcPlayer;
 import net.hollowcube.mapmaker.runtime.hub.entity.NpcTextModel;
-import net.hollowcube.terraform.apply.ApplyEngine;
-import net.hollowcube.terraform.apply.UnloadedChunkPolicy;
 import net.hollowcube.terraform.buffer.EditBuffer;
-import net.hollowcube.terraform.clipboard.Clipboard;
-import net.hollowcube.terraform.entity.EntityAccessor;
-import net.hollowcube.terraform.legacy.entity.TerraformEntityAccessor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import net.minestom.server.coordinate.Area;
 import net.minestom.server.coordinate.BlockVec;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
@@ -23,7 +18,6 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.network.player.ResolvableProfile;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
@@ -42,27 +36,17 @@ final class ObstacleSlot {
     private static final Pos TEXTS = START.add(2.5, 1.5, -4.5).withYaw(40);
     private static final Vec TEXTS_SCALE = new Vec(0.75);
 
-    private static final EntityAccessor ENTITIES = new TerraformEntityAccessor();
-    private static final ApplyEngine APPLY = ApplyEngine.builder()
-        .blockHandlers(BlockHandlers.byBlock())
-        .heightmap(
-            chunk -> chunk instanceof ChunkExt ext ? ext.heightmaps().asTerraformViews() : List.of()
-        )
-        .entities(ENTITIES)
-        .build();
-
     private final Instance instance;
     private final BlockVec origin;
 
     private @Nullable Obstacle obstacle;
     private @Nullable NpcPlayer author;
     private @Nullable NpcTextModel texts;
-    private final List<EditBuffer> undo = new ArrayList<>();
 
     ObstacleSlot(Instance instance, BlockVec origin) {
         this.instance = instance;
         this.origin = origin;
-        apply(platform(-PLATFORM_LENGTH, Obstacle.START_Y, Block.STONE_BRICKS));
+        place(platform(-PLATFORM_LENGTH, Obstacle.START_Y, Block.STONE_BRICKS));
     }
 
     @Nullable Obstacle obstacle() {
@@ -73,8 +57,8 @@ final class ObstacleSlot {
         if (this.obstacle != null) throw new IllegalStateException("slot already has an obstacle");
 
         this.obstacle = obstacle;
-        apply(obstacle.blocks());
-        apply(platform(obstacle.endX(), obstacle.endY(), Block.LIME_CONCRETE));
+        place(obstacle.blocks());
+        place(platform(obstacle.endX(), obstacle.endY(), Block.LIME_CONCRETE));
 
         this.author = new NpcPlayer(
             new ResolvableProfile(
@@ -100,9 +84,18 @@ final class ObstacleSlot {
         var _ = texts.setInstance(instance, TEXTS.add(origin));
     }
 
+    private void place(EditBuffer blocks) {
+        ObstaclePlacer.place(instance, origin, blocks);
+    }
+
     void clear() {
-        for (var blocks : undo.reversed()) APPLY.apply(instance, blocks, UnloadedChunkPolicy.LOAD);
-        undo.clear();
+        var min = origin.sub(PLATFORM_LENGTH, 0, 0);
+        var max = origin.add(
+            Obstacle.MAX_LENGTH + PLATFORM_LENGTH - 1,
+            Obstacle.HEIGHT - 1,
+            Obstacle.WIDTH - 1
+        );
+        ObstaclePlacer.clear(instance, Area.cuboid(min, max));
         if (author != null) author.remove();
         if (texts != null) texts.remove();
     }
@@ -135,11 +128,6 @@ final class ObstacleSlot {
             && pos.y() >= obstacle.endY();
     }
 
-    private void apply(EditBuffer blocks) {
-        var placed = new Clipboard(blocks, BlockVec.ZERO).pasteBuffer(origin, true, ENTITIES);
-        undo.add(APPLY.apply(instance, placed, UnloadedChunkPolicy.LOAD).undo());
-    }
-
     private static Component textList(List<String> texts) {
         if (texts.isEmpty()) return Component.text("No text found", NamedTextColor.GRAY);
 
@@ -154,17 +142,7 @@ final class ObstacleSlot {
         return list.build();
     }
 
-    /// Makes a little 5x5 dummy platform out of the block
-    ///
-    /// Probably can replace these with nicer schematics pasted later.
     private static EditBuffer platform(int minX, int y, Block block) {
-        var blocks = EditBuffer.builder();
-        int center = Obstacle.WIDTH / 2;
-        for (int x = minX; x < minX + PLATFORM_LENGTH; x++) {
-            for (int z = center - 2; z <= center + 2; z++) {
-                blocks.setBlockState(x, y - 1, z, block);
-            }
-        }
-        return blocks.build();
+        return ObstaclePlacer.platform(minX, y, PLATFORM_LENGTH, PLATFORM_LENGTH, block);
     }
 }

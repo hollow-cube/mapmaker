@@ -13,7 +13,8 @@ import net.hollowcube.ipc.map.MapQuality;
 import net.hollowcube.ipc.obstacle.*;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.UUID;
+import java.io.ByteArrayOutputStream;
+import java.util.*;
 
 import static java.util.Objects.requireNonNull;
 import static net.hollowcube.ipc.util.IpcException.badRequest;
@@ -48,9 +49,61 @@ public final class ObstacleServiceImpl implements ObstacleService {
     }
 
     @Override
+    public Blob getBlocks(List<Integer> obstacleIds) {
+        var blocks = new HashMap<Integer, byte[]>();
+        for (var row : db.obstacles.getObstacleBlocks(obstacleIds))
+            blocks.put(row.id(), row.blocks());
+
+        var out = new ByteArrayOutputStream();
+        for (int id : obstacleIds) {
+            var bytes = blocks.get(id);
+            if (bytes == null) throw notFound("no such obstacle: " + id);
+            out.writeBytes(bytes);
+        }
+        return Blob.of(out.toByteArray());
+    }
+
+    @Override
+    public RaceLayout createRace() {
+        return createRace(RaceConfig.load());
+    }
+
+    RaceLayout createRace(RaceConfig config) {
+        int total = config.rounds * config.obstaclesPerRound + config.finalObstacles;
+
+        var available = new ArrayList<ObstacleInfo>();
+        for (var row : db.obstacles.getRandomAcceptedObstacles(total)) {
+            var owner = requireNonNull(db.players.getPlayerById(row.owner()));
+            available.add(
+                new ObstacleInfo(row.id(), Players.stub(owner), row.name(), row.endX(), row.endY())
+            );
+        }
+        if (available.isEmpty()) throw new IllegalStateException("no accepted obstacles");
+
+        var chosen = new ArrayList<ObstacleInfo>();
+        while (chosen.size() < total) {
+            Collections.shuffle(available);
+            chosen.addAll(available);
+        }
+
+        var rounds = new ArrayList<RaceLayout.Round>();
+        for (int i = 0; i < config.rounds; i++) {
+            int start = i * config.obstaclesPerRound;
+            rounds.add(
+                new RaceLayout.Round(chosen.subList(start, start + config.obstaclesPerRound))
+            );
+        }
+        rounds.add(new RaceLayout.Round(chosen.subList(total - config.finalObstacles, total)));
+        return new RaceLayout(rounds, config.countdownSeconds, config.resultsSeconds);
+    }
+
+    @Override
     public @Nullable ObstacleData beginReview(UUID playerId) {
-        var row = db.obstacles.getNextObstacleToReview(playerId);
-        if (row == null) return null;
+        var next = db.obstacles.getNextObstacleToReview(playerId);
+        if (next == null) return null;
+
+        var row = db.obstacles.getObstacle(next);
+        if (row == null) throw notFound("no such obstacle: " + next);
 
         var owner = requireNonNull(db.players.getPlayerById(row.owner()));
         return new ObstacleData(

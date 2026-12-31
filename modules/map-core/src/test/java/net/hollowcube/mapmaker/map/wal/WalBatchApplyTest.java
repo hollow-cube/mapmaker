@@ -1,14 +1,13 @@
 package net.hollowcube.mapmaker.map.wal;
 
 import net.hollowcube.mapmaker.map.entity.MapEntities;
-import net.hollowcube.mapmaker.map.entity.MapEntityType;
 import net.hollowcube.mapmaker.map.entity.PhysicsTestEnv;
 import net.hollowcube.mapmaker.map.entity.impl.other.ItemFrameEntity;
 import net.hollowcube.mapmaker.map.instance.MapInstance;
+import net.hollowcube.mapmaker.map.util.EventUtil;
 import net.hollowcube.terraform.apply.ApplyEngine;
 import net.hollowcube.terraform.buffer.EditBuffer;
 import net.hollowcube.terraform.legacy.TerraformImpl;
-import net.hollowcube.terraform.legacy.event.TerraformPreSpawnEntityEvent;
 import net.hollowcube.terraform.util.GameDataProvider;
 import net.kyori.adventure.nbt.CompoundBinaryTag;
 import net.kyori.adventure.nbt.StringBinaryTag;
@@ -41,9 +40,9 @@ class WalBatchApplyTest {
     @BeforeAll
     static void init() {
         PhysicsTestEnv.init();
-        var events = EventNode.type("wal-batch-apply-test", EventFilter.INSTANCE);
+        var events = EventNode.type("wal-batch-apply-test", EventFilter.INSTANCE)
+                .addChild(EventUtil.TERRAFORM_ENTITIES_NODE);
         MapEntities.init(events);
-        events.addListener(TerraformPreSpawnEntityEvent.class, event -> event.setConstructor(MapEntityType::create));
         MinecraftServer.getGlobalEventHandler().addChild(events);
         edits = EditBuffer.serializer(GameDataProvider.NOOP, MinecraftServer.getBiomeRegistry());
     }

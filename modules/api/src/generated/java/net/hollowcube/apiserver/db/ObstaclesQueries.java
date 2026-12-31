@@ -14,7 +14,14 @@ public interface ObstaclesQueries {
     Integer createObstacle(CreateObstacleParams params);
 
     @Nullable
-    GetNextObstacleToReviewRow getNextObstacleToReview(UUID playerId);
+    GetObstacleRow getObstacle(int id);
+
+    List<GetRandomAcceptedObstaclesRow> getRandomAcceptedObstacles(long count);
+
+    List<GetObstacleBlocksRow> getObstacleBlocks(List<Integer> ids);
+
+    @Nullable
+    Integer getNextObstacleToReview(UUID playerId);
 
     long createObstacleAttempt(CreateObstacleAttemptParams params);
 
@@ -43,10 +50,21 @@ public interface ObstaclesQueries {
     }
 
     /**
-     * A row of `getNextObstacleToReview`.
+     * A row of `getObstacle`.
      */
-    record GetNextObstacleToReviewRow(int id, UUID owner, String name, byte[] blocks, int endX,
-            int endY) {
+    record GetObstacleRow(int id, UUID owner, String name, byte[] blocks, int endX, int endY) {
+    }
+
+    /**
+     * A row of `getRandomAcceptedObstacles`.
+     */
+    record GetRandomAcceptedObstaclesRow(int id, UUID owner, String name, int endX, int endY) {
+    }
+
+    /**
+     * A row of `getObstacleBlocks`.
+     */
+    record GetObstacleBlocksRow(int id, byte[] blocks) {
     }
 
     /**
@@ -61,7 +79,23 @@ public interface ObstaclesQueries {
 
         @Nullable
         @Override
-        public GetNextObstacleToReviewRow getNextObstacleToReview(UUID playerId) {
+        public GetObstacleRow getObstacle(int id) {
+            throw new UnsupportedOperationException("ObstaclesQueries.getObstacle is not stubbed on this fake");
+        }
+
+        @Override
+        public List<GetRandomAcceptedObstaclesRow> getRandomAcceptedObstacles(long count) {
+            throw new UnsupportedOperationException("ObstaclesQueries.getRandomAcceptedObstacles is not stubbed on this fake");
+        }
+
+        @Override
+        public List<GetObstacleBlocksRow> getObstacleBlocks(List<Integer> ids) {
+            throw new UnsupportedOperationException("ObstaclesQueries.getObstacleBlocks is not stubbed on this fake");
+        }
+
+        @Nullable
+        @Override
+        public Integer getNextObstacleToReview(UUID playerId) {
             throw new UnsupportedOperationException("ObstaclesQueries.getNextObstacleToReview is not stubbed on this fake");
         }
 

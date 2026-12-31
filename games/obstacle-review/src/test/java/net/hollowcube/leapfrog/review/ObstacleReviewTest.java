@@ -223,6 +223,16 @@ class ObstacleReviewTest extends AbstractMapWorldTest<FreeformMapWorld> {
         }
 
         @Override
+        public Blob getBlocks(List<Integer> obstacleIds) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public RaceLayout createRace() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public @Nullable ObstacleData beginReview(UUID playerId) {
             var blocks = EditBuffer.builder();
             for (int x = 0; x < 50; x++) blocks.setBlockState(x, 15, 12, Block.SMOOTH_STONE);

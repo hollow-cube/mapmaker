@@ -842,6 +842,23 @@
             }
           ]
         },
+        "create-race": {
+          "params": [],
+          "returns": {
+            "type": "net.hollowcube.ipc.obstacle.RaceLayout"
+          }
+        },
+        "get-blocks": {
+          "params": [
+            {
+              "name": "obstacleIds",
+              "type": "List\u003cInteger\u003e"
+            }
+          ],
+          "returns": {
+            "type": "net.hollowcube.ipc.Blob"
+          }
+        },
         "submit": {
           "params": [
             {
@@ -2870,6 +2887,34 @@
         }
       ]
     },
+    "net.hollowcube.ipc.obstacle.ObstacleInfo": {
+      "kind": "record",
+      "used": [
+        "response"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "owner",
+          "type": "net.hollowcube.ipc.player.PlayerStub"
+        },
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "endX",
+          "type": "int"
+        },
+        {
+          "name": "endY",
+          "type": "int"
+        }
+      ]
+    },
     "net.hollowcube.ipc.obstacle.ObstacleReview": {
       "kind": "record",
       "used": [
@@ -2923,6 +2968,38 @@
         {
           "name": "endY",
           "type": "int"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceLayout": {
+      "kind": "record",
+      "used": [
+        "response"
+      ],
+      "fields": [
+        {
+          "name": "rounds",
+          "type": "List\u003cnet.hollowcube.ipc.obstacle.RaceLayout.Round\u003e"
+        },
+        {
+          "name": "countdownSeconds",
+          "type": "int"
+        },
+        {
+          "name": "resultsSeconds",
+          "type": "int"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceLayout.Round": {
+      "kind": "record",
+      "used": [
+        "response"
+      ],
+      "fields": [
+        {
+          "name": "obstacles",
+          "type": "List\u003cnet.hollowcube.ipc.obstacle.ObstacleInfo\u003e"
         }
       ]
     },

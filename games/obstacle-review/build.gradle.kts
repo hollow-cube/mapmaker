@@ -3,6 +3,5 @@ plugins {
 }
 
 dependencies {
-    implementation(libs.included.schem)
-    implementation(libs.zstd)
+    implementation(project(":modules:leapfrog"))
 }

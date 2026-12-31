@@ -1,14 +1,21 @@
 package net.hollowcube.leapfrog;
 
 import com.github.luben.zstd.Zstd;
+import com.github.luben.zstd.ZstdInputStream;
+import net.hollowcube.ipc.Blob;
 import net.hollowcube.ipc.obstacle.ObstacleData;
+import net.hollowcube.ipc.obstacle.ObstacleInfo;
 import net.hollowcube.ipc.player.PlayerStub;
 import net.hollowcube.terraform.buffer.EditBuffer;
 import net.hollowcube.terraform.legacy.schem.SchemUpgrader;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.network.NetworkBuffer;
+import net.minestom.server.potion.Potion;
+import net.minestom.server.potion.PotionEffect;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /// An obstacle, running from 0,0,0 towards +x.
@@ -32,6 +39,13 @@ public record Obstacle(
     public static final int MAX_LENGTH = 54;
     public static final int MAX_END_OFFSET = 5;
 
+    public static final Potion DOLPHINS_GRACE = new Potion(
+        PotionEffect.DOLPHINS_GRACE,
+        0,
+        Potion.INFINITE_DURATION,
+        Potion.ICON_FLAG
+    );
+
     // Changing either of these changes the short id of every existing obstacle
     private static final String SHORT_ID_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
     private static final int[] SHORT_ID_KEYS = {0x2F1B, 0x71C3, 0x5A9D, 0x13E7};
@@ -45,6 +59,31 @@ public record Obstacle(
             data.endX(),
             data.endY()
         );
+    }
+
+    /// Reads the obstacles from the blocks returned for them, which must be in the same order.
+    public static List<Obstacle> readAll(List<ObstacleInfo> infos, Blob blocks) throws IOException {
+        byte[] bytes;
+        try (var in = new ZstdInputStream(blocks.stream())) {
+            bytes = in.readNBytes(MAX_BLOCKS_BYTES * infos.size());
+        }
+
+        var buffer = NetworkBuffer.wrap(bytes, 0, bytes.length);
+        var type = blocksType();
+        var obstacles = new ArrayList<Obstacle>();
+        for (var info : infos) {
+            obstacles.add(
+                new Obstacle(
+                    info.id(),
+                    info.owner(),
+                    info.name(),
+                    buffer.read(type),
+                    info.endX(),
+                    info.endY()
+                )
+            );
+        }
+        return obstacles;
     }
 
     public static String toShortId(int id) {

@@ -10,6 +10,7 @@ import net.hollowcube.ipc.obstacle.ObstacleReview;
 import net.hollowcube.ipc.obstacle.ObstacleService;
 import net.hollowcube.ipc.util.IpcRetry;
 import net.hollowcube.leapfrog.Obstacle;
+import net.hollowcube.leapfrog.review.item.ToggleSpectatorItem;
 import net.hollowcube.mapmaker.misc.TitleHud;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.kyori.adventure.text.Component;
@@ -30,12 +31,12 @@ import java.util.Objects;
 
 import static net.kyori.adventure.text.Component.translatable;
 
-final class ReviewSession {
+public final class ReviewSession {
     private static final Logger logger = LoggerFactory.getLogger(ReviewSession.class);
 
     static final Tag<ReviewSession> TAG = Tag.Transient("mapmaker:obstacle_review_session");
 
-    static ReviewSession forPlayer(Player player) {
+    public static ReviewSession forPlayer(Player player) {
         return Objects.requireNonNull(forPlayerOptional(player), "Player is not reviewing");
     }
 
@@ -124,27 +125,27 @@ final class ReviewSession {
         openReview();
     }
 
-    void reset() {
+    public void reset() {
         if (spectating) stopSpectating();
         else if (run != null) run.reset();
         var _ = player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
     }
 
-    void spectate() {
+    public void spectate() {
         spectating = true;
         if (run != null) run = new ObstacleRun(slot);
         player.setAllowFlying(true);
-        world.itemRegistry().setItemStack(player, ReviewItem.SPECTATE_OFF, 1);
+        world.itemRegistry().setItemStack(player, ToggleSpectatorItem.ID_OFF, 1);
     }
 
     private void stopSpectating() {
         spectating = false;
         player.setFlying(false);
         player.setAllowFlying(false);
-        world.itemRegistry().setItemStack(player, ReviewItem.SPECTATE_ON, 1);
+        world.itemRegistry().setItemStack(player, ToggleSpectatorItem.ID_ON, 1);
     }
 
-    void openReview() {
+    public void openReview() {
         if (busy) return;
 
         // if there is no obstacle loaded (the queue was empty), try to load a new one.

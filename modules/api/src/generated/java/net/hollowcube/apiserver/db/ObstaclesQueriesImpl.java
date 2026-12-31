@@ -5,6 +5,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import net.hollowcube.sqlgen.runtime.ConnectionSource;
 import net.hollowcube.sqlgen.runtime.Jdbc;
@@ -22,9 +24,31 @@ final class ObstaclesQueriesImpl implements ObstaclesQueries {
         values (?, ?, ?, ?, ?, ?)
         returning id""";
 
+    private static final String GET_OBSTACLE = """
+        -- name: obstacles.getObstacle
+        select id, owner, name, blocks, end_x, end_y
+        from obstacles
+        where id = ?
+          and deleted_at is null""";
+
+    private static final String GET_RANDOM_ACCEPTED_OBSTACLES = """
+        -- name: obstacles.getRandomAcceptedObstacles
+        select id, owner, name, end_x, end_y
+        from obstacles
+        where accepted_at is not null
+          and deleted_at is null
+        order by random()
+        limit ?""";
+
+    private static final String GET_OBSTACLE_BLOCKS = """
+        -- name: obstacles.getObstacleBlocks
+        select id, blocks
+        from obstacles
+        where id = any(?::int[])""";
+
     private static final String GET_NEXT_OBSTACLE_TO_REVIEW = """
         -- name: obstacles.getNextObstacleToReview
-        select id, owner, name, blocks, end_x, end_y
+        select id
         from obstacles
         where accepted_at is null
           and deleted_at is null
@@ -87,13 +111,70 @@ final class ObstaclesQueriesImpl implements ObstaclesQueries {
 
     @Nullable
     @Override
-    public ObstaclesQueries.GetNextObstacleToReviewRow getNextObstacleToReview(UUID playerId) {
+    public ObstaclesQueries.GetObstacleRow getObstacle(int id) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(GET_OBSTACLE)) {
+                ps.setInt(1, id);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? new ObstaclesQueries.GetObstacleRow(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBytes(4), rs.getInt(5), rs.getInt(6)) : null;
+                }
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Override
+    public List<ObstaclesQueries.GetRandomAcceptedObstaclesRow> getRandomAcceptedObstacles(
+            long count) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(GET_RANDOM_ACCEPTED_OBSTACLES)) {
+                ps.setLong(1, count);
+                try (ResultSet rs = ps.executeQuery()) {
+                    List<ObstaclesQueries.GetRandomAcceptedObstaclesRow> rows = new ArrayList<>();
+                    while (rs.next()) rows.add(new ObstaclesQueries.GetRandomAcceptedObstaclesRow(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getInt(4), rs.getInt(5)));
+                    return rows;
+                }
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Override
+    public List<ObstaclesQueries.GetObstacleBlocksRow> getObstacleBlocks(List<Integer> ids) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(GET_OBSTACLE_BLOCKS)) {
+                Jdbc.setList(ps, 1, "int4", ids);
+                try (ResultSet rs = ps.executeQuery()) {
+                    List<ObstaclesQueries.GetObstacleBlocksRow> rows = new ArrayList<>();
+                    while (rs.next()) rows.add(new ObstaclesQueries.GetObstacleBlocksRow(rs.getInt(1), rs.getBytes(2)));
+                    return rows;
+                }
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Nullable
+    @Override
+    public Integer getNextObstacleToReview(UUID playerId) {
         try {
             Connection conn = source.acquire();
             try (PreparedStatement ps = conn.prepareStatement(GET_NEXT_OBSTACLE_TO_REVIEW)) {
                 ps.setObject(1, playerId);
                 try (ResultSet rs = ps.executeQuery()) {
-                    return rs.next() ? new ObstaclesQueries.GetNextObstacleToReviewRow(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBytes(4), rs.getInt(5), rs.getInt(6)) : null;
+                    return rs.next() ? rs.getInt(1) : null;
                 }
             } finally {
                 source.release(conn);

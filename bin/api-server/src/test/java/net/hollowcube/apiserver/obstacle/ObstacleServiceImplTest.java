@@ -5,6 +5,7 @@ import net.hollowcube.ipc.Blob;
 import net.hollowcube.ipc.map.MapDifficulty;
 import net.hollowcube.ipc.map.MapQuality;
 import net.hollowcube.ipc.obstacle.ObstacleAttempt;
+import net.hollowcube.ipc.obstacle.ObstacleInfo;
 import net.hollowcube.ipc.obstacle.ObstacleReview;
 import net.hollowcube.ipc.obstacle.ObstacleSubmission;
 import net.hollowcube.sqlgen.testing.TestDb;
@@ -13,9 +14,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -85,9 +89,34 @@ class ObstacleServiceImplTest {
         assertEquals(second, next(PLAYER));
     }
 
+    @Test
+    void race_usesEveryObstacleBeforeRepeating() throws IOException {
+        int a = submit("a"), b = submit("bb"), c = submit("ccc"), deleted = submit("deleted");
+        TEST_DB.seed("update obstacles set accepted_at = now()");
+        TEST_DB.seed("update obstacles set deleted_at = now() where id = " + deleted);
+        submit("pending");
+
+        var config = new RaceConfig();
+        config.rounds = 2;
+        config.obstaclesPerRound = 2;
+        config.finalObstacles = 3;
+        var rounds = obstacles.createRace(config).rounds();
+        assertEquals(List.of(2, 2, 3), rounds.stream().map(it -> it.obstacles().size()).toList());
+
+        var ids = rounds.stream()
+            .flatMap(it -> it.obstacles().stream())
+            .map(ObstacleInfo::id)
+            .toList();
+        assertEquals(Set.of(a, b, c), Set.copyOf(ids.subList(0, 3)));
+        assertEquals(Set.of(a, b, c), Set.copyOf(ids.subList(3, 6)));
+
+        var blocks = obstacles.getBlocks(List.of(c, a)).readAllBytes();
+        assertEquals("ccca", new String(blocks, StandardCharsets.UTF_8));
+    }
+
     private int submit(String name) {
         var submission = new ObstacleSubmission(PLAYER, name, List.of("mace"), 40, 16);
-        return obstacles.submit(submission, Blob.of(new byte[] {1}));
+        return obstacles.submit(submission, Blob.of(name.getBytes(StandardCharsets.UTF_8)));
     }
 
     private @Nullable Integer next(UUID player) {
