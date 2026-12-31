@@ -9,13 +9,16 @@ import net.hollowcube.luau.gen.runtime.GeneratedStringAtoms;
 import net.hollowcube.luau.gen.runtime.LuaApiRegistry;
 import net.hollowcube.mapmaker.api.ApiClient;
 import net.hollowcube.mapmaker.config.*;
+import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MockMapServer;
 import net.hollowcube.mapmaker.map.ReadableMapData;
 import net.hollowcube.mapmaker.map.instance.MapInstance;
 import net.hollowcube.mapmaker.map.runtime.MapServerInitializer;
 import net.hollowcube.mapmaker.runtime.MapRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.MapWorlds;
+import net.hollowcube.mapmaker.runtime.building.BuildingMapWorld;
 import net.hollowcube.mapmaker.runtime.hub.HubRuntime;
+import net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld;
 import net.hollowcube.mapmaker.scripting.api.LuaGlobals;
 import net.hollowcube.mapmaker.scripting.api.LuaVector;
 import net.hollowcube.polar.PolarWorldAccess;
@@ -30,6 +33,7 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.channels.Channels;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
 import java.util.UUID;
@@ -117,12 +121,18 @@ final class IsolateSmoke {
 
         var server = new MockMapServer();
         server.api = new ApiClient(null, null, null, null, null, null, null, null, null, null);
+        var map = MapData.draft(UUID.randomUUID(), UUID.randomUUID());
+
+        var worlds = new ArrayList<AbstractMapWorld<?, ?>>();
+        worlds.add(new ParkourMapWorld(server, map));
+        worlds.add(new BuildingMapWorld(server, map));
         for (var loader : ServiceLoader.load(MapRuntimeLoader.class)) {
             // The hub needs a real server behind it
-            if (loader.name().equals(HubRuntime.ID)) continue;
+            if (!loader.name().equals(HubRuntime.ID)) worlds.add(loader.create(server, map));
+        }
 
-            System.out.println("smoke: runtime " + loader.name());
-            var world = loader.create(server, MapData.draft(UUID.randomUUID(), UUID.randomUUID()));
+        for (var world : worlds) {
+            System.out.println("smoke: created " + world.getClass().getSimpleName());
             MinecraftServer.getInstanceManager().unregisterInstance(world.instance());
         }
     }

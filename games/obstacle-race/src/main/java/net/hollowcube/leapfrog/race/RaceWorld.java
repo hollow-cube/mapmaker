@@ -70,6 +70,9 @@ public final class RaceWorld extends PhasedMapWorld<RaceState, RaceWorld> {
     }
 
     @Override
+    protected void loadWorldData() {}
+
+    @Override
     protected RaceState configurePlayer(Player player) {
         player.setRespawnPoint(course.first().spawnPoint());
         return new RaceState.Waiting();
