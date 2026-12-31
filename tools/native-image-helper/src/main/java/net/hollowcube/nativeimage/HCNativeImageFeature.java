@@ -17,6 +17,7 @@ import java.lang.reflect.Constructor;
 /// * Record classes in net.hollowcube are automatically registered for reflection (required for gson)
 ///   This is a bit too broad most likely, should look into just using RuntimeGson.
 /// * @RuntimeGson classes are automatically registered for reflection.
+/// * Sealed PlayerState interfaces have their permitted subclasses registered, AbstractMapWorld looks them up.
 /// * Canvas View implementations have their xml files registered as resources and actions/signals/etc are
 ///   registered for reflection
 /// * Minestom MetadataDef subclasses are registered for runtime lookup.
@@ -45,6 +46,9 @@ public class HCNativeImageFeature implements Feature {
             // Minestom types embedded in @RuntimeGson records (eg HubTransferData)
             processRuntimeGsonClass(access.findClassByName("net.minestom.server.coordinate.Pos"));
             processRuntimeGsonClass(access.findClassByName("net.minestom.server.coordinate.Vec"));
+
+            scanResult.getClassesImplementing("net.hollowcube.mapmaker.map.PlayerState")
+                .forEach(ci -> processPlayerState(access.findClassByName(ci.getName())));
 
             scanResult.getSubclasses("net.hollowcube.canvas.View")
                 .forEach(classInfo -> processViewClass(access, canvasClasses, classInfo));
@@ -119,6 +123,13 @@ public class HCNativeImageFeature implements Feature {
         RuntimeReflection.registerAllDeclaredFields(gsonClass);
         RuntimeReflection.registerAllDeclaredMethods(gsonClass);
         if (gsonClass.isRecord()) RuntimeReflection.registerAllRecordComponents(gsonClass);
+    }
+
+    private void processPlayerState(Class<?> stateClass) {
+        if (stateClass == null || !stateClass.isSealed()) return;
+
+        RuntimeReflection.register(stateClass);
+        RuntimeReflection.registerAllPermittedSubclasses(stateClass);
     }
 
     private void processViewClass(@NotNull BeforeAnalysisAccess access, @NotNull CanvasClasses classes, @NotNull ClassInfo ci) {

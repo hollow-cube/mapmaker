@@ -2,15 +2,20 @@ package net.hollowcube.mapmaker.isolate;
 
 import com.google.gson.JsonParser;
 import net.hollowcube.common.util.FutureUtil;
+import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.luau.LuaState;
 import net.hollowcube.luau.compiler.LuauCompiler;
 import net.hollowcube.luau.gen.runtime.GeneratedStringAtoms;
 import net.hollowcube.luau.gen.runtime.LuaApiRegistry;
+import net.hollowcube.mapmaker.api.ApiClient;
 import net.hollowcube.mapmaker.config.*;
+import net.hollowcube.mapmaker.map.MockMapServer;
 import net.hollowcube.mapmaker.map.ReadableMapData;
 import net.hollowcube.mapmaker.map.instance.MapInstance;
 import net.hollowcube.mapmaker.map.runtime.MapServerInitializer;
+import net.hollowcube.mapmaker.runtime.MapRuntimeLoader;
 import net.hollowcube.mapmaker.runtime.MapWorlds;
+import net.hollowcube.mapmaker.runtime.hub.HubRuntime;
 import net.hollowcube.mapmaker.scripting.api.LuaGlobals;
 import net.hollowcube.mapmaker.scripting.api.LuaVector;
 import net.hollowcube.polar.PolarWorldAccess;
@@ -26,6 +31,8 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.channels.Channels;
 import java.util.List;
+import java.util.ServiceLoader;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -39,6 +46,7 @@ final class IsolateSmoke {
         var probes = List.<Probe>of(
             new Probe("config", IsolateSmoke::config),
             new Probe("world", IsolateSmoke::world),
+            new Probe("runtimes", IsolateSmoke::runtimes),
             new Probe("scripting", IsolateSmoke::scripting),
             new Probe("status", IsolateSmoke::status)
         );
@@ -101,6 +109,22 @@ final class IsolateSmoke {
 
         MinecraftServer.getInstanceManager().unregisterInstance(source);
         MinecraftServer.getInstanceManager().unregisterInstance(loaded);
+    }
+
+    @SuppressWarnings("DataFlowIssue") // only creating the worlds, none of them reach the api
+    private static void runtimes() {
+        MapWorlds.initGlobalReferences();
+
+        var server = new MockMapServer();
+        server.api = new ApiClient(null, null, null, null, null, null, null, null, null, null);
+        for (var loader : ServiceLoader.load(MapRuntimeLoader.class)) {
+            // The hub needs a real server behind it
+            if (loader.name().equals(HubRuntime.ID)) continue;
+
+            System.out.println("smoke: runtime " + loader.name());
+            var world = loader.create(server, MapData.draft(UUID.randomUUID(), UUID.randomUUID()));
+            MinecraftServer.getInstanceManager().unregisterInstance(world.instance());
+        }
     }
 
     private static void scripting() throws Exception {
