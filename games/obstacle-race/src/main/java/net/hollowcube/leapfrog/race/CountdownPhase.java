@@ -20,15 +20,25 @@ final class CountdownPhase extends Phase {
         Duration.ofMillis(250)
     );
 
+    private static final int HIDE_PLAYERS_TICKS = 3 * 20;
+
     private final RaceWorld world;
+    private final MatchPhase match;
     private final Queue<Obstacle> remaining;
     private final Platform.Type end;
     private @Nullable Platform gate;
     private int ticksLeft;
 
     /// @param end the platform the round ends with
-    CountdownPhase(RaceWorld world, int seconds, List<Obstacle> obstacles, Platform.Type end) {
+    CountdownPhase(
+        RaceWorld world,
+        MatchPhase match,
+        int seconds,
+        List<Obstacle> obstacles,
+        Platform.Type end
+    ) {
         this.world = world;
+        this.match = match;
         this.remaining = new ArrayDeque<>(obstacles);
         this.end = end;
         this.ticksLeft = seconds * 20;
@@ -57,11 +67,12 @@ final class CountdownPhase extends Phase {
                 if (!isBehind(player, gate)) player.showTitle(title);
             }
         }
+        if (ticksLeft <= HIDE_PLAYERS_TICKS) match.hideWaitingPlayers();
         ticksLeft--;
     }
 
     private boolean isBehind(Player player, Platform gate) {
-        return world.getPlayerState(player) instanceof RaceState.Racing racing
+        return world.getPlayerState(player) instanceof RacingState racing
             && racing.checkpoint().index() < gate.index();
     }
 }

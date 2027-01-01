@@ -4,7 +4,6 @@ import com.google.auto.service.AutoService;
 import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.obstacle.ObstacleService;
-import net.hollowcube.leapfrog.race.item.ReturnToCheckpointItem;
 import net.hollowcube.leapfrog.race.item.StartMatchItem;
 import net.hollowcube.mapmaker.map.AbstractMapWorld;
 import net.hollowcube.mapmaker.map.MapServer;
@@ -42,7 +41,6 @@ public final class RaceWorld extends PhasedMapWorld<RaceState, RaceWorld> {
         this.course = new Course(instance());
 
         itemRegistry().registerSilent(StartMatchItem.INSTANCE);
-        itemRegistry().registerSilent(ReturnToCheckpointItem.INSTANCE);
 
         RaceState.setup(this);
         eventNode().addChild(EventUtil.READ_ONLY_NODE).addChild(EventUtil.TERRAFORM_ENTITIES_NODE);
@@ -81,7 +79,7 @@ public final class RaceWorld extends PhasedMapWorld<RaceState, RaceWorld> {
     @Override
     @SuppressWarnings("deprecation")
     public boolean shouldTriggerTimedBlocks(Player player) {
-        return getPlayerState(player) instanceof RaceState.Racing;
+        return getPlayerState(player) instanceof RacingState;
     }
 
     @Override

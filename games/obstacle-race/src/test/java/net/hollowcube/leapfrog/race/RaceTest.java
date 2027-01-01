@@ -17,10 +17,12 @@ import net.hollowcube.terraform.buffer.EditBuffer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerUseItemEvent;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.potion.PotionEffect;
 import net.minestom.testing.Env;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -104,41 +106,63 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         moveTo(fast, first.spawnPoint().add(0, 1, 0), false);
         assertEquals(start, checkpoint(fast));
 
-        // The second round is built and opened while someone is still in the first
+        // The first to the safe zone makes the cut, so falling afterwards is free
         var safeZone = course.last();
         raceTo(slow, first);
         raceTo(fast, safeZone);
+        assertHearts(9, 9, fast);
+        assertHearts(10, 10, slow);
+
+        // That starts the next round, but the other one is only late once the time runs out
         awaitGate(safeZone);
+        assertHearts(10, 10, slow);
+        assertTrue(env.tickWhile(() -> slow.getHealth() == 20, Duration.ofSeconds(10)));
         assertEquals(first, checkpoint(slow));
+        assertHearts(9, 10, slow);
 
-        // Only the first to a safe zone starts the round after it
-        var secondEnd = course.last();
+        // They missed the cut, so the fall once they are there costs a heart
         raceTo(slow, safeZone);
-        env.tick();
-        env.tick();
-        assertEquals(secondEnd, course.last());
+        assertHearts(8, 9, slow);
+        for (int i = 0; i < 30; i++) env.tick();
+        assertHearts(8, 9, slow);
 
-        while (course.last().type() != Platform.Type.FINISH) {
-            var end = course.last();
-            raceTo(fast, end);
-            awaitGate(end);
-        }
-        raceTo(fast, course.last());
-        assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(fast));
+        // They fall twice more on the way, until making the next cut ends that
+        var secondEnd = course.last();
+        raceTo(slow, secondEnd);
+        assertHearts(6, 8, slow);
+        assertFalse(slow.hasEffect(PotionEffect.WITHER));
+        raceTo(fast, secondEnd);
+        assertHearts(7, 8, fast);
+        for (int i = 0; i < 5; i++) env.tick();
+        assertEquals(Platform.Type.FINISH, course.last().type());
+        awaitGate(secondEnd);
 
+        raceTo(slow, course.last());
+        assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(slow));
         for (int i = 0; i < 40; i++) env.tick();
         assertTrue(sentToHub.isEmpty());
 
-        raceTo(slow, course.last());
+        for (int hearts = 7; hearts > 0; hearts--) {
+            assertHearts(hearts, 8, fast);
+            moveTo(fast, secondEnd.spawnPoint().sub(0, 40, 0), false);
+        }
+        env.tick();
+        assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(fast));
+
         for (int i = 0; i < 40; i++) env.tick();
         var sent = new HashSet<Player>();
         for (int i = 0; i < 3; i++) sent.add(sentToHub.poll(5, TimeUnit.SECONDS));
         assertEquals(Set.of(fast, slow, late), sent);
     }
 
+    private static void assertHearts(int hearts, int max, Player player) {
+        assertEquals(2 * hearts, player.getHealth());
+        assertEquals(2 * max, player.getAttributeValue(Attribute.MAX_HEALTH));
+    }
+
     /// Goes from platform to platform, falling back to each one on the way.
     private void raceTo(Player player, Platform end) {
-        while (world.getPlayerState(player) instanceof RaceState.Racing racing
+        while (world.getPlayerState(player) instanceof RacingState racing
             && !racing.checkpoint().equals(end)) {
             var next = Objects.requireNonNull(world.course().after(racing.checkpoint()));
             var spawnPoint = next.spawnPoint();
@@ -152,7 +176,7 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
     }
 
     private Platform checkpoint(Player player) {
-        return assertInstanceOf(RaceState.Racing.class, world.getPlayerState(player)).checkpoint();
+        return assertInstanceOf(RacingState.class, world.getPlayerState(player)).checkpoint();
     }
 
     private void awaitGate(Platform safeZone) {
@@ -186,9 +210,13 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
 
         @Override
         public RaceLayout createRace() {
-            var round = new RaceLayout.Round(List.of(obstacle(1), obstacle(2), obstacle(1)));
-            var last = new RaceLayout.Round(List.of(obstacle(2), obstacle(2)));
-            return new RaceLayout(List.of(round, round, last), 1, 1);
+            var round = new RaceLayout.Round(
+                List.of(obstacle(1), obstacle(2), obstacle(1)),
+                10,
+                50
+            );
+            var last = new RaceLayout.Round(List.of(obstacle(2), obstacle(2)), 60, 50);
+            return new RaceLayout(List.of(round, round, last), 1, 1, 1);
         }
 
         private ObstacleInfo obstacle(int id) {

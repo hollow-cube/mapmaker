@@ -8,6 +8,7 @@ import net.hollowcube.ipc.obstacle.ObstacleAttempt;
 import net.hollowcube.ipc.obstacle.ObstacleInfo;
 import net.hollowcube.ipc.obstacle.ObstacleReview;
 import net.hollowcube.ipc.obstacle.ObstacleSubmission;
+import net.hollowcube.ipc.obstacle.RaceLayout;
 import net.hollowcube.sqlgen.testing.TestDb;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -100,8 +101,14 @@ class ObstacleServiceImplTest {
         config.rounds = 2;
         config.obstaclesPerRound = 2;
         config.finalObstacles = 3;
+        config.roundSeconds = List.of(60);
         var rounds = obstacles.createRace(config).rounds();
         assertEquals(List.of(2, 2, 3), rounds.stream().map(it -> it.obstacles().size()).toList());
+
+        assertEquals(
+            List.of(60, 60, config.finalSeconds),
+            rounds.stream().map(RaceLayout.Round::seconds).toList()
+        );
 
         var ids = rounds.stream()
             .flatMap(it -> it.obstacles().stream())

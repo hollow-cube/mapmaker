@@ -90,11 +90,26 @@ public final class ObstacleServiceImpl implements ObstacleService {
         for (int i = 0; i < config.rounds; i++) {
             int start = i * config.obstaclesPerRound;
             rounds.add(
-                new RaceLayout.Round(chosen.subList(start, start + config.obstaclesPerRound))
+                new RaceLayout.Round(
+                    chosen.subList(start, start + config.obstaclesPerRound),
+                    config.roundSeconds.get(Math.min(i, config.roundSeconds.size() - 1)),
+                    config.requiredPercent
+                )
             );
         }
-        rounds.add(new RaceLayout.Round(chosen.subList(total - config.finalObstacles, total)));
-        return new RaceLayout(rounds, config.countdownSeconds, config.resultsSeconds);
+        rounds.add(
+            new RaceLayout.Round(
+                chosen.subList(total - config.finalObstacles, total),
+                config.finalSeconds,
+                config.requiredPercent
+            )
+        );
+        return new RaceLayout(
+            rounds,
+            config.countdownSeconds,
+            config.lateHeartSeconds,
+            config.resultsSeconds
+        );
     }
 
     @Override

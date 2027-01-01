@@ -1,28 +1,27 @@
 package net.hollowcube.leapfrog.race;
 
 import net.hollowcube.mapmaker.runtime.phase.Phase;
-import org.jetbrains.annotations.Nullable;
+import net.minestom.server.timer.TaskSchedule;
 
+/// Lasts until enough players have reached the end, nobody is left to reach it or the time runs out.
 final class RoundPhase extends Phase {
     private final RaceWorld world;
     private final MatchPhase match;
-    private @Nullable Platform end;
+    private final Round round;
 
-    RoundPhase(RaceWorld world, MatchPhase match) {
+    RoundPhase(RaceWorld world, MatchPhase match, Round round) {
         this.world = world;
         this.match = match;
-
-        eventNode().addListener(PlatformReachedEvent.class, this::handlePlatformReached);
+        this.round = round;
     }
 
     @Override
     protected void start() {
-        end = world.course().last();
-        match.startRacing();
+        match.startRound(world.course().last(), round);
+        scheduler().scheduleTask(this::tick, TaskSchedule.nextTick(), TaskSchedule.nextTick());
     }
 
-    private void handlePlatformReached(PlatformReachedEvent event) {
-        var platform = event.platform();
-        if (platform.type() == Platform.Type.SAFE_ZONE && platform.equals(end)) finish();
+    private void tick() {
+        if (match.isRoundOver()) finish();
     }
 }

@@ -17,6 +17,7 @@ final class Course {
 
     private final Instance instance;
     private final List<Platform> platforms = new ArrayList<>();
+    private final List<Obstacle> obstacles = new ArrayList<>();
 
     Course(Instance instance) {
         this.instance = instance;
@@ -26,6 +27,7 @@ final class Course {
     void add(Obstacle obstacle, Platform.Type end) {
         var origin = last().origin();
         ObstaclePlacer.place(instance, origin, obstacle.blocks());
+        obstacles.add(obstacle);
         addPlatform(
             origin.add(obstacle.endX() + end.length, obstacle.endY() - Obstacle.START_Y, 0),
             end
@@ -64,6 +66,10 @@ final class Course {
     /// The end of what has been built so far.
     Platform last() {
         return platforms.getLast();
+    }
+
+    Obstacle obstacleBefore(Platform platform) {
+        return obstacles.get(platform.index() - 1);
     }
 
     @Nullable Platform after(Platform platform) {

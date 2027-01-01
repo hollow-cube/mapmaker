@@ -6,6 +6,7 @@ import net.hollowcube.posthog.PostHog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.UUID;
 
 final class RaceConfig {
@@ -18,7 +19,13 @@ final class RaceConfig {
     int obstaclesPerRound = 2;
     int finalObstacles = 3;
 
+    /// Rounds past the end of the list use the last one.
+    List<Integer> roundSeconds = List.of(60, 60, 60, 50, 50, 50, 45);
+    int finalSeconds = 150;
+    int requiredPercent = 50;
+
     int countdownSeconds = 5;
+    int lateHeartSeconds = 3;
     int resultsSeconds = 10;
 
     static RaceConfig load() {

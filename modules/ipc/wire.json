@@ -2986,6 +2986,10 @@
           "type": "int"
         },
         {
+          "name": "lateHeartSeconds",
+          "type": "int"
+        },
+        {
           "name": "resultsSeconds",
           "type": "int"
         }
@@ -3000,6 +3004,14 @@
         {
           "name": "obstacles",
           "type": "List\u003cnet.hollowcube.ipc.obstacle.ObstacleInfo\u003e"
+        },
+        {
+          "name": "seconds",
+          "type": "int"
+        },
+        {
+          "name": "requiredPercent",
+          "type": "int"
         }
       ]
     },

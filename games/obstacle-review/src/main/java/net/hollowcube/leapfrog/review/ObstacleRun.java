@@ -1,6 +1,7 @@
 package net.hollowcube.leapfrog.review;
 
 import net.hollowcube.ipc.obstacle.ObstacleAttempt;
+import net.hollowcube.leapfrog.AttemptTimer;
 import net.minestom.server.coordinate.Pos;
 
 import java.util.UUID;

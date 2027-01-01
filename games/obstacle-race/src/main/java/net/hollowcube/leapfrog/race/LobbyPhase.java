@@ -51,7 +51,14 @@ final class LobbyPhase extends Phase {
                 scheduler().execute(() -> {
                     loading = false;
                     loaded = true;
-                    game.add(new MatchPhase(world, layout.countdownSeconds(), rounds));
+                    game.add(
+                        new MatchPhase(
+                            world,
+                            layout.countdownSeconds(),
+                            layout.lateHeartSeconds(),
+                            rounds
+                        )
+                    );
                     game.add(new ResultsPhase(layout.resultsSeconds()));
                     if (starting) finish();
                 });
@@ -66,7 +73,7 @@ final class LobbyPhase extends Phase {
         });
     }
 
-    private List<List<Obstacle>> loadRounds(List<RaceLayout.Round> rounds) throws IOException {
+    private List<Round> loadRounds(List<RaceLayout.Round> rounds) throws IOException {
         var infos = rounds.stream()
             .flatMap(round -> round.obstacles().stream())
             .distinct()
@@ -78,7 +85,13 @@ final class LobbyPhase extends Phase {
             obstacles.put(obstacle.id(), obstacle);
 
         return rounds.stream()
-            .map(round -> round.obstacles().stream().map(info -> obstacles.get(info.id())).toList())
+            .map(
+                round -> new Round(
+                    round.obstacles().stream().map(info -> obstacles.get(info.id())).toList(),
+                    round.seconds(),
+                    round.requiredPercent()
+                )
+            )
             .toList();
     }
 }
