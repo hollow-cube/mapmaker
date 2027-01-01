@@ -106,6 +106,7 @@ public final class ObstacleServiceImpl implements ObstacleService {
         );
         return new RaceLayout(
             rounds,
+            config.intermissionSeconds,
             config.countdownSeconds,
             config.lateHeartSeconds,
             config.resultsSeconds

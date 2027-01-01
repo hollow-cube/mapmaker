@@ -54,6 +54,7 @@ final class LobbyPhase extends Phase {
                     game.add(
                         new MatchPhase(
                             world,
+                            layout.intermissionSeconds(),
                             layout.countdownSeconds(),
                             layout.lateHeartSeconds(),
                             rounds

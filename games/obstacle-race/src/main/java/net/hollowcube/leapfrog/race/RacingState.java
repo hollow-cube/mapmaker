@@ -15,6 +15,7 @@ import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.Nullable;
 
 import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
+import static net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld.PLAYER_HURT_SOUND;
 import static net.kyori.adventure.text.Component.translatable;
 
 public final class RacingState implements RaceState {
@@ -112,26 +113,38 @@ public final class RacingState implements RaceState {
         this.fragile = fragile;
         if (fragile) {
             player.addEffect(FRAGILE_HEARTS);
-            player.sendMessage(translatable("obstacle_race.fragile"));
         } else {
             player.removeEffect(PotionEffect.WITHER);
         }
     }
 
+    void setLastLife(Player player) {
+        hearts = 1;
+        sendHearts(player);
+    }
+
     void tickLate(RaceWorld world, Player player, int ticksPerHeart) {
         lateTicks++;
-        if (lateTicks % ticksPerHeart == 0) loseHeart(world, player);
+        if (lateTicks % ticksPerHeart != 0) return;
+
+        player.playSound(PLAYER_HURT_SOUND);
+        loseHeart(world, player);
     }
 
     private void loseHeart(RaceWorld world, Player player) {
-        if (hearts <= 0) return;
-
-        hearts--;
-        if (hearts > 0) {
-            sendHearts(player);
+        if (hearts <= 1) {
+            eliminate(world, player);
             return;
         }
 
+        hearts--;
+        sendHearts(player);
+    }
+
+    void eliminate(RaceWorld world, Player player) {
+        if (hearts <= 0) return;
+
+        hearts = 0;
         world.instance().sendMessage(
             translatable("obstacle_race.eliminated", localPlayer(player).displayName())
         );

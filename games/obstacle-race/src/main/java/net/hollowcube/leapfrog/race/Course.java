@@ -72,6 +72,10 @@ final class Course {
         return obstacles.get(platform.index() - 1);
     }
 
+    Obstacle obstacleAfter(Platform platform) {
+        return obstacles.get(platform.index());
+    }
+
     @Nullable Platform after(Platform platform) {
         int next = platform.index() + 1;
         return next < platforms.size() ? platforms.get(next) : null;

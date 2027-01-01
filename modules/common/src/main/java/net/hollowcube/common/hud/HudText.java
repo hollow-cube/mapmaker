@@ -55,6 +55,10 @@ public final class HudText {
         return mapTint(component, NamedTextColor.WHITE, tint -> buildRelativeShadowMarker(yOffset, tint));
     }
 
+    public static Component buildRelativeShadowMarker(Component component, int yOffset, UnaryOperator<TextColor> tintTransform) {
+        return mapTint(component, NamedTextColor.WHITE, tint -> buildRelativeShadowMarker(yOffset, tintTransform.apply(tint)));
+    }
+
     private static Component mapTint(Component component, TextColor inherited, Function<TextColor, ShadowColor> marker) {
         var tint = Objects.requireNonNullElse(component.color(), inherited);
         var result = component.color(COLOR_MARKER).shadowColor(marker.apply(tint));

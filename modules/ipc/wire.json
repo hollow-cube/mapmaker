@@ -2982,6 +2982,10 @@
           "type": "List\u003cnet.hollowcube.ipc.obstacle.RaceLayout.Round\u003e"
         },
         {
+          "name": "intermissionSeconds",
+          "type": "int"
+        },
+        {
           "name": "countdownSeconds",
           "type": "int"
         },

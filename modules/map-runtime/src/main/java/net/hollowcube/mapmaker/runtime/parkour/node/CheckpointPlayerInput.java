@@ -44,7 +44,7 @@ public record CheckpointPlayerInput(
         respawn -> new CheckpointPlayerInput(respawn, false)
     );
 
-    private static final Sound CHECKPOINT_SOUND = Sound.sound(
+    public static final Sound CHECKPOINT_SOUND = Sound.sound(
         SoundEvent.ENTITY_EXPERIENCE_ORB_PICKUP,
         Sound.Source.MASTER,
         0.1f,

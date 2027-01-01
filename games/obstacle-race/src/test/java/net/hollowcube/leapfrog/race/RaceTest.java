@@ -92,11 +92,16 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         moveTo(fast, dripleaf.add(0.5, 15 / 16.0, 0.5).asPos(), true);
         for (int i = 0; i < 15; i++) env.tick();
         assertEquals("partial", ghostBlocks.getBlock(dripleaf).getProperty("tilt"));
+        assertTrue(slow.isViewer(fast));
         assertNull(GhostBlockHolder.forPlayerOptional(slow));
         moveTo(fast, start.spawnPoint().sub(0, 40, 0), false);
         assertEquals(start.spawnPoint(), fast.getPosition());
         for (int i = 0; i < 30; i++) env.tick();
         assertNull(GhostBlockHolder.forPlayerOptional(fast));
+
+        // Racers can't see anyone close to them, unlike spectators
+        assertFalse(slow.isViewer(fast));
+        assertTrue(slow.isViewer(late));
 
         // Skipping ahead to the second checkpoint only puts them back
         moveTo(fast, second.spawnPoint(), true);
@@ -132,27 +137,66 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         assertHearts(6, 8, slow);
         assertFalse(slow.hasEffect(PotionEffect.WITHER));
         raceTo(fast, secondEnd);
-        assertHearts(7, 8, fast);
-        for (int i = 0; i < 5; i++) env.tick();
-        assertEquals(Platform.Type.FINISH, course.last().type());
+        assertHearts(8, 8, fast);
         awaitGate(secondEnd);
+        assertEquals(Platform.Type.FINISH, course.last().type());
 
         raceTo(slow, course.last());
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(slow));
         for (int i = 0; i < 40; i++) env.tick();
         assertTrue(sentToHub.isEmpty());
 
-        for (int hearts = 7; hearts > 0; hearts--) {
-            assertHearts(hearts, 8, fast);
-            moveTo(fast, secondEnd.spawnPoint().sub(0, 40, 0), false);
-        }
-        env.tick();
+        raceTo(fast, course.last());
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(fast));
 
         for (int i = 0; i < 40; i++) env.tick();
         var sent = new HashSet<Player>();
         for (int i = 0; i < 3; i++) sent.add(sentToHub.poll(5, TimeUnit.SECONDS));
         assertEquals(Set.of(fast, slow, late), sent);
+    }
+
+    @Test
+    void final_takesTwoAndWhoeverMakesTheLastChance() {
+        var course = world.course();
+        var start = course.first();
+        var first = spawnTestPlayer();
+        var second = spawnTestPlayer();
+        var clutch = spawnTestPlayer();
+        var slow = spawnTestPlayer();
+        env.tick();
+
+        var startItem = world.itemRegistry().getItemStack(StartMatchItem.ID, null);
+        EventDispatcher.call(new PlayerUseItemEvent(first, PlayerHand.MAIN, startItem, 0));
+        awaitGate(start);
+        var safeZone = course.last();
+        for (var player : List.of(first, second, clutch, slow)) raceTo(player, safeZone);
+        awaitGate(safeZone);
+
+        // Running out of time doesn't start the final without its finalists
+        var finalStart = course.last();
+        raceTo(first, finalStart);
+        for (int i = 0; i < 10 * 20; i++) env.tick();
+        assertEquals(finalStart, course.last());
+        assertInstanceOf(RacingState.class, world.getPlayerState(slow));
+
+        var checkpoint = Objects.requireNonNull(course.after(safeZone));
+        raceTo(clutch, Objects.requireNonNull(course.after(checkpoint)));
+        raceTo(second, finalStart);
+        for (int i = 0; i < 5; i++) env.tick();
+        moveTo(clutch, finalStart.spawnPoint(), true);
+        assertHearts(1, 8, clutch);
+        assertInstanceOf(RacingState.class, world.getPlayerState(slow));
+
+        awaitGate(finalStart);
+        assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(slow));
+
+        // Only the first two can fall in the final
+        for (var player : List.of(first, second, clutch))
+            moveTo(player, finalStart.spawnPoint().sub(0, 40, 0), false);
+        env.tick();
+        assertInstanceOf(RacingState.class, world.getPlayerState(first));
+        assertInstanceOf(RacingState.class, world.getPlayerState(second));
+        assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(clutch));
     }
 
     private static void assertHearts(int hearts, int max, Player player) {
@@ -216,7 +260,7 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
                 50
             );
             var last = new RaceLayout.Round(List.of(obstacle(2), obstacle(2)), 60, 50);
-            return new RaceLayout(List.of(round, round, last), 1, 1, 1);
+            return new RaceLayout(List.of(round, round, last), 1, 1, 1, 1);
         }
 
         private ObstacleInfo obstacle(int id) {

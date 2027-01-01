@@ -90,7 +90,7 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
 
     private static final int RESET_HEIGHT_OFFSET = 5;
 
-    private static final Sound PLAYER_HURT_SOUND = Sound.sound(
+    public static final Sound PLAYER_HURT_SOUND = Sound.sound(
         SoundEvent.ENTITY_PLAYER_HURT,
         Sound.Source.PLAYER,
         1,

@@ -15,7 +15,7 @@ final class RaceConfig {
     private static final String FLAG = "obstacle_race_config";
     private static final String NO_USER = new UUID(0, 0).toString();
 
-    int rounds = 3;
+    int rounds = 1;
     int obstaclesPerRound = 2;
     int finalObstacles = 3;
 
@@ -24,6 +24,7 @@ final class RaceConfig {
     int finalSeconds = 150;
     int requiredPercent = 50;
 
+    int intermissionSeconds = 5;
     int countdownSeconds = 5;
     int lateHeartSeconds = 3;
     int resultsSeconds = 10;
