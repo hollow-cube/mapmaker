@@ -62,7 +62,7 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
     }
 
     @Test
-    void match_runsUntilTheLastRacerIsDone() throws InterruptedException {
+    void match_runsUntilSomeoneFinishes() throws InterruptedException {
         var course = world.course();
         var start = course.first();
         var fast = spawnTestPlayer();
@@ -142,15 +142,12 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         awaitGate(secondEnd);
         assertEquals(Platform.Type.FINISH, course.last().type());
 
+        // The first to finish ends it for everyone
         raceTo(slow, course.last());
+        env.tick();
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(slow));
-        moveTo(late, slow.getPosition(), false);
-        for (int i = 0; i < 40; i++) env.tick();
-        assertTrue(late.isViewer(slow));
-        assertTrue(sentToHub.isEmpty());
-
-        raceTo(fast, course.last());
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(fast));
+        assertTrue(sentToHub.isEmpty());
 
         for (int i = 0; i < 40; i++) env.tick();
         var sent = new HashSet<Player>();
@@ -200,6 +197,10 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         assertInstanceOf(RacingState.class, world.getPlayerState(first));
         assertInstanceOf(RacingState.class, world.getPlayerState(second));
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(clutch));
+
+        moveTo(clutch, slow.getPosition(), false);
+        for (int i = 0; i < 5; i++) env.tick();
+        assertTrue(clutch.isViewer(slow));
     }
 
     private static void assertHearts(int hearts, int max, Player player) {

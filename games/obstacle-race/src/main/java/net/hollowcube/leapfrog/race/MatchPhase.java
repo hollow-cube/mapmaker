@@ -1,24 +1,26 @@
 package net.hollowcube.leapfrog.race;
 
 import net.hollowcube.common.hud.PlayerHud;
+import net.hollowcube.mapmaker.cosmetic.impl.victory.AbstractVictoryEffectImpl;
 import net.hollowcube.mapmaker.map.event.MapPlayerJoinEvent;
 import net.hollowcube.mapmaker.map.event.MapPlayerStateChangeEvent;
 import net.hollowcube.mapmaker.runtime.phase.PhaseSeries;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
+import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.player.PlayerMoveEvent;
+import net.minestom.server.network.packet.server.play.ParticlePacket;
+import net.minestom.server.particle.Particle;
 import net.minestom.server.sound.SoundEvent;
 import net.minestom.server.timer.TaskSchedule;
 import org.jetbrains.annotations.Nullable;
 
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
+import static net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld.PLAYER_DEATH_SOUND;
 import static net.hollowcube.mapmaker.runtime.parkour.node.CheckpointPlayerInput.CHECKPOINT_SOUND;
 import static net.hollowcube.mapmaker.util.NumberUtil.formatMapPlaytime;
 import static net.kyori.adventure.text.Component.translatable;
@@ -30,6 +32,7 @@ final class MatchPhase extends PhaseSeries {
     private static final int WARNING_SECONDS = 10;
 
     private static final int FINALISTS = 2;
+    private static final Duration ELIMINATED_TITLE_DURATION = Duration.ofSeconds(3);
     private static final Duration OBSTACLE_TITLE_DURATION = Duration.ofSeconds(2);
 
     private final RaceWorld world;
@@ -49,7 +52,9 @@ final class MatchPhase extends PhaseSeries {
     private boolean hideWaiting;
 
     private boolean started, ended;
-    private int finished;
+    private @Nullable Player winner;
+    private int racers;
+    private long lastEliminationTick = -1;
 
     /// @param rounds the last one ends the match
     MatchPhase(
@@ -75,6 +80,7 @@ final class MatchPhase extends PhaseSeries {
         eventNode()
             .addListener(MapPlayerJoinEvent.class, this::handleJoin)
             .addListener(MapPlayerStateChangeEvent.class, this::handleStateChange)
+            .addListener(PlayerEliminatedEvent.class, this::handleEliminated)
             .addListener(PlayerMoveEvent.class, this::handleMove);
     }
 
@@ -139,6 +145,7 @@ final class MatchPhase extends PhaseSeries {
         super.end();
         ended = true;
         updateVisibility();
+        if (winner != null) AbstractVictoryEffectImpl.trigger(winner);
         for (var player : world.players()) {
             PlayerHud.forPlayer(player).removeModule(debugHud);
             if (world.getPlayerState(player) instanceof RacingState)
@@ -206,8 +213,10 @@ final class MatchPhase extends PhaseSeries {
             && ticksLeft(player) == 0;
     }
 
-    int place(RacingState self, Player player) {
-        int place = finished + 1;
+    int place(Player player) {
+        if (!(world.getPlayerState(player) instanceof RacingState self)) return 0;
+
+        int place = 1;
         for (var other : world.players()) {
             if (world.getPlayerState(other) instanceof RacingState racing
                 && isAhead(racing, other, self, player))
@@ -287,14 +296,21 @@ final class MatchPhase extends PhaseSeries {
     }
 
     void eliminateBehind() {
-        for (var player : world.players()) {
-            if (isBehind(player) && world.getPlayerState(player) instanceof RacingState racing)
+        // The furthest behind goes first so that everyone gets the right place
+        var behind = world.players()
+            .stream()
+            .filter(this::isBehind)
+            .sorted(Comparator.comparingInt(this::place).reversed())
+            .toList();
+        for (var player : behind) {
+            if (world.getPlayerState(player) instanceof RacingState racing)
                 racing.eliminate(world, player);
         }
     }
 
     private void startRacing() {
         started = true;
+        racers = world.players().size();
         var start = world.course().first();
         for (var player : world.players()) world.changePlayerState(player, new RacingState(start));
     }
@@ -302,7 +318,8 @@ final class MatchPhase extends PhaseSeries {
     int countRacing() {
         int racing = 0;
         for (var player : world.players()) {
-            if (world.getPlayerState(player) instanceof RacingState) racing++;
+            if (world.getPlayerState(player) instanceof RacingState state && state.hearts() > 0)
+                racing++;
         }
         return racing;
     }
@@ -310,6 +327,46 @@ final class MatchPhase extends PhaseSeries {
     private void handleJoin(MapPlayerJoinEvent event) {
         addPlayer(event.player());
         if (started) world.changePlayerState(event.player(), new RaceState.Spectating());
+    }
+
+    private void handleEliminated(PlayerEliminatedEvent event) {
+        var player = event.player();
+        int left = countRacing();
+        world.instance().sendMessage(
+            translatable(
+                "obstacle_race.eliminated",
+                localPlayer(player).displayName(),
+                Component.text(left)
+            )
+        );
+        player.playSound(PLAYER_DEATH_SOUND);
+        player.showTitle(
+            RaceHud.title(
+                translatable("obstacle_race.out"),
+                translatable(
+                    "obstacle_race.out.place",
+                    Component.text(RaceHud.ordinal(left + 1)),
+                    Component.text(racers)
+                ),
+                ELIMINATED_TITLE_DURATION
+            )
+        );
+        world.instance().sendGroupedPacket(
+            new ParticlePacket(
+                Particle.POOF,
+                false,
+                true,
+                player.getPosition().add(0, 1, 0),
+                new Vec(0.3, 0.5, 0.3),
+                0.15f,
+                50
+            )
+        );
+
+        // Lots of players can go at once, and the same sound stacks up
+        long tick = world.instance().getWorldAge();
+        if (tick == lastEliminationTick) return;
+        lastEliminationTick = tick;
     }
 
     private void handleMove(PlayerMoveEvent event) {
@@ -352,17 +409,16 @@ final class MatchPhase extends PhaseSeries {
                 );
             }
         }
-        if (next.type() != Platform.Type.FINISH) return;
+        if (next.type() != Platform.Type.FINISH || winner != null) return;
 
-        finished++;
+        winner = player;
         world.instance().sendMessage(
             translatable(
-                "obstacle_race.finished",
+                "obstacle_race.won",
                 localPlayer(player).displayName(),
-                Component.text(finished),
                 Component.text(formatMapPlaytime(racing.raceTicks() * 50L, true))
             )
         );
-        world.changePlayerState(player, new RaceState.Spectating());
+        finish();
     }
 }

@@ -6,7 +6,6 @@ import net.hollowcube.common.events.PlayerMoveVehicleEvent;
 import net.hollowcube.common.hud.PlayerHud;
 import net.hollowcube.common.util.OpUtils;
 import net.hollowcube.common.util.ProtocolVersions;
-import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.common.util.dfu.DFU;
 import net.hollowcube.ipc.map.MapData;
 import net.hollowcube.ipc.map.MapLeaderboard;
@@ -15,20 +14,17 @@ import net.hollowcube.ipc.map.SaveStateType;
 import net.hollowcube.mapmaker.anticheat.AnticheatCapture;
 import net.hollowcube.mapmaker.api.ApiClient;
 import net.hollowcube.mapmaker.api.maps.MapRating;
-import net.hollowcube.mapmaker.cosmetic.Cosmetic;
-import net.hollowcube.mapmaker.cosmetic.CosmeticType;
 import net.hollowcube.mapmaker.cosmetic.impl.victory.AbstractVictoryEffectImpl;
 import net.hollowcube.mapmaker.event.christmas.ChristmasEvent;
 import net.hollowcube.mapmaker.gui.map.RateMapView;
 import net.hollowcube.mapmaker.map.*;
-import net.hollowcube.mapmaker.map.LeaderboardFormatting;
-import net.hollowcube.mapmaker.map.MapSettings;
 import net.hollowcube.mapmaker.map.entity.object.ObjectEntityHandlerRegistry;
 import net.hollowcube.mapmaker.map.instance.ChunkExt;
 import net.hollowcube.mapmaker.map.instance.Heightmaps;
 import net.hollowcube.mapmaker.map.instance.MapInstance;
 import net.hollowcube.mapmaker.map.item.handler.ItemHandler;
 import net.hollowcube.mapmaker.map.item.vanilla.*;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.map.util.EventUtil;
 import net.hollowcube.mapmaker.map.util.MapCompletionAnimation;
 import net.hollowcube.mapmaker.misc.TitleHud;
@@ -47,11 +43,12 @@ import net.hollowcube.mapmaker.runtime.parkour.action.impl.EditTimerAction;
 import net.hollowcube.mapmaker.runtime.parkour.action.impl.SetTimeAction;
 import net.hollowcube.mapmaker.runtime.parkour.action.impl.SetWeatherAction;
 import net.hollowcube.mapmaker.runtime.parkour.action.impl.variables.VariableQueries;
-import net.hollowcube.mapmaker.runtime.parkour.block.PressurePlateBlock;
 import net.hollowcube.mapmaker.runtime.parkour.event.ParkourMapPlayerTookActionEvent;
 import net.hollowcube.mapmaker.runtime.parkour.hud.ResetHeightDisplay;
 import net.hollowcube.mapmaker.runtime.parkour.item.*;
-import net.hollowcube.mapmaker.runtime.parkour.marker.*;
+import net.hollowcube.mapmaker.runtime.parkour.marker.HappyGhastMarkerHandler;
+import net.hollowcube.mapmaker.runtime.parkour.marker.MapLeaderboardMarkerHandler;
+import net.hollowcube.mapmaker.runtime.parkour.marker.TriggerMarkerHandler;
 import net.hollowcube.mapmaker.runtime.parkour.replay.ReplayManager;
 import net.hollowcube.mapmaker.runtime.parkour.replay.event.CheckpointResetEvent;
 import net.hollowcube.mapmaker.runtime.parkour.replay.event.RunStartEvent;
@@ -62,7 +59,6 @@ import net.hollowcube.molang.MolangState;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.minestom.server.MinecraftServer;
 import net.minestom.server.coordinate.Pos;
 import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
@@ -96,7 +92,7 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
         1,
         1f
     );
-    private static final Sound PLAYER_DEATH_SOUND = Sound.sound(
+    public static final Sound PLAYER_DEATH_SOUND = Sound.sound(
         SoundEvent.ENTITY_PLAYER_DEATH,
         Sound.Source.PLAYER,
         1,
@@ -568,16 +564,7 @@ public class ParkourMapWorld extends AbstractMapWorld<ParkourState, ParkourMapWo
             tryShowRateGui
         );
 
-        // Play the victory effect
-        var playerData = localPlayer(player);
-        var victoryEffect = Cosmetic.byId(
-            CosmeticType.VICTORY_EFFECT,
-            playerData.getSetting(CosmeticType.VICTORY_EFFECT.setting())
-        );
-        if (victoryEffect != null
-            && victoryEffect.impl() instanceof AbstractVictoryEffectImpl impl) {
-            impl.trigger(player, player.getPosition());
-        }
+        AbstractVictoryEffectImpl.trigger(player);
     }
 
     public void handleTestingModeFinish(Player player, SaveState saveState) {

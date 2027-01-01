@@ -2,6 +2,7 @@ package net.hollowcube.leapfrog.race;
 
 import net.hollowcube.leapfrog.AttemptTimer;
 import net.hollowcube.leapfrog.Obstacle;
+import net.hollowcube.mapmaker.map.MapPlayer;
 import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
 import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.minestom.server.coordinate.Vec;
@@ -14,9 +15,7 @@ import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.Nullable;
 
-import static net.hollowcube.mapmaker.player.LocalPlayer.localPlayer;
 import static net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld.PLAYER_HURT_SOUND;
-import static net.kyori.adventure.text.Component.translatable;
 
 public final class RacingState implements RaceState {
     private static final Potion FRAGILE_HEARTS = new Potion(
@@ -145,10 +144,8 @@ public final class RacingState implements RaceState {
         if (hearts <= 0) return;
 
         hearts = 0;
-        world.instance().sendMessage(
-            translatable("obstacle_race.eliminated", localPlayer(player).displayName())
-        );
         world.changePlayerState(player, new Spectating());
+        world.callEvent(new PlayerEliminatedEvent(world, (MapPlayer) player));
     }
 
     private void sendHearts(Player player) {

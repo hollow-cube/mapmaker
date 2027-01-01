@@ -46,8 +46,8 @@ final class RaceDebugHud implements PlayerHud.Module {
             );
         }
         var racingCount = String.valueOf(match.countRacing());
-        if (world.getPlayerState(player) instanceof RacingState racing)
-            racingCount += " (" + ordinal(match.place(racing, player)) + ")";
+        if (world.getPlayerState(player) instanceof RacingState)
+            racingCount += " (" + RaceHud.ordinal(match.place(player)) + ")";
         lines.add(line("Racing", racingCount, NamedTextColor.WHITE));
 
         if (world.getPlayerState(player) instanceof RacingState racing) {
@@ -72,19 +72,6 @@ final class RaceDebugHud implements PlayerHud.Module {
             .shadow()
             .offset(OFFSET, OFFSET)
             .anchored(HudAnchor.TOP_LEFT);
-    }
-
-    private static String ordinal(int value) {
-        int tens = value % 100;
-        if (tens >= 11 && tens <= 13) return value + "th";
-
-        var suffix = switch (value % 10) {
-            case 1 -> "st";
-            case 2 -> "nd";
-            case 3 -> "rd";
-            default -> "th";
-        };
-        return value + suffix;
     }
 
     private static HudNode line(String label, String value, TextColor color) {

@@ -57,5 +57,18 @@ final class RaceHud {
         return TextColor.color(color.red() / 4, color.green() / 4, color.blue() / 4);
     }
 
+    static String ordinal(int value) {
+        int tens = value % 100;
+        if (tens >= 11 && tens <= 13) return value + "th";
+
+        var suffix = switch (value % 10) {
+            case 1 -> "st";
+            case 2 -> "nd";
+            case 3 -> "rd";
+            default -> "th";
+        };
+        return value + suffix;
+    }
+
     private RaceHud() {}
 }
