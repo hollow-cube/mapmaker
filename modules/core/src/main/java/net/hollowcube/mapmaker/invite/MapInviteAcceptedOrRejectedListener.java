@@ -92,11 +92,8 @@ public final class MapInviteAcceptedOrRejectedListener implements Closeable {
         var targetName = Component.text(targetSession.username());
         var targetDisplayName = api.players.displayName(UUID.fromString(targetId)).render();
 
-        var playBuild = map.isPublished() ? "play" : "build";
-        var inviteRequest = message.type() == InviteType.INVITE ? "invite" : "request";
         var acceptReject = message.accepted() ? "accepted" : "rejected";
-
-        var translationString = "map." + playBuild + "." + inviteRequest + "." + acceptReject;
+        var translationString = InviteUtil.messageKey(sessionManager, map, message.type(), message.senderId(), message.recipientId(), acceptReject);
         sender.sendMessage(Component.translatable(translationString, targetDisplayName, mapName, targetName));
     }
 
@@ -119,6 +116,7 @@ public final class MapInviteAcceptedOrRejectedListener implements Closeable {
         if (player == null) return;
 
         var map = api.maps.get(mapId);
-        this.serverBridge.joinMap(player, mapId, map.isPublished() ? JoinMapState.PLAYING : JoinMapState.EDITING, source);
+        var joinState = InviteUtil.isPlaying(sessionManager, map, targetPlayerId) ? JoinMapState.PLAYING : JoinMapState.EDITING;
+        this.serverBridge.joinMap(player, mapId, joinState, source);
     }
 }

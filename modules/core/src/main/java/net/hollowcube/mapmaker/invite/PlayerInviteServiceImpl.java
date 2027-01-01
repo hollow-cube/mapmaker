@@ -127,7 +127,7 @@ public final class PlayerInviteServiceImpl extends AbstractHttpService implement
 
         switch (response.statusCode()) {
             case 200 -> {
-                String translateString = "map." + (senderMap.isPublished() ? "play" : "build") + ".invite.sent";
+                var translateString = InviteUtil.messageKey(sessionManager, senderMap, InviteType.INVITE, sender.getUuid().toString(), targetId, "sent");
                 sender.sendMessage(Component.translatable(translateString, targetDisplayName, senderMapName));
             }
             case 409 -> {
@@ -170,7 +170,7 @@ public final class PlayerInviteServiceImpl extends AbstractHttpService implement
 
         switch (response.statusCode()) {
             case 200 -> {
-                String translateString = "map." + (targetMap.isPublished() ? "play" : "build") + ".request.sent";
+                var translateString = InviteUtil.messageKey(sessionManager, targetMap, InviteType.REQUEST, sender.getUuid().toString(), targetId, "sent");
                 sender.sendMessage(Component.translatable(translateString, targetDisplayName, Component.text(targetMap.name())));
             }
             case 409 -> {
@@ -222,13 +222,9 @@ public final class PlayerInviteServiceImpl extends AbstractHttpService implement
                 var invite = GSON.fromJson(response.body(), MapInvite.class);
                 var inviteMap = api.maps.get(invite.mapId());
 
-                boolean isInvite = invite.inviteType() == InviteType.INVITE;
-                String inviteRequest = isInvite ? "invite" : "request";
-                String playBuild = inviteMap.isPublished() ? "play" : "build";
-
                 var senderDisplayName = api.players.displayName(UUID.fromString(invite.senderId())).render();
 
-                String translateString = "map." + playBuild + "." + inviteRequest + "." + acceptReject;
+                var translateString = InviteUtil.messageKey(sessionManager, inviteMap, invite.inviteType(), invite.senderId(), invite.recipientId(), acceptReject);
                 sender.sendMessage(Component.translatable(translateString, senderDisplayName, Component.text(inviteMap.name())));
             }
             case 400 -> {

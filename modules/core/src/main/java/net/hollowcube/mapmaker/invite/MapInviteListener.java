@@ -7,7 +7,6 @@ import io.nats.client.api.ConsumerConfiguration;
 import io.nats.client.api.DeliverPolicy;
 import net.hollowcube.mapmaker.api.ApiClient;
 import net.hollowcube.mapmaker.invite.types.CreatedMapInviteMessage;
-import net.hollowcube.mapmaker.invite.types.InviteType;
 import net.hollowcube.mapmaker.session.SessionManager;
 import net.hollowcube.mapmaker.util.nats.JetStreamWrapper;
 import net.kyori.adventure.text.Component;
@@ -77,10 +76,7 @@ public final class MapInviteListener implements Closeable {
         var senderName = Component.text(senderSession.username());
         var senderDisplayName = api.players.displayName(UUID.fromString(message.senderId())).render();
 
-        var playBuild = map.isPublished() ? "play" : "build";
-        var inviteRequest = message.type() == InviteType.INVITE ? "invite" : "request";
-
-        var translationString = "map." + playBuild + "." + inviteRequest + ".pending";
+        var translationString = InviteUtil.messageKey(sessionManager, map, message.type(), message.senderId(), message.recipientId(), "pending");
         player.sendMessage(Component.translatable(translationString, senderDisplayName, mapName, senderName));
     }
 }
