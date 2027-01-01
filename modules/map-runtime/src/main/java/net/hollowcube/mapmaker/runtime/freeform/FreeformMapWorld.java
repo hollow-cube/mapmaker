@@ -62,6 +62,11 @@ public class FreeformMapWorld extends AbstractMapWorld<FreeformState, FreeformMa
     }
 
     @Override
+    public boolean shouldTriggerTimedBlocks(Player player) {
+        return runtime.shouldTriggerTimedBlocks(player);
+    }
+
+    @Override
     protected PlayerHud.@Nullable Module createTitleHud() {
         return runtime.titleHud(this);
     }

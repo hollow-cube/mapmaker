@@ -98,6 +98,12 @@ public final class ObstacleReviewRuntime implements FreeformRuntime {
     }
 
     @Override
+    public boolean shouldTriggerTimedBlocks(Player player) {
+        var session = ReviewSession.forPlayerOptional(player);
+        return session != null && !session.spectating();
+    }
+
+    @Override
     public PlayerHud.Module titleHud(FreeformMapWorld world) {
         return player -> {
             var session = ReviewSession.forPlayerOptional(player);

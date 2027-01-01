@@ -11,6 +11,8 @@ import net.hollowcube.ipc.obstacle.ObstacleService;
 import net.hollowcube.ipc.util.IpcRetry;
 import net.hollowcube.leapfrog.Obstacle;
 import net.hollowcube.leapfrog.review.item.ToggleSpectatorItem;
+import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.misc.TitleHud;
 import net.hollowcube.mapmaker.runtime.freeform.FreeformMapWorld;
 import net.kyori.adventure.text.Component;
@@ -95,6 +97,10 @@ public final class ReviewSession {
         return run != null && run.started() ? run.attempt(protocolVersion()) : null;
     }
 
+    boolean spectating() {
+        return spectating;
+    }
+
     boolean busy() {
         return busy;
     }
@@ -107,6 +113,9 @@ public final class ReviewSession {
     void tick() {
         var position = player.getPosition();
         if (!spectating) {
+            var timers = PlayerTimers.forPlayerOptional(player);
+            if (timers != null) timers.tick();
+
             if (!slot.contains(position)) reset();
         } else if (position.y() < BASE_Y) {
             var _ = player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
@@ -128,14 +137,21 @@ public final class ReviewSession {
     public void reset() {
         if (spectating) stopSpectating();
         else if (run != null) run.reset();
+        resetTimedBlocks();
         var _ = player.teleport(slot.start(), Vec.ZERO, null, RelativeFlags.NONE);
     }
 
     public void spectate() {
         spectating = true;
+        resetTimedBlocks();
         if (run != null) run = new ObstacleRun(slot);
         player.setAllowFlying(true);
         world.itemRegistry().setItemStack(player, ToggleSpectatorItem.ID_OFF, 1);
+    }
+
+    private void resetTimedBlocks() {
+        GhostBlockHolder.clear(player, true);
+        PlayerTimers.clear(player, true);
     }
 
     private void stopSpectating() {
@@ -200,6 +216,7 @@ public final class ReviewSession {
 
     private void advance() {
         if (closed) return;
+        resetTimedBlocks();
         slot.clear();
         run = null;
         completed = null;

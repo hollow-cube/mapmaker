@@ -4,6 +4,8 @@ import net.hollowcube.leapfrog.Obstacle;
 import net.hollowcube.leapfrog.race.item.ReturnToCheckpointItem;
 import net.hollowcube.leapfrog.race.item.StartMatchItem;
 import net.hollowcube.mapmaker.map.PlayerState;
+import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
+import net.hollowcube.mapmaker.map.timer.PlayerTimers;
 import net.hollowcube.mapmaker.player.Permission;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
@@ -69,17 +71,27 @@ public sealed interface RaceState extends PlayerState<RaceState, RaceWorld> {
             world.itemRegistry().setItemStack(player, ReturnToCheckpointItem.ID, 0);
         }
 
+        @Override
+        public void resetPlayer(RaceWorld world, Player player, @Nullable RaceState nextState) {
+            GhostBlockHolder.clear(player, true);
+            PlayerTimers.clear(player, true);
+        }
+
+        public void returnToCheckpoint(Player player) {
+            GhostBlockHolder.clear(player, true);
+            PlayerTimers.clear(player, true);
+            var _ = player.teleport(checkpoint.spawnPoint(), Vec.ZERO, null, RelativeFlags.NONE);
+        }
+
         private static void handleTick(RaceWorld world, PlayerTickEvent event) {
             var player = event.getPlayer();
             if (!(world.getPlayerState(player) instanceof Racing racing)) return;
-            if (world.course().inBounds(racing.checkpoint, player.getPosition())) return;
 
-            var _ = player.teleport(
-                racing.checkpoint.spawnPoint(),
-                Vec.ZERO,
-                null,
-                RelativeFlags.NONE
-            );
+            var timers = PlayerTimers.forPlayerOptional(player);
+            if (timers != null) timers.tick();
+
+            if (!world.course().inBounds(racing.checkpoint, player.getPosition()))
+                racing.returnToCheckpoint(player);
         }
     }
 

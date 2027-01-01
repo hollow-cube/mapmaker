@@ -20,6 +20,10 @@ public interface FreeformRuntime {
 
     default void resetPlaying(FreeformMapWorld world, Player player) {}
 
+    default boolean shouldTriggerTimedBlocks(Player player) {
+        return false;
+    }
+
     default PlayerHud.@Nullable Module titleHud(FreeformMapWorld world) {
         return TitleHud.playing(world.server().api().players, world.map());
     }

@@ -9,6 +9,7 @@ import net.hollowcube.ipc.player.PlayerStub;
 import net.hollowcube.leapfrog.Obstacle;
 import net.hollowcube.leapfrog.race.item.StartMatchItem;
 import net.hollowcube.mapmaker.map.MockMapServer;
+import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
 import net.hollowcube.mapmaker.map.runtime.NoopServerBridge;
 import net.hollowcube.mapmaker.runtime.MapWorlds;
 import net.hollowcube.mapmaker.test.AbstractMapWorldTest;
@@ -79,6 +80,21 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
 
         var first = Objects.requireNonNull(course.after(start));
         var second = Objects.requireNonNull(course.after(first));
+
+        // Each player has their own ice and dripleaf, which come back when they fall
+        var ice = start.origin().add(10, 15, 12);
+        var dripleaf = start.origin().add(12, 15, 12);
+        var ghostBlocks = GhostBlockHolder.forPlayer(fast);
+        moveTo(fast, ice.add(0.5, 1, 0.5).asPos(), true);
+        assertEquals("1", ghostBlocks.getBlock(ice).getProperty("age"));
+        moveTo(fast, dripleaf.add(0.5, 15 / 16.0, 0.5).asPos(), true);
+        for (int i = 0; i < 15; i++) env.tick();
+        assertEquals("partial", ghostBlocks.getBlock(dripleaf).getProperty("tilt"));
+        assertNull(GhostBlockHolder.forPlayerOptional(slow));
+        moveTo(fast, start.spawnPoint().sub(0, 40, 0), false);
+        assertEquals(start.spawnPoint(), fast.getPosition());
+        for (int i = 0; i < 30; i++) env.tick();
+        assertNull(GhostBlockHolder.forPlayerOptional(fast));
 
         // Skipping ahead to the second checkpoint only puts them back
         moveTo(fast, second.spawnPoint(), true);
@@ -184,6 +200,8 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
             assertEquals(List.of(1, 2), obstacleIds);
             var blocks = EditBuffer.builder();
             for (int x = 0; x < 30; x++) blocks.setBlockState(x, 15, 12, Block.SMOOTH_STONE);
+            blocks.setBlockState(10, 15, 12, Block.BRITTLE_ICE);
+            blocks.setBlockState(12, 15, 12, Block.BIG_DRIPLEAF);
             var encoded = Obstacle.encode(blocks.build());
             return Blob.of(
                 ByteBuffer.allocate(encoded.length * 2).put(encoded).put(encoded).array()

@@ -8,6 +8,7 @@ import net.hollowcube.ipc.player.DisplayName;
 import net.hollowcube.ipc.player.PlayerStub;
 import net.hollowcube.leapfrog.Obstacle;
 import net.hollowcube.mapmaker.map.MapServer;
+import net.hollowcube.mapmaker.map.block.ghost.GhostBlockHolder;
 import net.hollowcube.mapmaker.map.entity.MapEntities;
 import net.hollowcube.mapmaker.map.entity.impl.DisplayEntity;
 import net.hollowcube.mapmaker.runtime.MapWorlds;
@@ -115,11 +116,14 @@ class ObstacleReviewTest extends AbstractMapWorldTest<FreeformMapWorld> {
     void spectating_discardsTheRunUntilTheyReturnToTheStart() {
         var player = spawnTestPlayer();
         var session = session(player);
-        moveTo(player, 20, 0, true);
+        moveTo(player, 10.5, 0, true);
         assertNotNull(session.attempt());
+        assertNotNull(GhostBlockHolder.forPlayerOptional(player));
 
         session.spectate();
         assertTrue(player.isAllowFlying());
+        env.tick();
+        assertNull(GhostBlockHolder.forPlayerOptional(player));
         moveTo(player, 51, 0, true);
         assertNull(session.attempt());
 
@@ -236,6 +240,7 @@ class ObstacleReviewTest extends AbstractMapWorldTest<FreeformMapWorld> {
         public @Nullable ObstacleData beginReview(UUID playerId) {
             var blocks = EditBuffer.builder();
             for (int x = 0; x < 50; x++) blocks.setBlockState(x, 15, 12, Block.SMOOTH_STONE);
+            blocks.setBlockState(10, 15, 12, Block.BRITTLE_ICE);
             var text = CompoundBinaryTag.builder().putString("text", "hello").build();
             blocks.addEntityEdit(
                 new EntityEdit(

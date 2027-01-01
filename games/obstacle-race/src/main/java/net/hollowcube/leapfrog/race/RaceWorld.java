@@ -79,6 +79,12 @@ public final class RaceWorld extends PhasedMapWorld<RaceState, RaceWorld> {
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    public boolean shouldTriggerTimedBlocks(Player player) {
+        return getPlayerState(player) instanceof RaceState.Racing;
+    }
+
+    @Override
     protected PlayerHud.Module createTitleHud() {
         return TitleHud.playing(server().api().players, map());
     }
