@@ -1,5 +1,7 @@
 package net.hollowcube.leapfrog.race;
 
+import net.hollowcube.ipc.obstacle.RaceResult;
+import net.hollowcube.leapfrog.AttemptRecorder;
 import net.hollowcube.leapfrog.AttemptTimer;
 import net.hollowcube.leapfrog.Obstacle;
 import net.hollowcube.mapmaker.map.MapPlayer;
@@ -15,6 +17,9 @@ import net.minestom.server.potion.Potion;
 import net.minestom.server.potion.PotionEffect;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static net.hollowcube.mapmaker.runtime.parkour.ParkourMapWorld.PLAYER_HURT_SOUND;
 
 public final class RacingState implements RaceState {
@@ -25,7 +30,8 @@ public final class RacingState implements RaceState {
     );
 
     private final AttemptTimer raceTimer = new AttemptTimer();
-    private AttemptTimer obstacleTimer = new AttemptTimer();
+    private final List<RaceResult.Attempt> attempts = new ArrayList<>();
+    private AttemptRecorder recorder = new AttemptRecorder();
 
     private Platform checkpoint;
     private long checkpointTick;
@@ -37,7 +43,7 @@ public final class RacingState implements RaceState {
     RacingState(Platform checkpoint) {
         this.checkpoint = checkpoint;
         raceTimer.start();
-        obstacleTimer.start();
+        recorder.start();
     }
 
     public Platform checkpoint() {
@@ -60,14 +66,36 @@ public final class RacingState implements RaceState {
 
     /// Does nothing if they are already on one.
     void startObstacle() {
-        obstacleTimer.start();
+        recorder.start();
+    }
+
+    void reach(double progress) {
+        if (recorder.running()) recorder.reach(progress);
     }
 
     /// Returns how long the obstacle took in ticks, including every fall.
-    int finishObstacle() {
-        int ticks = obstacleTimer.elapsedTicks();
-        obstacleTimer = new AttemptTimer();
+    int finishObstacle(Obstacle obstacle, int courseIndex, int protocolVersion) {
+        recorder.complete();
+        attempts.add(
+            new RaceResult.Attempt(obstacle.id(), courseIndex, recorder.attempt(protocolVersion))
+        );
+        int ticks = recorder.elapsedTicks();
+        recorder = new AttemptRecorder();
         return ticks;
+    }
+
+    List<RaceResult.Attempt> attempts(Course course, int protocolVersion) {
+        var all = new ArrayList<>(attempts);
+        if (recorder.running()) {
+            all.add(
+                new RaceResult.Attempt(
+                    course.obstacleAfter(checkpoint).id(),
+                    checkpoint.index(),
+                    recorder.attempt(protocolVersion)
+                )
+            );
+        }
+        return all;
     }
 
     int hearts() {
@@ -99,6 +127,10 @@ public final class RacingState implements RaceState {
         PlayerTimers.clear(player, true);
         var _ = player.teleport(checkpoint.spawnPoint(), Vec.ZERO, null, RelativeFlags.NONE);
 
+        if (recorder.running()) {
+            recorder.reset();
+            recorder.start();
+        }
         if (fragile) loseHeart(world, player);
     }
 
@@ -169,6 +201,6 @@ public final class RacingState implements RaceState {
         if (!(world.getPlayerState(event.getPlayer()) instanceof RacingState racing)) return;
 
         racing.raceTimer.clientTick();
-        racing.obstacleTimer.clientTick();
+        racing.recorder.clientTick();
     }
 }

@@ -19,6 +19,9 @@ public interface ObstacleService {
 
     RaceLayout createRace();
 
+    /// Repeating it with the same id does nothing.
+    void recordRace(RaceResult result);
+
     /// The next available obstacle to review, or null if there are none pending.
     @Nullable ObstacleData beginReview(UUID playerId);
 

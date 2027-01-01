@@ -9,6 +9,7 @@ import net.hollowcube.ipc.obstacle.ObstacleInfo;
 import net.hollowcube.ipc.obstacle.ObstacleReview;
 import net.hollowcube.ipc.obstacle.ObstacleSubmission;
 import net.hollowcube.ipc.obstacle.RaceLayout;
+import net.hollowcube.ipc.obstacle.RaceResult;
 import net.hollowcube.sqlgen.testing.TestDb;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -73,8 +75,7 @@ class ObstacleServiceImplTest {
         assertEquals(first, next(PLAYER));
         assertEquals(first, next(MOD));
 
-        var attempt = new ObstacleAttempt(UUID.randomUUID(), 1, 200, 80, 3, 1);
-        obstacles.completeReview(first, PLAYER, DENY, attempt);
+        obstacles.completeReview(first, PLAYER, DENY, attempt());
         assertEquals(second, next(PLAYER));
         assertEquals(first, next(MOD));
 
@@ -119,6 +120,56 @@ class ObstacleServiceImplTest {
 
         var blocks = obstacles.getBlocks(List.of(c, a)).readAllBytes();
         assertEquals("ccca", new String(blocks, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void recordRace_keepsTheFirstOfARepeatAndTagsItsAttempts() {
+        int obstacle = submit("a");
+        obstacles.completeReview(obstacle, PLAYER, ACCEPT, attempt());
+
+        var layout = new RaceResult.Layout(
+            List.of(new RaceResult.Round(List.of(obstacle, obstacle), 60, 50)),
+            5,
+            5,
+            3
+        );
+        var id = UUID.randomUUID();
+        var start = Instant.parse("2027-01-01T00:00:00Z");
+        var won = new RaceResult.PlayerResult(
+            PLAYER,
+            1,
+            1,
+            400,
+            9,
+            1,
+            List.of(
+                new RaceResult.Attempt(obstacle, 0, attempt()),
+                new RaceResult.Attempt(obstacle, 1, attempt())
+            )
+        );
+        var race = new RaceResult(id, layout, start, start.plusSeconds(60), List.of(won));
+        obstacles.recordRace(race);
+        obstacles.recordRace(race);
+
+        assertEquals(1, count("race_match_players where match_id = '" + id + "'"));
+        assertEquals(2, count("obstacle_attempts where match_id = '" + id + "'"));
+        assertEquals(1, count("obstacle_attempts where match_id is null"));
+    }
+
+    private static ObstacleAttempt attempt() {
+        return new ObstacleAttempt(UUID.randomUUID(), 1, 200, 80, 3, 1);
+    }
+
+    private static int count(String from) {
+        try (
+            var statement = TEST_DB.conn().createStatement();
+            var rows = statement.executeQuery("select count(*) from " + from)
+        ) {
+            rows.next();
+            return rows.getInt(1);
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private int submit(String name) {

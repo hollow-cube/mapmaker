@@ -43,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RaceTest extends AbstractMapWorldTest<RaceWorld> {
 
     private final BlockingQueue<Player> sentToHub = new LinkedBlockingQueue<>();
+    private final BlockingQueue<RaceResult> results = new LinkedBlockingQueue<>();
 
     @Override
     protected RaceWorld createWorld(Env env) {
@@ -57,7 +58,7 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         return new RaceWorld(
             server,
             MapData.draft(UUID.randomUUID(), UUID.randomUUID()),
-            new FakeObstacles()
+            new FakeObstacles(results)
         );
     }
 
@@ -149,6 +150,22 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(fast));
         assertTrue(sentToHub.isEmpty());
 
+        // Whoever joined late wasn't in it
+        var result = Objects.requireNonNull(results.poll(5, TimeUnit.SECONDS));
+        assertEquals(2, result.players().size());
+        var won = playerResult(result, slow);
+        assertEquals(1, won.place());
+        assertTrue(won.attempts().stream().allMatch(it -> it.attempt().completed()));
+        assertEquals(
+            List.of(0, 1, 2, 3, 4, 5, 6, 7),
+            won.attempts().stream().map(RaceResult.Attempt::courseIndex).toList()
+        );
+        var raced = playerResult(result, fast);
+        assertEquals(2, raced.place());
+        assertEquals(2, raced.attempts().getFirst().attempt().resets());
+        assertEquals(7, raced.attempts().size());
+        assertFalse(raced.attempts().getLast().attempt().completed());
+
         for (int i = 0; i < 40; i++) env.tick();
         var sent = new HashSet<Player>();
         for (int i = 0; i < 3; i++) sent.add(sentToHub.poll(5, TimeUnit.SECONDS));
@@ -203,6 +220,14 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         assertTrue(clutch.isViewer(slow));
     }
 
+    private static RaceResult.PlayerResult playerResult(RaceResult result, Player player) {
+        return result.players()
+            .stream()
+            .filter(it -> it.playerId().equals(player.getUuid()))
+            .findFirst()
+            .orElseThrow();
+    }
+
     private static void assertHearts(int hearts, int max, Player player) {
         assertEquals(2 * hearts, player.getHealth());
         assertEquals(2 * max, player.getAttributeValue(Attribute.MAX_HEALTH));
@@ -248,6 +273,7 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
 
     /// Every obstacle is the same 30 blocks, ending 1 higher than it starts.
     private static final class FakeObstacles implements ObstacleService {
+        private final BlockingQueue<RaceResult> results;
         private final PlayerStub owner = new PlayerStub(
             UUID.randomUUID(),
             "author",
@@ -255,6 +281,15 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
             0,
             new JsonObject()
         );
+
+        private FakeObstacles(BlockingQueue<RaceResult> results) {
+            this.results = results;
+        }
+
+        @Override
+        public void recordRace(RaceResult result) {
+            results.add(result);
+        }
 
         @Override
         public RaceLayout createRace() {

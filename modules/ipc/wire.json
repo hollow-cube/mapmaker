@@ -859,6 +859,14 @@
             "type": "net.hollowcube.ipc.Blob"
           }
         },
+        "record-race": {
+          "params": [
+            {
+              "name": "result",
+              "type": "net.hollowcube.ipc.obstacle.RaceResult"
+            }
+          ]
+        },
         "submit": {
           "params": [
             {
@@ -3008,6 +3016,134 @@
         {
           "name": "obstacles",
           "type": "List\u003cnet.hollowcube.ipc.obstacle.ObstacleInfo\u003e"
+        },
+        {
+          "name": "seconds",
+          "type": "int"
+        },
+        {
+          "name": "requiredPercent",
+          "type": "int"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceResult": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "id",
+          "type": "UUID"
+        },
+        {
+          "name": "layout",
+          "type": "net.hollowcube.ipc.obstacle.RaceResult.Layout"
+        },
+        {
+          "name": "startedAt",
+          "type": "java.time.Instant"
+        },
+        {
+          "name": "endedAt",
+          "type": "java.time.Instant"
+        },
+        {
+          "name": "players",
+          "type": "List\u003cnet.hollowcube.ipc.obstacle.RaceResult.PlayerResult\u003e"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceResult.Attempt": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "obstacleId",
+          "type": "int"
+        },
+        {
+          "name": "courseIndex",
+          "type": "int"
+        },
+        {
+          "name": "attempt",
+          "type": "net.hollowcube.ipc.obstacle.ObstacleAttempt"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceResult.Layout": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "rounds",
+          "type": "List\u003cnet.hollowcube.ipc.obstacle.RaceResult.Round\u003e"
+        },
+        {
+          "name": "intermissionSeconds",
+          "type": "int"
+        },
+        {
+          "name": "countdownSeconds",
+          "type": "int"
+        },
+        {
+          "name": "lateHeartSeconds",
+          "type": "int"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceResult.PlayerResult": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "playerId",
+          "type": "UUID"
+        },
+        {
+          "name": "place",
+          "type": "int"
+        },
+        {
+          "name": "round",
+          "type": "int"
+        },
+        {
+          "name": "playtimeTicks",
+          "type": "int"
+        },
+        {
+          "name": "hearts",
+          "type": "int"
+        },
+        {
+          "name": "protocolVersion",
+          "type": "int"
+        },
+        {
+          "name": "attempts",
+          "type": "List\u003cnet.hollowcube.ipc.obstacle.RaceResult.Attempt\u003e"
+        }
+      ]
+    },
+    "net.hollowcube.ipc.obstacle.RaceResult.Round": {
+      "kind": "record",
+      "used": [
+        "request"
+      ],
+      "fields": [
+        {
+          "name": "obstacleIds",
+          "type": "List\u003cInteger\u003e"
         },
         {
           "name": "seconds",

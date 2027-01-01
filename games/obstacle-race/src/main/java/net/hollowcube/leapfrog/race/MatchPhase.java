@@ -1,8 +1,11 @@
 package net.hollowcube.leapfrog.race;
 
 import net.hollowcube.common.hud.PlayerHud;
+import net.hollowcube.common.util.ProtocolVersions;
+import net.hollowcube.ipc.obstacle.RaceLayout;
 import net.hollowcube.mapmaker.cosmetic.impl.victory.AbstractVictoryEffectImpl;
 import net.hollowcube.mapmaker.map.event.MapPlayerJoinEvent;
+import net.hollowcube.mapmaker.map.event.MapPlayerLeaveEvent;
 import net.hollowcube.mapmaker.map.event.MapPlayerStateChangeEvent;
 import net.hollowcube.mapmaker.runtime.phase.PhaseSeries;
 import net.kyori.adventure.sound.Sound;
@@ -36,6 +39,7 @@ final class MatchPhase extends PhaseSeries {
     private static final Duration OBSTACLE_TITLE_DURATION = Duration.ofSeconds(2);
 
     private final RaceWorld world;
+    private final RaceLayout layout;
     private final int lateHeartTicks;
     private final int totalRounds;
     private final RaceDebugHud debugHud;
@@ -52,33 +56,30 @@ final class MatchPhase extends PhaseSeries {
     private boolean hideWaiting;
 
     private boolean started, ended;
+    private @Nullable RaceRecorder recorder;
     private @Nullable Player winner;
     private int racers;
     private long lastEliminationTick = -1;
 
     /// @param rounds the last one ends the match
-    MatchPhase(
-        RaceWorld world,
-        int intermissionSeconds,
-        int countdownSeconds,
-        int lateHeartSeconds,
-        List<Round> rounds
-    ) {
+    MatchPhase(RaceWorld world, RaceLayout layout, List<Round> rounds) {
         this.world = world;
-        this.lateHeartTicks = lateHeartSeconds * 20;
+        this.layout = layout;
+        this.lateHeartTicks = layout.lateHeartSeconds() * 20;
         this.totalRounds = rounds.size();
         this.debugHud = new RaceDebugHud(world, this);
 
         for (var round : rounds) {
             var end = round == rounds.getLast() ? Platform.Type.FINISH : Platform.Type.SAFE_ZONE;
-            add(new CountdownPhase(world, this, countdownSeconds, round.obstacles(), end));
+            add(new CountdownPhase(world, this, layout.countdownSeconds(), round.obstacles(), end));
             add(new RoundPhase(world, this, round));
             if (end != Platform.Type.FINISH)
-                add(new IntermissionPhase(world, this, intermissionSeconds));
+                add(new IntermissionPhase(world, this, layout.intermissionSeconds()));
         }
 
         eventNode()
             .addListener(MapPlayerJoinEvent.class, this::handleJoin)
+            .addListener(MapPlayerLeaveEvent.class, this::handleLeave)
             .addListener(MapPlayerStateChangeEvent.class, this::handleStateChange)
             .addListener(PlayerEliminatedEvent.class, this::handleEliminated)
             .addListener(PlayerMoveEvent.class, this::handleMove);
@@ -143,6 +144,7 @@ final class MatchPhase extends PhaseSeries {
     @Override
     protected void end() {
         super.end();
+        if (recorder != null) saveResult(recorder);
         ended = true;
         updateVisibility();
         if (winner != null) AbstractVictoryEffectImpl.trigger(winner);
@@ -151,6 +153,16 @@ final class MatchPhase extends PhaseSeries {
             if (world.getPlayerState(player) instanceof RacingState)
                 world.changePlayerState(player, new RaceState.Spectating());
         }
+    }
+
+    private void saveResult(RaceRecorder recorder) {
+        for (var player : world.players()) {
+            if (!(world.getPlayerState(player) instanceof RacingState racing)
+                || racing.hearts() <= 0)
+                continue;
+            recorder.add(player, racing, place(player), round);
+        }
+        recorder.save();
     }
 
     private void tick() {
@@ -219,6 +231,7 @@ final class MatchPhase extends PhaseSeries {
         int place = 1;
         for (var other : world.players()) {
             if (world.getPlayerState(other) instanceof RacingState racing
+                && racing.hearts() > 0
                 && isAhead(racing, other, self, player))
                 place++;
         }
@@ -270,14 +283,16 @@ final class MatchPhase extends PhaseSeries {
         if (currentEnd == null) return false;
         if (required > 0 && arrived() >= required) return true;
         // The final needs its finalists, so being late only costs hearts
-        if (!isFinalNext()
-            && world.instance().getWorldAge() >= deadlines.getOrDefault(currentEnd, 0L))
-            return true;
+        if (!isFinalNext() && isOutOfTime()) return true;
 
         for (var player : world.players()) {
             if (isBehind(player)) return false;
         }
         return true;
+    }
+
+    private boolean isOutOfTime() {
+        return world.instance().getWorldAge() >= deadlines.getOrDefault(currentEnd, 0L);
     }
 
     boolean isFinalNext() {
@@ -311,6 +326,7 @@ final class MatchPhase extends PhaseSeries {
     private void startRacing() {
         started = true;
         racers = world.players().size();
+        recorder = new RaceRecorder(world, layout);
         var start = world.course().first();
         for (var player : world.players()) world.changePlayerState(player, new RacingState(start));
     }
@@ -329,9 +345,22 @@ final class MatchPhase extends PhaseSeries {
         if (started) world.changePlayerState(event.player(), new RaceState.Spectating());
     }
 
+    private void handleLeave(MapPlayerLeaveEvent event) {
+        var player = event.player();
+        if (recorder == null
+            || !(world.getPlayerState(player) instanceof RacingState racing)
+            || racing.hearts() <= 0)
+            return;
+
+        recorder.add(player, racing, countRacing(), round);
+    }
+
     private void handleEliminated(PlayerEliminatedEvent event) {
         var player = event.player();
         int left = countRacing();
+        if (recorder != null && world.getPlayerState(player) instanceof RacingState racing)
+            recorder.add(player, racing, left + 1, round);
+
         world.instance().sendMessage(
             translatable(
                 "obstacle_race.eliminated",
@@ -372,17 +401,28 @@ final class MatchPhase extends PhaseSeries {
     private void handleMove(PlayerMoveEvent event) {
         var player = event.getPlayer();
         if (!(world.getPlayerState(player) instanceof RacingState racing)) return;
-        if (!event.isOnGround()) return;
 
-        var next = world.course().after(racing.checkpoint());
-        if (next == null || !next.contains(event.getNewPosition())) return;
+        var course = world.course();
+        var position = event.getNewPosition();
+        var next = course.after(racing.checkpoint());
+        if (next == null) return;
 
+        if (course.inBounds(racing.checkpoint(), position))
+            racing.reach(course.progress(racing.checkpoint(), position));
+        if (!event.isOnGround() || !next.contains(position)) return;
+
+        var obstacle = course.obstacleBefore(next);
+        int ticks = racing.finishObstacle(
+            obstacle,
+            next.index() - 1,
+            ProtocolVersions.getProtocolVersion(player)
+        );
         racing.setCheckpoint(next, world.instance().getWorldAge());
         player.sendMessage(
             translatable(
                 "obstacle_race.obstacle_finished",
-                Component.text(world.course().obstacleBefore(next).name()),
-                Component.text(formatMapPlaytime(racing.finishObstacle() * 50L, true))
+                Component.text(obstacle.name()),
+                Component.text(formatMapPlaytime(ticks * 50L, true))
             )
         );
         if (!next.equals(currentEnd)) racing.startObstacle();
@@ -391,7 +431,7 @@ final class MatchPhase extends PhaseSeries {
             player.playSound(CHECKPOINT_SOUND);
             player.showTitle(
                 RaceHud.title(
-                    Component.text(world.course().obstacleAfter(next).name()),
+                    Component.text(course.obstacleAfter(next).name()),
                     Component.empty(),
                     OBSTACLE_TITLE_DURATION
                 )

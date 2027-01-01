@@ -39,9 +39,22 @@ order by (select count(*)
 limit 1;
 
 -- name: createObstacleAttempt :exec
-insert into obstacle_attempts (id, obstacle_id, player_id, progress, playtime_ticks, completion_ticks, resets, protocol_version)
-values ($id, $obstacleId, $playerId, $progress, $playtimeTicks, $completionTicks, $resets, $protocolVersion)
+-- nullable: $matchId, $courseIndex
+insert into obstacle_attempts (id, obstacle_id, player_id, progress, playtime_ticks, completion_ticks, resets, protocol_version,
+                               match_id, course_index)
+values ($id, $obstacleId, $playerId, $progress, $playtimeTicks, $completionTicks, $resets, $protocolVersion,
+        $matchId, $courseIndex)
 on conflict (id) do nothing;
+
+-- name: createRaceMatch :exec
+insert into race_matches (id, layout, started_at, ended_at)
+values ($id, $layout::jsonb, $startedAt, $endedAt)
+on conflict (id) do nothing;
+
+-- name: createRaceMatchPlayer :exec
+insert into race_match_players (match_id, player_id, place, round, playtime_ticks, hearts, protocol_version)
+values ($matchId, $playerId, $place, $round, $playtimeTicks, $hearts, $protocolVersion)
+on conflict (match_id, player_id) do nothing;
 
 -- name: upsertObstacleReview :exec
 insert into obstacle_reviews (obstacle_id, player_id, attempt_id, trusted, verdict, quality, difficulty)

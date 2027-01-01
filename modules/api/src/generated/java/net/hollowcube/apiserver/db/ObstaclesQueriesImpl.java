@@ -5,6 +5,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -64,9 +66,23 @@ final class ObstaclesQueriesImpl implements ObstaclesQueries {
 
     private static final String CREATE_OBSTACLE_ATTEMPT = """
         -- name: obstacles.createObstacleAttempt
-        insert into obstacle_attempts (id, obstacle_id, player_id, progress, playtime_ticks, completion_ticks, resets, protocol_version)
-        values (?, ?, ?, ?, ?, ?, ?, ?)
+        insert into obstacle_attempts (id, obstacle_id, player_id, progress, playtime_ticks, completion_ticks, resets, protocol_version,
+                                       match_id, course_index)
+        values (?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?)
         on conflict (id) do nothing""";
+
+    private static final String CREATE_RACE_MATCH = """
+        -- name: obstacles.createRaceMatch
+        insert into race_matches (id, layout, started_at, ended_at)
+        values (?, ?::jsonb, ?, ?)
+        on conflict (id) do nothing""";
+
+    private static final String CREATE_RACE_MATCH_PLAYER = """
+        -- name: obstacles.createRaceMatchPlayer
+        insert into race_match_players (match_id, player_id, place, round, playtime_ticks, hearts, protocol_version)
+        values (?, ?, ?, ?, ?, ?, ?)
+        on conflict (match_id, player_id) do nothing""";
 
     private static final String UPSERT_OBSTACLE_REVIEW = """
         -- name: obstacles.upsertObstacleReview
@@ -197,6 +213,47 @@ final class ObstaclesQueriesImpl implements ObstaclesQueries {
                 ps.setInt(6, params.completionTicks());
                 ps.setInt(7, params.resets());
                 ps.setInt(8, params.protocolVersion());
+                ps.setObject(9, params.matchId(), Types.OTHER);
+                ps.setObject(10, params.courseIndex(), Types.SMALLINT);
+                return ps.executeLargeUpdate();
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Override
+    public long createRaceMatch(UUID id, String layout, Instant startedAt, Instant endedAt) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(CREATE_RACE_MATCH)) {
+                ps.setObject(1, id);
+                Jdbc.setInferred(ps, 2, layout);
+                Jdbc.setInstant(ps, 3, startedAt);
+                Jdbc.setInstant(ps, 4, endedAt);
+                return ps.executeLargeUpdate();
+            } finally {
+                source.release(conn);
+            }
+        } catch (SQLException e) {
+            throw Sneaky.rethrow(e);
+        }
+    }
+
+    @Override
+    public long createRaceMatchPlayer(ObstaclesQueries.CreateRaceMatchPlayerParams params) {
+        try {
+            Connection conn = source.acquire();
+            try (PreparedStatement ps = conn.prepareStatement(CREATE_RACE_MATCH_PLAYER)) {
+                ps.setObject(1, params.matchId());
+                ps.setObject(2, params.playerId());
+                ps.setInt(3, params.place());
+                ps.setInt(4, params.round());
+                ps.setInt(5, params.playtimeTicks());
+                ps.setInt(6, params.hearts());
+                ps.setInt(7, params.protocolVersion());
                 return ps.executeLargeUpdate();
             } finally {
                 source.release(conn);

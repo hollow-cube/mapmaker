@@ -4,10 +4,12 @@ import net.hollowcube.apiserver.db.ApiDatabase;
 import net.hollowcube.apiserver.db.ObstacleVerdict;
 import net.hollowcube.apiserver.db.ObstaclesQueries.CreateObstacleAttemptParams;
 import net.hollowcube.apiserver.db.ObstaclesQueries.CreateObstacleParams;
+import net.hollowcube.apiserver.db.ObstaclesQueries.CreateRaceMatchPlayerParams;
 import net.hollowcube.apiserver.db.ObstaclesQueries.UpsertObstacleReviewParams;
 import net.hollowcube.apiserver.player.Players;
 import net.hollowcube.apiserver.player.Roles;
 import net.hollowcube.ipc.Blob;
+import net.hollowcube.ipc.Wire;
 import net.hollowcube.ipc.map.MapDifficulty;
 import net.hollowcube.ipc.map.MapQuality;
 import net.hollowcube.ipc.obstacle.*;
@@ -114,6 +116,44 @@ public final class ObstacleServiceImpl implements ObstacleService {
     }
 
     @Override
+    public void recordRace(RaceResult result) {
+        db.tx(tx -> {
+            long created = tx.obstacles.createRaceMatch(
+                result.id(),
+                Wire.gson().toJson(result.layout()),
+                result.startedAt(),
+                result.endedAt()
+            );
+            if (created == 0) return;
+
+            for (var player : result.players()) {
+                tx.obstacles.createRaceMatchPlayer(
+                    new CreateRaceMatchPlayerParams(
+                        result.id(),
+                        player.playerId(),
+                        player.place(),
+                        player.round(),
+                        player.playtimeTicks(),
+                        player.hearts(),
+                        player.protocolVersion()
+                    )
+                );
+                for (var it : player.attempts()) {
+                    tx.obstacles.createObstacleAttempt(
+                        attemptParams(
+                            it.obstacleId(),
+                            player.playerId(),
+                            it.attempt(),
+                            result.id(),
+                            it.courseIndex()
+                        )
+                    );
+                }
+            }
+        });
+    }
+
+    @Override
     public @Nullable ObstacleData beginReview(UUID playerId) {
         var next = db.obstacles.getNextObstacleToReview(playerId);
         if (next == null) return null;
@@ -154,7 +194,9 @@ public final class ObstacleServiceImpl implements ObstacleService {
 
         db.tx(tx -> {
             if (attempt != null) {
-                tx.obstacles.createObstacleAttempt(attemptParams(obstacleId, playerId, attempt));
+                tx.obstacles.createObstacleAttempt(
+                    attemptParams(obstacleId, playerId, attempt, null, null)
+                );
             }
 
             tx.obstacles.upsertObstacleReview(
@@ -174,7 +216,9 @@ public final class ObstacleServiceImpl implements ObstacleService {
     private static CreateObstacleAttemptParams attemptParams(
         int obstacleId,
         UUID playerId,
-        ObstacleAttempt attempt
+        ObstacleAttempt attempt,
+        @Nullable UUID matchId,
+        @Nullable Integer courseIndex
     ) {
         return new CreateObstacleAttemptParams(
             attempt.id(),
@@ -184,7 +228,9 @@ public final class ObstacleServiceImpl implements ObstacleService {
             attempt.playtimeTicks(),
             attempt.completionTicks(),
             attempt.resets(),
-            attempt.protocolVersion()
+            attempt.protocolVersion(),
+            matchId,
+            courseIndex
         );
     }
 }

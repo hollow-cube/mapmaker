@@ -217,6 +217,11 @@ class ObstacleReviewTest extends AbstractMapWorldTest<FreeformMapWorld> {
 
     /// Three flat obstacles, 50 blocks long.
     private static final class FakeObstacles implements ObstacleService {
+        @Override
+        public void recordRace(RaceResult result) {
+            throw new UnsupportedOperationException();
+        }
+
         final List<String> saved = new CopyOnWriteArrayList<>();
         final Set<Integer> reviewed = ConcurrentHashMap.newKeySet();
         volatile boolean failing;

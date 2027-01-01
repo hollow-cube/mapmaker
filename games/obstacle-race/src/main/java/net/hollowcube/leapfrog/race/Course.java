@@ -81,6 +81,12 @@ final class Course {
         return next < platforms.size() ? platforms.get(next) : null;
     }
 
+    /// How far through the obstacle after the platform `position` is, from 0 to 1.
+    double progress(Platform from, Point position) {
+        double distance = position.x() - from.origin().x();
+        return Math.clamp(distance / obstacleAfter(from).endX(), 0, 1);
+    }
+
     /// Whether `position` is somewhere between the platform and the end of the one after it. The
     /// top is open.
     boolean inBounds(Platform from, Point position) {

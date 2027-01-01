@@ -51,15 +51,7 @@ final class LobbyPhase extends Phase {
                 scheduler().execute(() -> {
                     loading = false;
                     loaded = true;
-                    game.add(
-                        new MatchPhase(
-                            world,
-                            layout.intermissionSeconds(),
-                            layout.countdownSeconds(),
-                            layout.lateHeartSeconds(),
-                            rounds
-                        )
-                    );
+                    game.add(new MatchPhase(world, layout, rounds));
                     game.add(new ResultsPhase(layout.resultsSeconds()));
                     if (starting) finish();
                 });

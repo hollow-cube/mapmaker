@@ -6,13 +6,14 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.UUID;
 import net.hollowcube.sqlgen.runtime.Jdbc;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A row of the `obstacle_attempts` table.
  */
 public record ObstacleAttempts(UUID id, int obstacleId, UUID playerId, float progress,
-        int playtimeTicks, int completionTicks, int resets, int protocolVersion,
-        Instant createdAt) {
+        int playtimeTicks, int completionTicks, int resets, int protocolVersion, Instant createdAt,
+        @Nullable UUID matchId, @Nullable Integer courseIndex) {
     /**
      * Reads one `obstacle_attempts` row, its first column at `col`.
      */
@@ -26,6 +27,8 @@ public record ObstacleAttempts(UUID id, int obstacleId, UUID playerId, float pro
                 rs.getInt(col + 5),
                 rs.getInt(col + 6),
                 rs.getInt(col + 7),
-                Jdbc.getInstant(rs, col + 8));
+                Jdbc.getInstant(rs, col + 8),
+                rs.getObject(col + 9, UUID.class),
+                rs.getObject(col + 10, Integer.class));
     }
 }
