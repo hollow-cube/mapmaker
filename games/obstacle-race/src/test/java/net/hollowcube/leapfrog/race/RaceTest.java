@@ -93,6 +93,7 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
         for (int i = 0; i < 15; i++) env.tick();
         assertEquals("partial", ghostBlocks.getBlock(dripleaf).getProperty("tilt"));
         assertTrue(slow.isViewer(fast));
+        assertFalse(late.isViewer(fast));
         assertNull(GhostBlockHolder.forPlayerOptional(slow));
         moveTo(fast, start.spawnPoint().sub(0, 40, 0), false);
         assertEquals(start.spawnPoint(), fast.getPosition());
@@ -143,7 +144,9 @@ class RaceTest extends AbstractMapWorldTest<RaceWorld> {
 
         raceTo(slow, course.last());
         assertInstanceOf(RaceState.Spectating.class, world.getPlayerState(slow));
+        moveTo(late, slow.getPosition(), false);
         for (int i = 0; i < 40; i++) env.tick();
+        assertTrue(late.isViewer(slow));
         assertTrue(sentToHub.isEmpty());
 
         raceTo(fast, course.last());

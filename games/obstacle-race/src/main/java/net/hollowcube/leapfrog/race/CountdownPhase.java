@@ -76,7 +76,11 @@ final class CountdownPhase extends Phase {
         }
 
         if (ticksLeft > 0 && ticksLeft % 20 == 0) {
-            var title = RaceHud.title(firstObstacle, Component.text(ticksLeft / 20), TITLE_DURATION);
+            var title = RaceHud.title(
+                firstObstacle,
+                Component.text(ticksLeft / 20),
+                TITLE_DURATION
+            );
             for (var player : world.players()) {
                 if (match.isBehind(player)) continue;
                 player.showTitle(title);

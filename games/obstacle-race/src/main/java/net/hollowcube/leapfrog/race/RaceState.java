@@ -1,7 +1,9 @@
 package net.hollowcube.leapfrog.race;
 
 import net.hollowcube.leapfrog.race.item.StartMatchItem;
+import net.hollowcube.mapmaker.map.MapPlayer;
 import net.hollowcube.mapmaker.map.PlayerState;
+import net.hollowcube.mapmaker.map.util.PlayerVisibility;
 import net.hollowcube.mapmaker.player.Permission;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.Player;
@@ -56,6 +58,15 @@ public sealed interface RaceState extends
         public void configurePlayer(RaceWorld world, Player player, @Nullable RaceState lastState) {
             RaceState.super.configurePlayer(world, player, lastState);
             player.setAllowFlying(true);
+
+            var mp = (MapPlayer) player;
+            mp.setVisibilityFunc(_ -> PlayerVisibility.SPECTATOR);
+            mp.updateVisibility();
+        }
+
+        @Override
+        public void resetPlayer(RaceWorld world, Player player, @Nullable RaceState nextState) {
+            ((MapPlayer) player).setVisibilityFunc(null);
         }
     }
 }

@@ -29,7 +29,7 @@ final class MatchPhase extends PhaseSeries {
     private static final double SHOW_DISTANCE_SQR = 6 * 6;
     private static final int WARNING_SECONDS = 10;
 
-    private static final int FINALISTS = 1; // debug flag
+    private static final int FINALISTS = 2;
     private static final Duration OBSTACLE_TITLE_DURATION = Duration.ofSeconds(2);
 
     private final RaceWorld world;
@@ -74,10 +74,7 @@ final class MatchPhase extends PhaseSeries {
 
         eventNode()
             .addListener(MapPlayerJoinEvent.class, this::handleJoin)
-            .addListener(
-                MapPlayerStateChangeEvent.class,
-                event -> hideNearbyPlayers(event.player())
-            )
+            .addListener(MapPlayerStateChangeEvent.class, this::handleStateChange)
             .addListener(PlayerMoveEvent.class, this::handleMove);
     }
 
@@ -95,12 +92,21 @@ final class MatchPhase extends PhaseSeries {
 
     private void addPlayer(Player player) {
         PlayerHud.forPlayer(player).addModule(debugHud);
-        hideNearbyPlayers(player);
+        setViewerRule(player);
     }
 
-    private void hideNearbyPlayers(Player player) {
+    private void handleStateChange(MapPlayerStateChangeEvent event) {
+        setViewerRule(event.player());
+        if (isSpectating(event.player())) updateVisibility();
+    }
+
+    private void setViewerRule(Player player) {
         player.updateViewerRule(entity -> {
-            if (!(entity instanceof Player other) || !isParkouring(player)) return true;
+            if (!(entity instanceof Player other)) return true;
+            if (isSpectating(player)) return true;
+            if (isSpectating(other)) return false;
+            if (!isParkouring(player)) return true;
+
             double distance = other.isViewer(player) ? HIDE_DISTANCE_SQR : SHOW_DISTANCE_SQR;
             return other.getDistanceSquared(player) > distance;
         });
@@ -108,6 +114,10 @@ final class MatchPhase extends PhaseSeries {
 
     private void updateVisibility() {
         for (var player : world.players()) player.updateViewerRule();
+    }
+
+    private boolean isSpectating(Player player) {
+        return world.getPlayerState(player) instanceof RaceState.Spectating;
     }
 
     private boolean isParkouring(Player player) {
@@ -323,7 +333,7 @@ final class MatchPhase extends PhaseSeries {
         if (next.type() == Platform.Type.CHECKPOINT) {
             player.playSound(CHECKPOINT_SOUND);
             player.showTitle(
-                    RaceHud.title(
+                RaceHud.title(
                     Component.text(world.course().obstacleAfter(next).name()),
                     Component.empty(),
                     OBSTACLE_TITLE_DURATION
